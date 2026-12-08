@@ -42,14 +42,13 @@ const routes = [
     path: '',
     outputPath: 'index.html',
     title: "YUKTI ’27 — National Management Fest | TSM Madurai",
-    description: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai. Compete in 12 national management & cultural arenas for a ₹20 Lakh bounty pool.",
+    description: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai. Compete in 12 national management & cultural arenas.",
     canonical: `${siteUrl}/`,
     heading: "YUKTI ’27 — National Management & Cultural Fest",
     content: `
       <h2>The Strategy Confluence · Thiagarajar School of Management (TSM), Madurai</h2>
       <p>Theme: <strong>INTANGIBLES — INFINITE POSSIBILITIES</strong></p>
       <p>Confirmed Dates: January 28, 29 & 30, 2027 | Venue: TSM Campus, Thiruparankundram, Madurai, Tamil Nadu 625005</p>
-      <p>Cumulative National Bounty: <strong>₹20,00,000</strong> in cash prizes, national rolling shields, and corporate grants across 12 flagship arenas.</p>
       
       <h3>About YUKTI '27 and Thiagarajar School of Management</h3>
       <p>
@@ -90,7 +89,7 @@ const routes = [
           <li>
             <h3>${e.title} (${e.domain})</h3>
             <p>${e.shortDesc}</p>
-            <p><strong>Prizes:</strong> ${e.prizes} | <strong>Format:</strong> ${e.teamSize}</p>
+            <p><strong>Format:</strong> ${e.teamSize}</p>
           </li>
         `).join('')}
       </ul>
@@ -112,7 +111,7 @@ const routes = [
           <li>
             <h3>${e.title} (${e.category || e.domain})</h3>
             <p>${e.shortDesc}</p>
-            <p><strong>Prizes:</strong> ${e.prizes} | <strong>Format:</strong> ${e.format || e.teamSize}</p>
+            <p><strong>Format:</strong> ${e.format || e.teamSize}</p>
           </li>
         `).join('')}
       </ul>
