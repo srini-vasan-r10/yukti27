@@ -652,7 +652,7 @@ export default function App() {
 
               <div className="hero-meta">
                 <div><span className="mono">Theme</span><strong>INTANGIBLES</strong></div>
-                <div><span className="mono">Confirmed Dates</span><strong>{SITE_CONFIG.dates}</strong></div>
+                <div><span className="mono">Dates</span><strong>{SITE_CONFIG.dates}</strong></div>
                 <div><span className="mono">Campus</span><strong>TSM · Madurai</strong></div>
               </div>
             </div>
