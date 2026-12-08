@@ -44,7 +44,7 @@ export default function OperationsPortalPage({ mode = 'volunteer', navigateTo })
   }
 
   return (
-    <div className="page-container reveal in" style={{ paddingTop: '110px', paddingBottom: '80px', maxWidth: '1080px', margin: '0 auto', paddingLeft: '5vw', paddingRight: '5vw' }}>
+    <div className="page-container reveal in" style={{ position: 'relative', zIndex: 10, paddingTop: '110px', paddingBottom: '80px', maxWidth: '1080px', margin: '0 auto', paddingLeft: '5vw', paddingRight: '5vw' }}>
       <div className="portal-header-bar" style={{ marginBottom: '28px' }}>
         <span className="mono gold">{meta.badge}</span>
         <h1 style={{ fontSize: 'clamp(1.8rem, 3.5vw, 2.8rem)', margin: '8px 0' }}>{meta.title}</h1>

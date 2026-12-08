@@ -42,7 +42,7 @@ export default function LoginPage({ navigateTo }) {
   }
 
   return (
-    <div className="page-container reveal in" style={{ paddingTop: '120px', paddingBottom: '90px', maxWidth: '520px', margin: '0 auto', paddingLeft: '5vw', paddingRight: '5vw' }}>
+    <div className="page-container reveal in" style={{ position: 'relative', zIndex: 10, paddingTop: '120px', paddingBottom: '90px', maxWidth: '520px', margin: '0 auto', paddingLeft: '5vw', paddingRight: '5vw' }}>
       <div className="about-frosted-container" style={{ padding: '36px 32px' }}>
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>
           <span className="mono gold">YUKTI ’27 · ACCESS PORTAL</span>
