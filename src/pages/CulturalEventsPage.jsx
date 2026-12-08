@@ -79,27 +79,19 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
               </div>
 
               <div className="cult-body-content">
-                <p className="cult-desc">{cult.shortDesc}</p>
-
-                {/* Staging Format & Criteria */}
                 <div className="cult-meta-block">
                   <div className="cult-format">
-                    <span className="mono">Participation Format:</span>
-                    <p style={{ margin: '4px 0 0', color: '#cbd5e1', fontSize: '0.85rem' }}>{cult.format}</p>
+                    <span className="mono">Domain / Category</span>
+                    <p style={{ margin: '4px 0 0', color: '#ffffff', fontWeight: 600, fontSize: '0.9rem' }}>{cult.category}</p>
                   </div>
-
-                  {cult.judging && (
-                    <div className="cult-criteria" style={{ marginTop: '14px' }}>
-                      <span className="mono">Adjudication Criteria:</span>
-                      <ul className="criteria-tags" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', listStyle: 'none', padding: 0, marginTop: '8px' }}>
-                        {cult.judging.map((c, i) => (
-                          <li key={i} style={{ background: 'rgba(77,29,100,0.3)', border: '1px solid rgba(197,155,60,0.2)', padding: '3px 8px', borderRadius: '4px', fontSize: '0.72rem', color: '#e2d9eb' }}>
-                            {c}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                  <div className="cult-format" style={{ marginTop: '10px' }}>
+                    <span className="mono">Prize</span>
+                    <p className="gold" style={{ margin: '4px 0 0', fontWeight: 700, fontSize: '0.95rem' }}>{cult.prizes}</p>
+                  </div>
+                  <div className="cult-format" style={{ marginTop: '10px' }}>
+                    <span className="mono">Participants</span>
+                    <p style={{ margin: '4px 0 0', color: '#cbd5e1', fontSize: '0.88rem' }}>{cult.teamSize}</p>
+                  </div>
                 </div>
 
                 {/* Footer and Prize */}

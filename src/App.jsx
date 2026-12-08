@@ -8,6 +8,7 @@ import RegistrationPortalPage from './pages/RegistrationPortalPage'
 import Yukti26SponsorsPage from './pages/Yukti26SponsorsPage'
 import DelegatePassPage from './pages/DelegatePassPage'
 import OperationsPortalPage from './pages/OperationsPortalPage'
+import LoginPage from './pages/LoginPage'
 import RobotHandWriter from './components/RobotHandWriter'
 import {
   createRoboMaterials,
@@ -39,6 +40,7 @@ export default function App() {
       else if (path.includes('finance')) setCurrentPage('finance')
       else if (path.includes('admin')) setCurrentPage('admin')
       else if (path.includes('spot')) setCurrentPage('spot')
+      else if (path.includes('login')) setCurrentPage('login')
       else setCurrentPage('404')
     }
 
@@ -64,7 +66,8 @@ export default function App() {
       supervisor: '/supervisor',
       finance: '/finance',
       admin: '/admin',
-      spot: '/spot'
+      spot: '/spot',
+      login: '/login'
     }
     const targetPath = pathMap[pageId] || '/'
     if (window.location.pathname !== targetPath) {
@@ -350,7 +353,7 @@ export default function App() {
           )}
         </nav>
 
-        <button className="btn topbar-cta-btn" onClick={() => navigateTo('portal')}>
+        <button className="btn topbar-cta-btn" onClick={() => navigateTo('login')}>
           Join Confluence
         </button>
 
@@ -431,6 +434,10 @@ export default function App() {
 
       {['volunteer', 'supervisor', 'finance', 'admin', 'spot'].includes(currentPage) && (
         <OperationsPortalPage mode={currentPage} navigateTo={navigateTo} />
+      )}
+
+      {currentPage === 'login' && (
+        <LoginPage navigateTo={navigateTo} />
       )}
 
       {currentPage === 'sponsors' && (

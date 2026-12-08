@@ -86,26 +86,16 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
               </div>
 
               <h2 className="mgmt-card-title">{ev.title}</h2>
-              <p className="mgmt-card-desc">{ev.shortDesc}</p>
 
-              {/* Rounds Overview */}
-              <div className="rounds-summary-section">
-                <span className="rounds-heading mono">Arena Rounds</span>
-                <ul className="rounds-list">
-                  {ev.rounds.map((r, i) => (
-                    <li key={i}>
-                      <strong>{r.name}:</strong> <span>{r.desc}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Card Footer Details */}
+              {/* Simplified Card Metadata: Domain, Prize & Team Size */}
               <div className="mgmt-card-footer">
                 <div className="meta-col">
-                  <span className="meta-label">Team Formation</span>
+                  <span className="meta-label">Domain</span>
+                  <strong>{ev.domain}</strong>
+                </div>
+                <div className="meta-col">
+                  <span className="meta-label">Participants</span>
                   <strong>{ev.teamSize}</strong>
-                  <span style={{ fontSize: '0.72rem', color: '#a69cb4', marginTop: '2px' }}>Fee: {ev.fee}</span>
                 </div>
                 <div className="meta-col">
                   <span className="meta-label">Prize Bounty</span>
@@ -113,7 +103,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 </div>
                 <div className="actions-col">
                   <button className="btn" onClick={() => onSelectEvent(ev)}>
-                    Full Rulebook
+                    Join Confluence
                   </button>
                 </div>
               </div>
