@@ -85,10 +85,12 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
                   <span className="meta-label">Participants</span>
                   <strong>{cult.teamSize}</strong>
                 </div>
-                <div className="meta-col">
-                  <span className="meta-label">Prize Bounty</span>
-                  <strong className="gold">{cult.prizes}</strong>
-                </div>
+                {cult.prizes && (
+                  <div className="meta-col">
+                    <span className="meta-label">Prize Bounty</span>
+                    <strong className="gold">{cult.prizes}</strong>
+                  </div>
+                )}
                 <div className="actions-col">
                   <button className="btn" onClick={() => onSelectEvent(cult)}>
                     Join Confluence
