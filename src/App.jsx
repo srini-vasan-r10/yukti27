@@ -9,6 +9,7 @@ import Yukti26SponsorsPage from './pages/Yukti26SponsorsPage'
 import DelegatePassPage from './pages/DelegatePassPage'
 import OperationsPortalPage from './pages/OperationsPortalPage'
 import LoginPage from './pages/LoginPage'
+import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
 import {
   createRoboMaterials,
@@ -1058,6 +1059,8 @@ export default function App() {
           </div>
         </div>
       )}
+      {/* Hidden OpenRouter AI Chatbot Provision (bottom-right) */}
+      <OpenRouterChat />
     </>
   )
 }
