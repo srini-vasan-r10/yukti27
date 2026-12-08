@@ -514,7 +514,7 @@ export default function App() {
         <>
           <SEOHead
             title="Registration Portal — Delegate Passes & Arena Entry"
-            description="Register your delegation and team for YUKTI '27 at Thiagarajar School of Management (TSM), Madurai. Stake your claim in the ₹4,00,000 national bounty."
+            description="Register your delegation and team for YUKTI '27 at Thiagarajar School of Management (TSM), Madurai. Stake your claim in the ₹3,50,000 national bounty."
             path="/register"
           />
           <RegistrationPortalPage
@@ -648,7 +648,7 @@ export default function App() {
                     {SITE_CONFIG.grandPrizePool}
                   </div>
                   <p className="prize-caption">
-                    Four Lakhs Rupees in total cash bounties, national rolling shields, and corporate incubation grants across 22 flagship arenas.
+                    Three Lakhs Fifty Thousand Rupees in total cash bounties, national rolling shields, and corporate incubation grants across 22 flagship arenas.
                   </p>
                 </div>
               </div>
@@ -667,7 +667,7 @@ export default function App() {
               </div>
 
               <div className="hero-meta">
-                <div><span className="mono">Grand Bounty</span><strong className="gold">₹4,00,000</strong></div>
+                <div><span className="mono">Grand Bounty</span><strong className="gold">₹3,50,000</strong></div>
                 <div><span className="mono">Theme</span><strong>INTANGIBLES</strong></div>
                 <div><span className="mono">Confirmed Dates</span><strong>{SITE_CONFIG.dates}</strong></div>
                 <div><span className="mono">Campus</span><strong>TSM · Madurai</strong></div>
@@ -904,8 +904,8 @@ export default function App() {
               <div className="why-card highlighted-why-card">
                 <div className="why-icon-badge">★</div>
                 <h3>Cash Bounties & Honors</h3>
-                <p>Compete for the monumental ₹4,00,000 national bounty pool, prestigious rolling shields, medals, and startup incubation grants.</p>
-                <span className="mono gold why-stat">₹4L Total Bounty</span>
+                <p>Compete for the monumental ₹3,50,000 national bounty pool, prestigious rolling shields, medals, and startup incubation grants.</p>
+                <span className="mono gold why-stat">₹3.5L Total Bounty</span>
               </div>
             </div>
           </section>
@@ -927,7 +927,7 @@ export default function App() {
                 <div className="timeline-item"><div className="mono">1962</div><strong>TSM Founded</strong><p>Established by philanthropist Karumuttu Thiagarajan Chettiar.</p></div>
                 <div className="timeline-item"><div className="mono">1999*</div><strong>YUKTI Inception</strong><p>The genesis of YUKTI as an all-India corporate and cultural confluence.</p></div>
                 <div className="timeline-item"><div className="mono">17 Acres*</div><strong>Serene Campus</strong><p>A residential academic sanctuary at Pamban Swamy Nagar, Madurai.</p></div>
-                <div className="timeline-item"><div className="mono">2027</div><strong>₹4L Confluence</strong><p>A milestone edition celebrating ambitious student leaders across the nation.</p></div>
+                <div className="timeline-item"><div className="mono">2027</div><strong>₹3.5L Confluence</strong><p>A milestone edition celebrating ambitious student leaders across the nation.</p></div>
               </div>
             </div>
           </section>

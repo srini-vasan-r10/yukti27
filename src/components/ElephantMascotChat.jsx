@@ -11,7 +11,7 @@ export default function ElephantMascotChat({ onNavigate }) {
   const [messages, setMessages] = useState([
     {
       sender: 'bot',
-      text: `Vanakkam! I am Gaja, the official YUKTI ’27 summit guide. Ask me anything about the ₹4,00,000 grand prize pool, management arenas, cultural spectacles, schedule, or TSM Madurai!`
+      text: `Vanakkam! I am Gaja, the official YUKTI ’27 summit guide. Ask me anything about the ₹3,50,000 grand prize pool, management arenas, cultural spectacles, schedule, or TSM Madurai!`
     }
   ])
   const [inputVal, setInputVal] = useState('')
@@ -34,7 +34,7 @@ export default function ElephantMascotChat({ onNavigate }) {
   const getKnowledgeResponse = (query) => {
     const q = query.toLowerCase()
     if (q.includes('prize') || q.includes('money') || q.includes('cash') || q.includes('pool') || q.includes('20') || q.includes('lakh')) {
-      return `The cumulative grand prize bounty for YUKTI ’27 is a monumental ₹4,00,000 (Four Lakhs Rupees), distributed across all flagship management arenas and cultural competitions along with rolling national trophies and shields!`
+      return `The cumulative grand prize bounty for YUKTI ’27 is a monumental ₹3,50,000 (Three Lakhs Fifty Thousand Rupees), distributed across all flagship management arenas and cultural competitions along with rolling national trophies and shields!`
     }
     if (q.includes('date') || q.includes('when') || q.includes('schedule') || q.includes('time')) {
       return `YUKTI ’27 is officially scheduled for ${SITE_CONFIG.dates} at the lush 17-acre residential campus of Thiagarajar School of Management (TSM), Madurai, Tamil Nadu.`
@@ -87,7 +87,7 @@ YUKTI ’27 is South India's premier national management & cultural confluence h
 
 CONSTRAINTS & RULES:
 1. NEVER mention the phrase "ai + human touch". Emphasize strategic intelligence, leadership, grandeur, and excellence.
-2. The GRAND PRIZE POOL is ₹4,00,000 (Four Lakhs Rupees), distributed across all flagship management arenas and cultural spectacles along with national trophies.
+2. The GRAND PRIZE POOL is ₹3,50,000 (Three Lakhs Fifty Thousand Rupees), distributed across all flagship management arenas and cultural spectacles along with national trophies.
 3. Event Dates: ${SITE_CONFIG.dates} at TSM Madurai (a 17-acre residential campus founded in 1962 by Karumuttu Thiagarajan Chettiar, NAAC A+ & NBA accredited).
 4. Management Arenas (8 Tracks):
 ${MANAGEMENT_EVENTS.map(ev => `   - ${ev.title} (${ev.domain}): Team: ${ev.teamSize} | Fee: ${ev.fee} | Prize: ${ev.prizes} | Focus: ${ev.shortDesc}`).join('\n')}
@@ -139,7 +139,7 @@ ${CULTURAL_EVENTS.map(c => `   - ${c.title} (${c.category}): Team: ${c.teamSize}
     // Fast Intelligent Knowledge Response (Instant Fallback)
     setTimeout(() => {
       const localAnswer = getKnowledgeResponse(userText) || 
-        `I am happy to guide you! YUKTI ’27 features a monumental ₹4,00,000 grand prize pool across 11 Management Arenas, 10 Cultural Events, and the Hackathon at TSM Madurai. Click the navigation tabs or the Registration Portal to explore full rulebooks and instant payment options!`
+        `I am happy to guide you! YUKTI ’27 features a monumental ₹3,50,000 grand prize pool across 11 Management Arenas, 10 Cultural Events, and the Hackathon at TSM Madurai. Click the navigation tabs or the Registration Portal to explore full rulebooks and instant payment options!`
 
       setMessages(prev => [...prev, { sender: 'bot', text: localAnswer }])
       setIsLoading(false)
@@ -152,7 +152,7 @@ ${CULTURAL_EVENTS.map(c => `   - ${c.title} (${c.category}): Team: ${c.teamSize}
       <div className="mascot-trigger-wrap">
         {!isOpen && (
           <div className="mascot-speech-bubble" onClick={() => setIsOpen(true)}>
-            <span className="speech-badge mono">₹4L PRIZE POOL</span>
+            <span className="speech-badge mono">₹3.5L PRIZE POOL</span>
             <p>Ask Gaja anything</p>
           </div>
         )}
@@ -243,7 +243,7 @@ ${CULTURAL_EVENTS.map(c => `   - ${c.title} (${c.category}): Team: ${c.teamSize}
           {/* Quick Prompts Bar */}
           <div className="chat-quick-prompts">
             <button onClick={() => setInputVal('What is the total prize pool?')}>
-              ₹4L Prize Pool?
+              ₹3.5L Prize Pool?
             </button>
             <button onClick={() => setInputVal('Tell me about Best Manager event')}>
               The Last Knight?
