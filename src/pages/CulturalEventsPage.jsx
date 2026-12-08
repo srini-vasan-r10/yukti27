@@ -38,7 +38,7 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
 
           <div className="subpage-quick-stats">
             <div>
-              <strong>10 Stellar Arenas</strong>
+              <strong>10 Cultural Events</strong>
               <small>Singing, Bands, Dance, Theatre, Photo, Reels & Cipher Hunt</small>
             </div>
             <div>
@@ -66,39 +66,32 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
 
       {/* Cultural Events List */}
       <div className="subpage-content-container">
-        <div className="cultural-cards-grid">
+        <div className="mgmt-cards-grid">
           {filteredEvents.map((cult) => (
-            <div key={cult.id} className="cult-detail-card">
-              <div className="cult-visual-strip">
-                <span className="cult-badge mono">{cult.category}</span>
-                <h2 className="cult-title">{cult.title}</h2>
+            <div key={cult.id} className="mgmt-detail-card">
+              <div className="mgmt-card-head">
+                <span className="mono track-badge">EVENT {cult.num}</span>
+                <span className="domain-tag">{cult.category}</span>
               </div>
 
-              <div className="cult-body-content">
-                <div className="cult-meta-block">
-                  <div className="cult-format">
-                    <span className="mono">Domain / Category</span>
-                    <p style={{ margin: '4px 0 0', color: '#ffffff', fontWeight: 600, fontSize: '0.9rem' }}>{cult.category}</p>
-                  </div>
-                  <div className="cult-format" style={{ marginTop: '10px' }}>
-                    <span className="mono">Prize</span>
-                    <p className="gold" style={{ margin: '4px 0 0', fontWeight: 700, fontSize: '0.95rem' }}>{cult.prizes}</p>
-                  </div>
-                  <div className="cult-format" style={{ marginTop: '10px' }}>
-                    <span className="mono">Participants</span>
-                    <p style={{ margin: '4px 0 0', color: '#cbd5e1', fontSize: '0.88rem' }}>{cult.teamSize}</p>
-                  </div>
-                </div>
+              <h2 className="mgmt-card-title">{cult.title}</h2>
 
-                {/* Footer and Prize */}
-                <div className="cult-footer" style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <span className="meta-label" style={{ display: 'block', fontSize: '0.68rem', color: 'var(--muted)', textTransform: 'uppercase' }}>Bounty & Honors</span>
-                    <strong className="gold" style={{ fontSize: '1.1rem' }}>{cult.prizes}</strong>
-                    <span style={{ display: 'block', fontSize: '0.7rem', color: '#a69cb4', marginTop: '2px' }}>Fee: {cult.fee}</span>
-                  </div>
+              <div className="mgmt-card-footer">
+                <div className="meta-col">
+                  <span className="meta-label">Domain</span>
+                  <strong>{cult.category}</strong>
+                </div>
+                <div className="meta-col">
+                  <span className="meta-label">Participants</span>
+                  <strong>{cult.teamSize}</strong>
+                </div>
+                <div className="meta-col">
+                  <span className="meta-label">Prize Bounty</span>
+                  <strong className="gold">{cult.prizes}</strong>
+                </div>
+                <div className="actions-col">
                   <button className="btn" onClick={() => onSelectEvent(cult)}>
-                    Full Rulebook
+                    Join Confluence
                   </button>
                 </div>
               </div>

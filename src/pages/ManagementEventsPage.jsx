@@ -35,7 +35,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
 
           <div className="subpage-quick-stats">
             <div>
-              <strong>11 Flagship Arenas</strong>
+              <strong>11 Flagship Events</strong>
               <small>Leadership, Finance, Analytics, Marketing, HR, Operations & Hackathon</small>
             </div>
             <div>
@@ -74,10 +74,18 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
       {/* Events Grid */}
       <div className="subpage-content-container">
         <div className="mgmt-cards-grid">
-          {filteredEvents.map((ev) => (
-            <div key={ev.id} className="mgmt-detail-card">
+          {filteredEvents.map((ev) => {
+            const isHackathon = ev.id === 'hackathon-nexus'
+            return (
+            <div
+              key={ev.id}
+              className={`mgmt-detail-card ${isHackathon ? 'highlighted-why-card' : ''}`}
+              style={isHackathon ? { border: '2px solid #F5D77F', boxShadow: '0 0 30px rgba(245,215,127,0.2)' } : undefined}
+            >
               <div className="mgmt-card-head">
-                <span className="mono track-badge">ARENA {ev.num}</span>
+                <span className="mono track-badge" style={isHackathon ? { background: 'linear-gradient(90deg, #C59B3C, #F5D77F)', color: '#14091d', fontWeight: 800 } : undefined}>
+                  {isHackathon ? 'FLAGSHIP HACKATHON' : `EVENT ${ev.num}`}
+                </span>
                 <span className="domain-tag">{ev.domain}</span>
               </div>
 
@@ -104,7 +112,8 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 </div>
               </div>
             </div>
-          ))}
+            )
+          })}
         </div>
 
         {filteredEvents.length === 0 && (
