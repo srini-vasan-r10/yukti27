@@ -366,9 +366,9 @@ export default function App() {
             <button
               className="btn"
               style={{ marginTop: '14px', width: '100%' }}
-              onClick={() => navigateTo('portal')}
+              onClick={() => navigateTo(userSession ? 'portal' : 'login')}
             >
-              Join Confluence
+              {userSession ? 'My Portal' : 'Join Confluence'}
             </button>
           )}
         </nav>
@@ -461,18 +461,18 @@ export default function App() {
           <button className="btn topbar-cta-btn" onClick={() => navigateTo(userSession ? 'portal' : 'login')}>
             {userSession ? 'My Portal' : 'Join Confluence'}
           </button>
-        </div>
 
-        {/* Mobile Burger Button */}
-        <button
-          className={`menu ${menuOpen ? 'open' : ''}`}
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle navigation menu"
-        >
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
+          {/* Mobile Burger Button */}
+          <button
+            className={`menu ${menuOpen ? 'open' : ''}`}
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Toggle navigation menu"
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </div>
       </header>
 
       {/* ── SEPARATE PAGE ROUTING ───────────────────────────────── */}
