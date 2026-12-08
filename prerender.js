@@ -48,7 +48,7 @@ const routes = [
     content: `
       <h2>The Strategy Confluence · Thiagarajar School of Management (TSM), Madurai</h2>
       <p>Theme: <strong>INTANGIBLES — INFINITE POSSIBILITIES</strong></p>
-      <p>Confirmed Dates: January 28, 29 & 30, 2027 | Venue: TSM Campus, Thiruparankundram, Madurai, Tamil Nadu 625005</p>
+      <p>Dates: January 28, 29 & 30, 2027 | Venue: TSM Campus, Thiruparankundram, Madurai, Tamil Nadu 625005</p>
       
       <h3>About YUKTI '27 and Thiagarajar School of Management</h3>
       <p>
