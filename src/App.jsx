@@ -730,7 +730,7 @@ export default function App() {
                     For more than two decades, YUKTI has stood as South India's hallmark national summit where ambitious business scholars, startup innovators, and elite creative performers unite. Conceived and hosted by <strong>Thiagarajar School of Management (TSM)</strong>, Madurai, YUKTI ’27 explores the thematic crucible of <strong>INTANGIBLES — Infinite Possibilities</strong>. We examine the critical inflection point where data intelligence intersects human intuition, testing how future executives harness unseen value, reputational capital, and adaptive resilience in high-stakes corporate environments.
                   </p>
                   <p className="about-description" style={{ marginTop: '12px' }}>
-                    Participants immerse themselves across 12 distinct flagship arenas split equally between quantitative corporate problem-solving and vibrant stage spectacles. Whether negotiating cross-border equity mergers, restructuring distressed supply chains under real-time simulated market shocks, or commanding the national proscenium stage, YUKTI ’27 delivers unparalleled collegiate excellence, verified academic certification, and high-visibility corporate recruitment networking.
+                    Participants immerse themselves across 22 distinct flagship events spanning quantitative corporate problem-solving, a 24-hour AI Hackathon, and vibrant stage spectacles. Whether negotiating cross-border equity mergers, restructuring distressed supply chains under real-time simulated market shocks, or commanding the national proscenium stage, YUKTI ’27 delivers unparalleled collegiate excellence, verified academic certification, and high-visibility corporate recruitment networking.
                   </p>
                   <div className="about-pillars-row">
                     <div className="pillar-item">
@@ -844,7 +844,7 @@ export default function App() {
                   <p>5 creative arenas spanning runway haute couture, battle of the bands, photojournalism, thematic dance, and street drama.</p>
                 </div>
                 <div className="portal-card-foot">
-                  <span>Explore 5 Cultural Arenas</span>
+                  <span>Explore 10 Cultural Events</span>
                 </div>
               </div>
             </div>

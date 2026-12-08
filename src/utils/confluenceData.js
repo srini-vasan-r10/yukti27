@@ -66,12 +66,12 @@ export const SITE_CONFIG = {
     instagram: "https://instagram.com/yukti.tsm",
     facebook: "https://www.facebook.com/tsmmadurai/"
   },
-  metaDescription: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai. Compete in 12 national management & cultural arenas.",
+  metaDescription: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai. Compete in 22 national management, cultural & hackathon events.",
   stats: {
     prizePool: "",
     institutions: "60+ Premier B-Schools",
     delegates: "1,800+ National Leaders",
-    tracks: "12 Competitive Arenas"
+    tracks: "22 Competitive Events"
   },
   aboutQuote: "Exploring the human-AI nexus, celebrating the core values of innovation and creativity. Where logic meets magic and human intuition collaborates with artificial intelligence to shape the next era of enterprise leadership."
 };
