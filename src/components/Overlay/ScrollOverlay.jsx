@@ -120,10 +120,6 @@ export default function ScrollOverlay() {
           </p>
           <div style={{ display: 'flex', gap: '2rem', marginTop: '0.5rem' }}>
             <div>
-              <div style={{ fontSize: '2.2rem', fontWeight: '800', color: '#fff', fontFamily: 'Cinzel' }}>&#8377; 5,00,000+</div>
-              <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Prize Pool</div>
-            </div>
-            <div>
               <div style={{ fontSize: '2.2rem', fontWeight: '800', color: 'var(--gold-primary)', fontFamily: 'Cinzel' }}>40+</div>
               <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Institutions</div>
             </div>
