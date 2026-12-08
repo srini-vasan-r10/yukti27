@@ -542,10 +542,12 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
                 <p className="summary-desc">{currentEvent.shortDesc}</p>
 
                 <div className="summary-highlights-box">
-                  <div className="highlight-row">
-                    <span>Grand Event Prize:</span>
-                    <strong className="gold">{currentEvent.prizes}</strong>
-                  </div>
+                  {currentEvent.prizes && (
+                    <div className="highlight-row">
+                      <span>Grand Event Prize:</span>
+                      <strong className="gold">{currentEvent.prizes}</strong>
+                    </div>
+                  )}
                   <div className="highlight-row">
                     <span>Team Composition:</span>
                     <strong>{currentEvent.teamSize || currentEvent.format}</strong>
