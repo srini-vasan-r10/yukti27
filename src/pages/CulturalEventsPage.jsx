@@ -38,12 +38,8 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
 
           <div className="subpage-quick-stats">
             <div>
-              <strong>6 Stellar Arenas</strong>
-              <small>Bands, Dance, Runway Couture, Photo, Digital Art, Film</small>
-            </div>
-            <div>
-              <strong>₹8,50,000+</strong>
-              <small>Cultural Cash Bounties & Studio Grants</small>
+              <strong>10 Stellar Arenas</strong>
+              <small>Singing, Bands, Dance, Theatre, Photo, Reels & Cipher Hunt</small>
             </div>
             <div>
               <strong>Open Stage</strong>

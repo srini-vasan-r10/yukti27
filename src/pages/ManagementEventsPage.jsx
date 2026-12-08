@@ -35,12 +35,8 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
 
           <div className="subpage-quick-stats">
             <div>
-              <strong>6 Flagship Arenas</strong>
-              <small>Leadership, Strategy, Supply Chain, Consulting, M&A, Inception</small>
-            </div>
-            <div>
-              <strong>₹10,00,000+</strong>
-              <small>Management Cash Bounties, Shields & Incubation</small>
+              <strong>11 Flagship Arenas</strong>
+              <small>Leadership, Finance, Analytics, Marketing, HR, Operations & Hackathon</small>
             </div>
             <div>
               <strong>National Corporate Jury</strong>
