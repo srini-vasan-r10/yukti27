@@ -93,7 +93,7 @@ export default function LoginPage({ navigateTo, onAuthChange }) {
       <div className="about-frosted-container" style={{ padding: '36px 32px' }}>
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>
           <span className="mono gold">YUKTI ’27 · ACCESS PORTAL</span>
-          <h1 style={{ fontSize: 'clamp(1.8rem, 4vw, 2.4rem)', margin: '8px 0 6px' }}>
+          <h1 style={{ fontSize: 'clamp(1.35rem, 3.2vw, 1.75rem)', lineHeight: 1.2, margin: '8px 0 6px' }}>
             {authTab === 'signup' ? 'Create Participant Account' : authTab === 'admin' ? 'Admin & Committee Sign In' : 'Participant Sign In'}
           </h1>
           <p style={{ color: '#cbd5e1', fontSize: '0.86rem', margin: 0 }}>

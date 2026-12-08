@@ -366,9 +366,9 @@ export default function App() {
             <button
               className="btn"
               style={{ marginTop: '14px', width: '100%' }}
-              onClick={() => navigateTo(userSession ? 'portal' : 'login')}
+              onClick={() => navigateTo('portal')}
             >
-              {userSession ? 'My Portal' : 'Join Confluence'}
+              Join Confluence
             </button>
           )}
         </nav>
@@ -458,8 +458,8 @@ export default function App() {
             )}
           </div>
 
-          <button className="btn topbar-cta-btn" onClick={() => navigateTo(userSession ? 'portal' : 'login')}>
-            {userSession ? 'My Portal' : 'Join Confluence'}
+          <button className="btn topbar-cta-btn" onClick={() => navigateTo('portal')}>
+            Join Confluence
           </button>
 
           {/* Mobile Burger Button */}
