@@ -640,20 +640,20 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
                   </p>
                 </div>
 
-                <form onSubmit={handleConfirmUpi} className="utr-submit-form">
-                  <label className="mono">Enter 12-Digit UPI Ref / UTR Number *</label>
-                  <input
-                    type="text"
-                    required
-                    maxLength="16"
-                    value={utrNumber}
-                    onChange={(e) => setUtrNumber(e.target.value)}
-                    placeholder="e.g. 431209874521"
-                    className="portal-input"
-                    style={{ fontSize: '1.1rem', letterSpacing: '0.1em' }}
-                  />
-                  <button type="submit" className="btn" style={{ width: '100%', marginTop: '12px' }}>
-                    Verify & Confirm Registration
+                <div className="utr-submit-form">
+                  <p className="portal-hint" style={{ fontSize: '0.84rem', color: '#cbd5e1', lineHeight: 1.5, marginBottom: '14px' }}>
+                    Online payments are verified automatically via <strong>Razorpay</strong>. If you are completing payment via UPI QR or at the campus desk, submit your docket below for coordinator verification.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ width: '100%', marginTop: '8px' }}
+                    onClick={() => finalizeRegistration(submittedDossier, {
+                      paymentMethod: 'UPI QR (Pending Verification)',
+                      status: 'Pending Verification'
+                    })}
+                  >
+                    Submit Docket for Verification
                   </button>
                   <button
                     type="button"
@@ -663,7 +663,7 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
                   >
                     ← Edit Participant Information
                   </button>
-                </form>
+                </div>
               </div>
             </div>
           )

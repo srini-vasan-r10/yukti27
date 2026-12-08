@@ -7,6 +7,7 @@ import CulturalEventsPage from './pages/CulturalEventsPage'
 import RegistrationPortalPage from './pages/RegistrationPortalPage'
 import Yukti26SponsorsPage from './pages/Yukti26SponsorsPage'
 import DelegatePassPage from './pages/DelegatePassPage'
+import OperationsPortalPage from './pages/OperationsPortalPage'
 import RobotHandWriter from './components/RobotHandWriter'
 import {
   createRoboMaterials,
@@ -33,6 +34,11 @@ export default function App() {
       else if (path.includes('register') || path.includes('portal')) setCurrentPage('portal')
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
       else if (path.includes('pass')) setCurrentPage('pass')
+      else if (path.includes('volunteer')) setCurrentPage('volunteer')
+      else if (path.includes('supervisor')) setCurrentPage('supervisor')
+      else if (path.includes('finance')) setCurrentPage('finance')
+      else if (path.includes('admin')) setCurrentPage('admin')
+      else if (path.includes('spot')) setCurrentPage('spot')
       else setCurrentPage('404')
     }
 
@@ -53,7 +59,12 @@ export default function App() {
       cultural: '/events/cultural',
       portal: '/register',
       sponsors: '/sponsors',
-      pass: '/pass'
+      pass: '/pass',
+      volunteer: '/volunteer',
+      supervisor: '/supervisor',
+      finance: '/finance',
+      admin: '/admin',
+      spot: '/spot'
     }
     const targetPath = pathMap[pageId] || '/'
     if (window.location.pathname !== targetPath) {
@@ -416,6 +427,10 @@ export default function App() {
         <DelegatePassPage
           onBackToHome={() => navigateTo('home')}
         />
+      )}
+
+      {['volunteer', 'supervisor', 'finance', 'admin', 'spot'].includes(currentPage) && (
+        <OperationsPortalPage mode={currentPage} navigateTo={navigateTo} />
       )}
 
       {currentPage === 'sponsors' && (
