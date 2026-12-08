@@ -24,6 +24,26 @@ export default function App() {
   const [modalData, setModalData] = useState(null)
   const [hideGlobalFooter, setHideGlobalFooter] = useState(false)
   const [heroUnlocked, setHeroUnlocked] = useState(false)
+  const [userSession, setUserSession] = useState(() => {
+    try {
+      const raw = localStorage.getItem('yukti_user_session')
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })
+  const [notifications, setNotifications] = useState([])
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [quickJoinEvent, setQuickJoinEvent] = useState('')
+
+  useEffect(() => {
+    fetch('/notifications.json')
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) setNotifications(data)
+      })
+      .catch(() => {})
+  }, [])
 
   // Sync clean browser URL without full reload (preserves SEO navigation & direct sharing)
   useEffect(() => {
@@ -353,9 +373,95 @@ export default function App() {
           )}
         </nav>
 
-        <button className="btn topbar-cta-btn" onClick={() => navigateTo('login')}>
-          Join Confluence
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative' }}>
+          {/* Notification Bell */}
+          <div style={{ position: 'relative' }}>
+            <button
+              type="button"
+              onClick={() => setNotifOpen(!notifOpen)}
+              aria-label="Notifications"
+              style={{
+                position: 'relative',
+                background: 'rgba(31,14,44,0.85)',
+                border: '1px solid rgba(197,155,60,0.4)',
+                borderRadius: '10px',
+                padding: '8px 10px',
+                color: '#F5D77F',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              {notifications.length > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '-6px',
+                    right: '-6px',
+                    background: '#ef4444',
+                    color: '#ffffff',
+                    fontSize: '0.65rem',
+                    fontWeight: 800,
+                    minWidth: '18px',
+                    height: '18px',
+                    borderRadius: '999px',
+                    display: 'grid',
+                    placeItems: 'center',
+                    padding: '0 4px',
+                    border: '1.5px solid #0b0514'
+                  }}
+                >
+                  {notifications.length}
+                </span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 10px)',
+                  right: 0,
+                  width: 'min(320px, 85vw)',
+                  background: '#14091d',
+                  border: '1px solid rgba(197,155,60,0.45)',
+                  borderRadius: '14px',
+                  padding: '14px',
+                  boxShadow: '0 20px 50px rgba(0,0,0,0.9)',
+                  zIndex: 200
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', borderBottom: '1px solid rgba(197,155,60,0.2)', paddingBottom: '8px' }}>
+                  <span className="mono gold" style={{ fontSize: '0.7rem' }}>Notifications ({notifications.length})</span>
+                  <button type="button" onClick={() => setNotifOpen(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1rem' }}>×</button>
+                </div>
+                {notifications.length === 0 ? (
+                  <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0 }}>No new notifications.</p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '260px', overflowY: 'auto' }}>
+                    {notifications.map((n) => (
+                      <div key={n.id} style={{ padding: '8px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(197,155,60,0.15)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px' }}>
+                          <strong style={{ color: '#F5D77F', fontSize: '0.8rem' }}>{n.title}</strong>
+                          <span style={{ color: '#94a3b8', fontSize: '0.68rem' }}>{n.time}</span>
+                        </div>
+                        <p style={{ color: '#cbd5e1', fontSize: '0.76rem', margin: 0, lineHeight: 1.4 }}>{n.message}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <button className="btn topbar-cta-btn" onClick={() => navigateTo(userSession ? 'portal' : 'login')}>
+            {userSession ? 'My Portal' : 'Join Confluence'}
+          </button>
+        </div>
 
         {/* Mobile Burger Button */}
         <button
@@ -437,7 +543,7 @@ export default function App() {
       )}
 
       {currentPage === 'login' && (
-        <LoginPage navigateTo={navigateTo} />
+        <LoginPage navigateTo={navigateTo} onAuthChange={setUserSession} />
       )}
 
       {currentPage === 'sponsors' && (
@@ -578,6 +684,61 @@ export default function App() {
             <div className="scroll-cue"><span></span>Scroll to explore the summit</div>
             <div className="side-note">INNOVATION · CULTURE · LEADERSHIP</div>
           </section>
+
+          {/* ═══ LOGGED-IN PARTICIPANT EVENT REGISTRATION CARD ═══ */}
+          {userSession && (
+            <section className="section" style={{ paddingTop: '20px', paddingBottom: '20px' }}>
+              <div className="about-frosted-container" style={{ maxWidth: '920px', margin: '0 auto', padding: '28px 32px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+                  <div>
+                    <span className="mono gold">WELCOME, {userSession.fullName || userSession.email}</span>
+                    <h2 style={{ margin: '4px 0 0', fontSize: '1.5rem' }}>Quick Event Registration</h2>
+                  </div>
+                  <button
+                    className="btn ghost"
+                    style={{ padding: '6px 14px', fontSize: '0.75rem' }}
+                    onClick={() => {
+                      localStorage.removeItem('yukti_user_session')
+                      setUserSession(null)
+                    }}
+                  >
+                    Sign Out
+                  </button>
+                </div>
+                <p style={{ color: '#cbd5e1', fontSize: '0.88rem', marginBottom: '18px' }}>
+                  Select any Management, Cultural, or Hackathon arena below to join and add it to your Digital Pass.
+                </p>
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <select
+                    className="portal-input"
+                    style={{ flex: 1, minWidth: '240px', background: '#14091d', color: '#fff' }}
+                    value={quickJoinEvent}
+                    onChange={(e) => setQuickJoinEvent(e.target.value)}
+                  >
+                    <option value="">-- Select an Event to Join --</option>
+                    {[...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS].map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.title} ({ev.domain || ev.category}) · {ev.teamSize}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      if (!quickJoinEvent) {
+                        navigateTo('portal')
+                        return
+                      }
+                      localStorage.setItem('yukti_preselected_event', quickJoinEvent)
+                      navigateTo('portal')
+                    }}
+                  >
+                    Join Selected Event →
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
 
           {/* ═══ NEW: ABOUT YUKTI '27 SECTION ═══ */}
           <section className="section about-yukti-section" id="about">

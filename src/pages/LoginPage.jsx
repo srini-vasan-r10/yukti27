@@ -1,44 +1,91 @@
 import React, { useState } from 'react'
 
-export default function LoginPage({ navigateTo }) {
+const TEST_ADMIN_ACCOUNTS = {
+  'admin@tsm.ac.in': { pass: 'Admin@2027', role: 'admin' },
+  'finance@tsm.ac.in': { pass: 'Finance@2027', role: 'finance' },
+  'supervisor@tsm.ac.in': { pass: 'Supervisor@2027', role: 'supervisor' },
+  'volunteer@tsm.ac.in': { pass: 'Volunteer@2027', role: 'volunteer' },
+  'spot@tsm.ac.in': { pass: 'Spot@2027', role: 'spot' }
+}
+
+export default function LoginPage({ navigateTo, onAuthChange }) {
   const [authTab, setAuthTab] = useState('signin') // 'signin' | 'signup' | 'admin'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [college, setCollege] = useState('')
-  const [adminRole, setAdminRole] = useState('admin')
   const [statusMsg, setStatusMsg] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
 
   const handleSubmit = (e) => {
     e.preventDefault()
+    setErrorMsg('')
+    setStatusMsg('')
+
+    const cleanEmail = email.trim().toLowerCase()
+
     if (authTab === 'admin') {
-      // Provisions ready for Supabase Auth + role verification
-      setStatusMsg(`Admin authentication provisioned for ${adminRole.toUpperCase()}. Redirecting to ${adminRole} console...`)
-      setTimeout(() => {
-        navigateTo(adminRole)
-      }, 600)
+      const matched = TEST_ADMIN_ACCOUNTS[cleanEmail]
+      if (!matched || matched.pass !== password) {
+        setErrorMsg('Invalid college admin credentials.')
+        return
+      }
+      const adminSession = { email: cleanEmail, role: matched.role, signedInAt: new Date().toISOString() }
+      localStorage.setItem('yukti_user_session', JSON.stringify(adminSession))
+      if (onAuthChange) onAuthChange(adminSession)
+      setStatusMsg(`Authenticated as ${matched.role.toUpperCase()}. Opening console...`)
+      setTimeout(() => navigateTo(matched.role), 500)
       return
     }
 
     if (authTab === 'signup') {
-      // Save local participant profile provision until Supabase Auth is connected
-      const profile = { fullName, email, phone, college, role: 'participant', createdAt: new Date().toISOString() }
+      const profile = {
+        fullName: fullName.trim(),
+        email: cleanEmail,
+        phone: phone.trim(),
+        college: college.trim(),
+        role: 'participant',
+        createdAt: new Date().toISOString()
+      }
       localStorage.setItem('yukti_user_session', JSON.stringify(profile))
-      setStatusMsg(`Account created for ${fullName}. Redirecting to Registration Portal...`)
-      setTimeout(() => {
-        navigateTo('portal')
-      }, 600)
+      if (onAuthChange) onAuthChange(profile)
+      setStatusMsg(`Account created for ${profile.fullName}. Redirecting to Home...`)
+      setTimeout(() => navigateTo('home'), 500)
       return
     }
 
-    // Sign In
-    const session = { email, role: 'participant', signedInAt: new Date().toISOString() }
-    localStorage.setItem('yukti_user_session', JSON.stringify(session))
-    setStatusMsg(`Signed in as ${email}. Redirecting to Registration Portal...`)
-    setTimeout(() => {
-      navigateTo('portal')
-    }, 600)
+    // Participant Sign In
+    if (cleanEmail === 'participant@tsm.ac.in' && password === 'Yukti@2027') {
+      const session = {
+        fullName: 'Test Participant',
+        email: cleanEmail,
+        college: 'Thiagarajar School of Management',
+        role: 'participant',
+        signedInAt: new Date().toISOString()
+      }
+      localStorage.setItem('yukti_user_session', JSON.stringify(session))
+      if (onAuthChange) onAuthChange(session)
+      setStatusMsg('Signed in. Redirecting to Home...')
+      setTimeout(() => navigateTo('home'), 500)
+      return
+    }
+
+    // Allow any previously signed-up email in localStorage for local testing
+    const existingRaw = localStorage.getItem('yukti_user_session')
+    if (existingRaw) {
+      try {
+        const existing = JSON.parse(existingRaw)
+        if (existing.email === cleanEmail) {
+          if (onAuthChange) onAuthChange(existing)
+          setStatusMsg('Signed in. Redirecting to Home...')
+          setTimeout(() => navigateTo('home'), 500)
+          return
+        }
+      } catch {}
+    }
+
+    setErrorMsg('Invalid email or password. Please check your credentials or Sign Up.')
   }
 
   return (
@@ -51,7 +98,7 @@ export default function LoginPage({ navigateTo }) {
           </h1>
           <p style={{ color: '#cbd5e1', fontSize: '0.86rem', margin: 0 }}>
             {authTab === 'admin'
-              ? 'Authorized access for Super Admin, President, VP, Treasurer, Supervisor & Volunteers.'
+              ? 'Sign in with your assigned TSM college email ID.'
               : 'Access your permanent Participant ID, Digital Pass, and event registrations.'}
           </p>
         </div>
@@ -62,7 +109,7 @@ export default function LoginPage({ navigateTo }) {
             type="button"
             className={`btn ${authTab === 'signin' ? '' : 'ghost'}`}
             style={{ padding: '10px 8px', fontSize: '0.78rem', justifyContent: 'center' }}
-            onClick={() => { setAuthTab('signin'); setStatusMsg('') }}
+            onClick={() => { setAuthTab('signin'); setStatusMsg(''); setErrorMsg('') }}
           >
             Sign In
           </button>
@@ -70,7 +117,7 @@ export default function LoginPage({ navigateTo }) {
             type="button"
             className={`btn ${authTab === 'signup' ? '' : 'ghost'}`}
             style={{ padding: '10px 8px', fontSize: '0.78rem', justifyContent: 'center' }}
-            onClick={() => { setAuthTab('signup'); setStatusMsg('') }}
+            onClick={() => { setAuthTab('signup'); setStatusMsg(''); setErrorMsg('') }}
           >
             Sign Up
           </button>
@@ -78,7 +125,7 @@ export default function LoginPage({ navigateTo }) {
             type="button"
             className={`btn ${authTab === 'admin' ? '' : 'ghost'}`}
             style={{ padding: '10px 8px', fontSize: '0.78rem', justifyContent: 'center' }}
-            onClick={() => { setAuthTab('admin'); setStatusMsg('') }}
+            onClick={() => { setAuthTab('admin'); setStatusMsg(''); setErrorMsg('') }}
           >
             Admin
           </button>
@@ -123,31 +170,15 @@ export default function LoginPage({ navigateTo }) {
             </>
           )}
 
-          {authTab === 'admin' && (
-            <div>
-              <label className="mono" style={{ display: 'block', marginBottom: '6px' }}>Select Portal Role *</label>
-              <select
-                className="portal-input"
-                value={adminRole}
-                onChange={(e) => setAdminRole(e.target.value)}
-                style={{ background: '#14091d', color: '#fff' }}
-              >
-                <option value="admin">Super Admin / President / Vice President</option>
-                <option value="finance">Treasurer / Joint Treasurer</option>
-                <option value="supervisor">Supervisor</option>
-                <option value="volunteer">Volunteer (QR Gate Scanner)</option>
-                <option value="spot">Spot Registration Counter</option>
-              </select>
-            </div>
-          )}
-
           <div>
-            <label className="mono" style={{ display: 'block', marginBottom: '6px' }}>Email Address *</label>
+            <label className="mono" style={{ display: 'block', marginBottom: '6px' }}>
+              {authTab === 'admin' ? 'Assigned College Email ID *' : 'Email Address *'}
+            </label>
             <input
               type="email"
               required
               className="portal-input"
-              placeholder={authTab === 'admin' ? 'staff@tsm.ac.in' : 'you@college.edu'}
+              placeholder={authTab === 'admin' ? 'coordinator@tsm.ac.in' : 'you@college.edu'}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -164,6 +195,12 @@ export default function LoginPage({ navigateTo }) {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
+
+          {errorMsg && (
+            <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(244,63,94,0.15)', border: '1px solid rgba(244,63,94,0.4)', color: '#fda4af', fontSize: '0.82rem' }}>
+              {errorMsg}
+            </div>
+          )}
 
           {statusMsg && (
             <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.4)', color: '#6ee7b7', fontSize: '0.82rem' }}>

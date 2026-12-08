@@ -170,12 +170,19 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
       } catch (err) {
         console.error('Razorpay initialization error:', err)
         setIsProcessingPayment(false)
-        // Fallback to QR checkout if popup fails
-        setPaymentStep('qr_modal')
+        await finalizeRegistration(dossierData, {
+          paymentMethod: 'Razorpay (Pending Integration)',
+          status: 'Pending Payment'
+        })
+        setPaymentStep('confirmed')
       }
     } else {
-      // Default / fallback mode: Real dynamic UPI QR modal
-      setPaymentStep('qr_modal')
+      // Razorpay keys not yet configured: record docket as Pending Payment
+      await finalizeRegistration(dossierData, {
+        paymentMethod: 'Razorpay (Pending Integration)',
+        status: 'Pending Payment'
+      })
+      setPaymentStep('confirmed')
     }
   }
 

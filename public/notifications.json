@@ -1,0 +1,23 @@
+[
+  {
+    "id": "notif-1",
+    "title": "Registrations Open",
+    "message": "Online registrations for YUKTI '27 (22 Flagship Events) are now open.",
+    "time": "Just now",
+    "type": "info"
+  },
+  {
+    "id": "notif-2",
+    "title": "Hackathon: AI Nexus",
+    "message": "24-hour AI & Product Prototyping sprint on Jan 29, 2027. Form teams of 2 to 4.",
+    "time": "2h ago",
+    "type": "highlight"
+  },
+  {
+    "id": "notif-3",
+    "title": "Prize Pool Updated",
+    "message": "Cumulative national bounty of ₹4,00,000 across Management, Cultural & Hackathon arenas.",
+    "time": "Today",
+    "type": "gold"
+  }
+]
