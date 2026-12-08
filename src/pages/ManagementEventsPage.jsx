@@ -101,10 +101,12 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   <span className="meta-label">Participants</span>
                   <strong>{ev.teamSize}</strong>
                 </div>
-                <div className="meta-col">
-                  <span className="meta-label">Prize Bounty</span>
-                  <strong className="gold">{ev.prizes}</strong>
-                </div>
+                {ev.prizes && (
+                  <div className="meta-col">
+                    <span className="meta-label">Prize Bounty</span>
+                    <strong className="gold">{ev.prizes}</strong>
+                  </div>
+                )}
                 <div className="actions-col">
                   <button className="btn" onClick={() => onSelectEvent(ev)}>
                     Join Confluence
