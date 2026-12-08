@@ -344,13 +344,6 @@ export default function App() {
           >
             Cultural Events
           </a>
-          <a
-            href="#portal"
-            className={currentPage === 'portal' ? 'active-nav-link' : ''}
-            onClick={(e) => { e.preventDefault(); navigateTo('portal') }}
-          >
-            Registration Portal
-          </a>
           {/*
           <a
             href="#sponsors"
