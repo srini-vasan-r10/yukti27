@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
 import ManagementEventsPage from './pages/ManagementEventsPage'
@@ -188,89 +187,6 @@ export default function App() {
       scene.add(astro3.group)
 
       const roboEntities = [astro1, astro2, astro3]
-      const mixers = []
-
-      // Load custom 3D model (/robot.glb) and replace procedural astronauts once ready
-      const gltfLoader = new GLTFLoader()
-      gltfLoader.load(
-        '/robot.glb',
-        (gltf) => {
-          const baseModel = gltf.scene
-          // Normalize scale & center model
-          const box = new THREE.Box3().setFromObject(baseModel)
-          const size = new THREE.Vector3()
-          const center = new THREE.Vector3()
-          box.getSize(size)
-          box.getCenter(center)
-          const maxDim = Math.max(size.x, size.y, size.z) || 1
-          const normScale = 2.2 / maxDim
-          baseModel.scale.setScalar(normScale)
-          baseModel.position.sub(center.multiplyScalar(normScale))
-
-          // Remove procedural fallback astronauts
-          roboEntities.forEach((item) => scene.remove(item.group))
-          roboEntities.length = 0
-
-          const configs = [
-            {
-              pos: [isMobile ? -1.6 : -3.2, isMobile ? 2.8 : 1.2, isMobile ? 1.2 : -1.0],
-              scale: 1.05,
-              rotX: 0.004,
-              rotY: 0.009,
-              rotZ: 0.003,
-              speed: 0.00035,
-              phase: 0.2
-            },
-            {
-              pos: [isMobile ? 1.6 : 3.4, isMobile ? -2.8 : -1.2, isMobile ? 1.0 : -1.2],
-              scale: 0.9,
-              rotX: -0.005,
-              rotY: -0.008,
-              rotZ: -0.004,
-              speed: -0.0003,
-              phase: 1.8
-            },
-            {
-              pos: [isMobile ? 0 : -1.4, isMobile ? -4.8 : -2.5, isMobile ? 1.8 : -0.6],
-              scale: 0.78,
-              rotX: 0.006,
-              rotY: -0.005,
-              rotZ: 0.008,
-              speed: 0.00045,
-              phase: 3.5
-            }
-          ]
-
-          configs.forEach((cfg, idx) => {
-            const wrapper = new THREE.Group()
-            const clone = idx === 0 ? baseModel : baseModel.clone(true)
-            wrapper.add(clone)
-            wrapper.scale.setScalar(cfg.scale)
-            wrapper.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2])
-            scene.add(wrapper)
-
-            if (gltf.animations && gltf.animations.length > 0 && idx === 0) {
-              const mixer = new THREE.AnimationMixer(clone)
-              gltf.animations.forEach((clip) => mixer.clipAction(clip).play())
-              mixers.push(mixer)
-            }
-
-            roboEntities.push({
-              group: wrapper,
-              rotX: cfg.rotX,
-              rotY: cfg.rotY,
-              rotZ: cfg.rotZ,
-              orbitY: cfg.pos[1],
-              speed: cfg.speed,
-              phase: cfg.phase
-            })
-          })
-        },
-        undefined,
-        (err) => {
-          console.warn('Could not load /robot.glb, keeping procedural astronauts:', err)
-        }
-      )
 
       // Ambient Kinetic Orbital Rings (Gold & Deep Purple)
       ringA = new THREE.Mesh(
@@ -342,9 +258,6 @@ export default function App() {
         camera.position.x += (mouseX * 0.35 - camera.position.x) * 0.04
         camera.position.y += (-mouseY * 0.25 - camera.position.y) * 0.04
         camera.lookAt(0, 0, 0)
-
-        // Update GLTF animation mixers if embedded animations exist
-        mixers.forEach((m) => m.update(0.016 * rotMultiplier))
 
         // Animate each humanoid astronaut spacewalking in zero-gravity
         roboEntities.forEach((item) => {
@@ -1126,3 +1039,4 @@ export default function App() {
     </>
   )
 }
+
