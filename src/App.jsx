@@ -102,7 +102,7 @@ export default function App() {
     const canvas = canvasRef.current
     if (!canvas) return
 
-    let renderer, scene, camera, core, group, particles, ringA, ringB, ringC, stars = []
+    let renderer, scene, camera, core, group, particles, stars = []
     let mouseX = 0, mouseY = 0
     let scrollYCurrent = window.scrollY, lastScrollY = window.scrollY
     let scrollVelocity = 0, targetVelocity = 0
@@ -175,19 +175,36 @@ export default function App() {
       // ── PROCEDURAL HUMANOID SPACEWALKING ROBOT ASTRONAUTS (AI x Human Nexus) ──
       const roboMats = createRoboMaterials()
 
-      const astro1 = buildCommanderAstronaut(roboMats)
-      astro1.group.position.set(isMobile ? -1.8 : -3.2, isMobile ? 3.0 : 1.4, isMobile ? 1.5 : -1.0)
-      scene.add(astro1.group)
-
-      const astro2 = buildExplorerAstronaut(roboMats)
-      astro2.group.position.set(isMobile ? 1.8 : 3.4, isMobile ? -3.0 : -1.2, isMobile ? 1.0 : -1.2)
-      scene.add(astro2.group)
-
-      const astro3 = buildScoutAstronaut(roboMats)
-      astro3.group.position.set(isMobile ? 0 : -1.4, isMobile ? -5.2 : -2.6, isMobile ? 2.0 : -0.6)
-      scene.add(astro3.group)
-
-      const roboEntities = [astro1, astro2, astro3]
+      // ~10 mini astronauts (75% smaller) drifting randomly; new layout & spin every load.
+      // Fewer on mobile to keep draw calls low.
+      const astroBuilders = [buildCommanderAstronaut, buildExplorerAstronaut, buildScoutAstronaut]
+      const astroCount = isMobile ? 6 : 10
+      const roboEntities = []
+      for (let i = 0; i < astroCount; i++) {
+        const built = astroBuilders[i % astroBuilders.length](roboMats)
+        built.group.scale.multiplyScalar(0.25)
+        const baseX = (Math.random() * 9 - 4.5) * (isMobile ? 0.55 : 1)
+        const baseY = Math.random() * 6 - 3
+        const baseZ = -0.8 - Math.random() * 2.2
+        built.group.position.set(baseX, baseY, baseZ)
+        built.group.rotation.set(
+          Math.random() * 0.8 - 0.4,
+          Math.random() * Math.PI * 2,
+          Math.random() * 0.8 - 0.4
+        )
+        const sign = () => (Math.random() < 0.5 ? -1 : 1)
+        roboEntities.push({
+          group: built.group,
+          rotX: (0.002 + Math.random() * 0.008) * sign(),
+          rotY: (0.003 + Math.random() * 0.01) * sign(),
+          rotZ: (0.002 + Math.random() * 0.006) * sign(),
+          speed: (0.00025 + Math.random() * 0.0005) * sign(),
+          phase: Math.random() * Math.PI * 2,
+          baseX,
+          baseY,
+        })
+        scene.add(built.group)
+      }
 
       // -- ANIMATED QUATERNIUS ROBOT (CC0) - floats left of the hero card, astronauts stay behind --
       let robotMixer = null
@@ -261,23 +278,6 @@ export default function App() {
         }
       )
 
-      // Ambient Kinetic Orbital Rings (Gold & Deep Purple)
-      ringA = new THREE.Mesh(
-        new THREE.TorusGeometry(3.5, 0.018, 12, 160),
-        new THREE.MeshStandardMaterial({ color: 0xF5D77F, metalness: 0.95, roughness: 0.15, transparent: true, opacity: 0.7 })
-      )
-      ringA.position.set(-1.0, 0, -2)
-      ringA.rotation.set(0.8, 0.3, 0)
-      scene.add(ringA)
-
-      ringB = new THREE.Mesh(
-        new THREE.TorusGeometry(4.2, 0.014, 12, 180),
-        new THREE.MeshStandardMaterial({ color: 0xC59B3C, metalness: 0.9, roughness: 0.2, transparent: true, opacity: 0.6 })
-      )
-      ringB.position.set(1.2, -0.5, -2.5)
-      ringB.rotation.set(-0.5, 0.6, 0.2)
-      scene.add(ringB)
-
       // Star Field (Golden and Purple Stardust)
       const starCount = 1400
       const pos = new Float32Array(starCount * 3)
@@ -340,17 +340,11 @@ export default function App() {
 
           // Gentle zero-g floating sine motion
           const orbitTime = t * item.speed + item.phase
-          item.group.position.y = item.orbitY + Math.sin(orbitTime * 2.2) * 0.28
-          item.group.position.x += Math.cos(orbitTime * 1.5) * 0.002
+          item.group.position.y = item.baseY + Math.sin(orbitTime * 2.2) * 0.28
+          item.group.position.x = item.baseX + Math.sin(orbitTime * 1.1) * 0.45
         })
 
         if (robotMixer) robotMixer.update(0.016 * rotMultiplier)
-
-        ringA.rotation.z -= 0.003 * rotMultiplier
-        ringA.rotation.x += 0.001 * rotMultiplier
-
-        ringB.rotation.y += 0.004 * rotMultiplier
-        ringB.rotation.z += 0.002 * rotMultiplier
 
         particles.rotation.y += 0.0006 * rotMultiplier
         renderer.render(scene, camera)
