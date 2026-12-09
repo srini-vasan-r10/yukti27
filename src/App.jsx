@@ -127,6 +127,14 @@ export default function App() {
     }
     window.addEventListener('pointermove', handleMouseMove, { passive: true })
 
+    // Phones: no 3D engine at all, so the GLB models are never downloaded (data saving)
+    if (window.innerWidth <= 768) {
+      return () => {
+        window.removeEventListener('scroll', handleScroll)
+        window.removeEventListener('pointermove', handleMouseMove)
+      }
+    }
+
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
@@ -176,14 +184,14 @@ export default function App() {
       const roboMats = createRoboMaterials()
 
       // ~10 mini astronauts (75% smaller) drifting randomly; new layout & spin every load.
-      // Fewer on mobile to keep draw calls low.
+      // Desktop only, and always left of the hero card (its left edge is ~world x -1.4).
       const astroBuilders = [buildCommanderAstronaut, buildExplorerAstronaut, buildScoutAstronaut]
-      const astroCount = isMobile ? 6 : 10
+      const astroCount = 10
       const roboEntities = []
       for (let i = 0; i < astroCount; i++) {
         const built = astroBuilders[i % astroBuilders.length](roboMats)
         built.group.scale.multiplyScalar(0.25)
-        const baseX = (Math.random() * 9 - 4.5) * (isMobile ? 0.55 : 1)
+        const baseX = -(2.1 + Math.random() * 2.6)
         const baseY = Math.random() * 6 - 3
         const baseZ = -0.8 - Math.random() * 2.2
         built.group.position.set(baseX, baseY, baseZ)
@@ -1122,4 +1130,3 @@ export default function App() {
     </>
   )
 }
-
