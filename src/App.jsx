@@ -214,6 +214,17 @@ export default function App() {
           wrapper.rotation.y = 0.5
           scene.add(wrapper)
 
+          // Dedicated hero light: a soft warm-gold spotlight trained on the robot
+          // plus a faint golden glow hugging it. Fixed, like the robot itself.
+          const robotSpot = new THREE.SpotLight(0xFFE3A3, 110, 25, Math.PI / 7, 0.6, 1.4)
+          robotSpot.position.set(isMobile ? 0.5 : -1.6, isMobile ? 5.2 : 4.2, 6.2)
+          robotSpot.target = wrapper
+          scene.add(robotSpot)
+
+          const robotGlow = new THREE.PointLight(0xF5D77F, 14, 7, 1.6)
+          robotGlow.position.set(isMobile ? -1.2 : -4.2, isMobile ? 3.1 : 1.1, isMobile ? 2.4 : 2.1)
+          scene.add(robotGlow)
+
           // Sequence its built-in clips: wave, dance, thumbs up, looping
           if (gltf.animations && gltf.animations.length > 0) {
             robotMixer = new THREE.AnimationMixer(model)
