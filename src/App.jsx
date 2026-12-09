@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
 import ManagementEventsPage from './pages/ManagementEventsPage'
@@ -188,6 +189,74 @@ export default function App() {
 
       const roboEntities = [astro1, astro2, astro3]
 
+      // -- ANIMATED QUATERNIUS ROBOT (CC0) - floats left of the hero card, astronauts stay behind --
+      let robotMixer = null
+      const gltfLoader = new GLTFLoader()
+      gltfLoader.load(
+        '/animated-robot.glb',
+        (gltf) => {
+          const model = gltf.scene
+          // Normalize scale and re-center the model on its own origin
+          const box = new THREE.Box3().setFromObject(model)
+          const size = new THREE.Vector3()
+          const center = new THREE.Vector3()
+          box.getSize(size)
+          box.getCenter(center)
+          const maxDim = Math.max(size.x, size.y, size.z) || 1
+          const normScale = 2.3 / maxDim
+          model.scale.setScalar(normScale)
+          model.position.sub(center.multiplyScalar(normScale))
+
+          const wrapper = new THREE.Group()
+          wrapper.add(model)
+          wrapper.scale.setScalar(isMobile ? 0.85 : 1.1)
+          wrapper.position.set(isMobile ? -1.7 : -3.5, isMobile ? 2.4 : -1.5, isMobile ? 1.6 : 0.6)
+          wrapper.rotation.y = 0.5
+          scene.add(wrapper)
+
+          // Sequence its built-in clips: wave, dance, thumbs up, looping
+          if (gltf.animations && gltf.animations.length > 0) {
+            robotMixer = new THREE.AnimationMixer(model)
+            const picks = ['wave', 'dance', 'thumbsup']
+            const seq = picks
+              .map((p) => gltf.animations.find((c) => c.name.toLowerCase().includes(p)))
+              .filter(Boolean)
+            if (seq.length === 0) seq.push(gltf.animations[0])
+            let clipIdx = 0
+            let currentAction = null
+            const playNext = () => {
+              const next = robotMixer.clipAction(seq[clipIdx])
+              next.reset()
+              next.setLoop(THREE.LoopOnce, 1)
+              next.clampWhenFinished = true
+              next.play()
+              if (currentAction) currentAction.crossFadeTo(next, 0.35, false)
+              currentAction = next
+            }
+            playNext()
+            robotMixer.addEventListener('finished', () => {
+              clipIdx = (clipIdx + 1) % seq.length
+              playNext()
+            })
+          }
+
+          // Inherit the gentle zero-g float, slower spin than the astronauts
+          roboEntities.push({
+            group: wrapper,
+            rotX: 0.0015,
+            rotY: 0.004,
+            rotZ: 0.001,
+            orbitY: isMobile ? 2.4 : -1.5,
+            speed: 0.0004,
+            phase: 0.6
+          })
+        },
+        undefined,
+        (err) => {
+          console.warn('Could not load /animated-robot.glb, keeping astronauts only:', err)
+        }
+      )
+
       // Ambient Kinetic Orbital Rings (Gold & Deep Purple)
       ringA = new THREE.Mesh(
         new THREE.TorusGeometry(3.5, 0.018, 12, 160),
@@ -270,6 +339,8 @@ export default function App() {
           item.group.position.y = item.orbitY + Math.sin(orbitTime * 2.2) * 0.28
           item.group.position.x += Math.cos(orbitTime * 1.5) * 0.002
         })
+
+        if (robotMixer) robotMixer.update(0.016 * rotMultiplier)
 
         ringA.rotation.z -= 0.003 * rotMultiplier
         ringA.rotation.x += 0.001 * rotMultiplier
