@@ -1104,19 +1104,10 @@ export default function App() {
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '22px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '15px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', marginTop: '22px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '15px' }}>
               <span className="tba">
                 {modalData.prizes ? `${modalData.prizes} · ` : ''}{modalData.fee || 'Fee TBA'}
               </span>
-              <button
-                className="btn"
-                onClick={() => {
-                  setModalData(null)
-                  navigateTo('portal')
-                }}
-              >
-                Register Team
-              </button>
             </div>
           </div>
         </div>

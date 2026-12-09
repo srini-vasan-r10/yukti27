@@ -113,7 +113,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 )}
                 <div className="actions-col">
                   <button className="btn" onClick={() => onSelectEvent(ev)}>
-                    Join Confluence
+                    View Details
                   </button>
                 </div>
               </div>
@@ -132,18 +132,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
           </div>
         )}
 
-        {/* Global Register Banner */}
-        <div className="subpage-cta-banner">
-          <div className="cta-left">
-            <h3>Ready to stake your claim in the boardroom?</h3>
-            <p>Nominate your institution's delegation or register as an individual contender.</p>
-          </div>
-          <div className="cta-right">
-            <button className="btn" onClick={onOpenRegister}>
-              Generate Delegate Dossier
-            </button>
-          </div>
-        </div>
+
       </div>
     </div>
   )

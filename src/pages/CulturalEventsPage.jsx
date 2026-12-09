@@ -97,7 +97,7 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
                 )}
                 <div className="actions-col">
                   <button className="btn" onClick={() => onSelectEvent(cult)}>
-                    Join Confluence
+                    View Details
                   </button>
                 </div>
               </div>
@@ -126,18 +126,7 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
           </ul>
         </div>
 
-        {/* Call to Action */}
-        <div className="subpage-cta-banner">
-          <div className="cta-left">
-            <h3>Bring your crew, your instruments, your voice.</h3>
-            <p>Registration for university dance crews, musical bands, models, digital artists, and filmmakers is now open.</p>
-          </div>
-          <div className="cta-right">
-            <button className="btn" onClick={onOpenRegister}>
-              Register Cultural Crew
-            </button>
-          </div>
-        </div>
+
       </div>
     </div>
   )
