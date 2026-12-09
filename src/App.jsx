@@ -210,7 +210,7 @@ export default function App() {
           const wrapper = new THREE.Group()
           wrapper.add(model)
           wrapper.scale.setScalar(isMobile ? 0.85 : 1.1)
-          wrapper.position.set(isMobile ? -1.7 : -3.5, isMobile ? 2.4 : -1.5, isMobile ? 1.6 : 0.6)
+          wrapper.position.set(isMobile ? -1.7 : -4.55, isMobile ? 2.4 : 0.0, isMobile ? 1.6 : 0.6)
           wrapper.rotation.y = 0.5
           scene.add(wrapper)
 
@@ -240,16 +240,9 @@ export default function App() {
             })
           }
 
-          // Inherit the gentle zero-g float, slower spin than the astronauts
-          roboEntities.push({
-            group: wrapper,
-            rotX: 0.0015,
-            rotY: 0.004,
-            rotZ: 0.001,
-            orbitY: isMobile ? 2.4 : -1.5,
-            speed: 0.0004,
-            phase: 0.6
-          })
+          // Fully fixed: no float, drift, tilt or rotation - upright, front-facing,
+          // only the built-in animation clips play
+
         },
         undefined,
         (err) => {
