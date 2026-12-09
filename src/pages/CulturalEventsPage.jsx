@@ -45,6 +45,10 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
               <strong>Open Stage</strong>
               <small>Auditorium, Open Amphitheatre & Madurai Heritage</small>
             </div>
+            <div>
+              <strong>Prizes Worth ₹3,50,000</strong>
+              <small>Across all YUKTI ’27 arenas</small>
+            </div>
           </div>
         </div>
       </div>
@@ -99,6 +103,27 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
               </div>
             </div>
           ))}
+        </div>
+
+        {/* General Rules (from the official cultural brochure) */}
+        <div className="mgmt-detail-card" style={{ marginTop: '28px' }}>
+          <div className="mgmt-card-head">
+            <span className="mono track-badge">GENERAL RULES</span>
+            <span className="domain-tag">Applies to all cultural events</span>
+          </div>
+          <ul style={{ paddingLeft: '18px', marginTop: '14px', fontSize: '0.88rem', color: '#b6a8cb', lineHeight: 1.7 }}>
+            <li>All cultural events will be held on 30 January 2027, except Riff Rumbles (29 January 2027) and Rampherit (28 January 2027).</li>
+            <li>There is no limit on the number of teams a college can send for any event (except Floor Faceoff: only 2 participants from the same college).</li>
+            <li>The decisions made by the judges will be final and binding. In case of any dispute, the decision of the judges is final.</li>
+            <li>All participants must follow the specified team size for each event.</li>
+            <li>All participants must carry their college ID for verification; a bonafide certificate from the college will also be accepted.</li>
+            <li>Please ensure timely arrival for all events. Late arrivals may result in disqualification.</li>
+            <li>Teams selected for further rounds are expected to participate until the conclusion of the event. Withdrawals are not encouraged.</li>
+            <li>No refund will be given once registration is done.</li>
+            <li>Misconduct may lead to disqualification.</li>
+            <li>Detailed event-specific guidelines will be provided on the day of the event.</li>
+            <li>Every registered participant gets a complimentary ₹50 food coupon (single use only).</li>
+          </ul>
         </div>
 
         {/* Call to Action */}

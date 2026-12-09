@@ -49,8 +49,8 @@ export const SITE_CONFIG = {
   institution: "Thiagarajar School of Management (TSM)",
   location: "Thiruparankundram, Madurai, Tamil Nadu, India",
   pinCode: "625005",
-  grandPrizePool: "",
-  rawPrize: "",
+  grandPrizePool: "₹3,50,000",
+  rawPrize: "350000",
   dates: "January 28, 29 & 30, 2027",
   isoStartDate: "2027-01-28T09:00:00+05:30",
   isoEndDate: "2027-01-30T19:00:00+05:30",
@@ -68,7 +68,7 @@ export const SITE_CONFIG = {
   },
   metaDescription: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai. Compete in 22 national management, cultural & hackathon events.",
   stats: {
-    prizePool: "",
+    prizePool: "₹3.5L Prize Pool",
     institutions: "60+ Premier B-Schools",
     delegates: "1,800+ National Leaders",
     tracks: "22 Competitive Events"

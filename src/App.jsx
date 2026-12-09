@@ -719,6 +719,10 @@ export default function App() {
                 <div><span className="mono">Dates</span><strong>{SITE_CONFIG.dates}</strong></div>
                 <div><span className="mono">Campus</span><strong>TSM · Madurai</strong></div>
               </div>
+
+              <div className="mono gold" style={{ marginTop: '18px', letterSpacing: '0.22em', fontSize: '0.85rem' }}>
+                PRIZES WORTH ₹3,50,000
+              </div>
             </div>
 
             <div className="scroll-cue"><span></span>Scroll to explore the summit</div>
@@ -1008,6 +1012,8 @@ export default function App() {
               <div className="footer-col-block">
                 <span className="mono gold col-title">Official Channels</span>
                 <span className="contact-link">Email: <a href="mailto:yukti@tsm.ac.in">yukti@tsm.ac.in</a></span>
+                <span className="contact-link">Queries (Management): <a href="tel:+919360565212">Balarohith · 93605 65212</a>, <a href="tel:+919944080046">Jahnvi · 99440 80046</a></span>
+                <span className="contact-link">Queries (Cultural): <a href="tel:+917871658505">Naveen Raj · 78716 58505</a>, <a href="tel:+919952792004">Boumya · 99527 92004</a></span>
                 <span className="contact-link">Instagram: <a href={SITE_CONFIG.socialLinks.instagram} target="_blank" rel="noreferrer">@yukti.tsm</a></span>
                 <span className="contact-link">YouTube: <a href={SITE_CONFIG.socialLinks.youtube} target="_blank" rel="noreferrer">TSM Madurai</a></span>
                 <span className="contact-link">LinkedIn: <a href={SITE_CONFIG.socialLinks.linkedin} target="_blank" rel="noreferrer">Thiagarajar School</a></span>
@@ -1068,16 +1074,33 @@ export default function App() {
             <h2>{modalData.title}</h2>
             <p>{modalData.shortDesc}</p>
 
-            {modalData.rounds && (
+            {modalData.rounds && modalData.rounds.length > 0 && (
               <div style={{ marginTop: '14px' }}>
                 <span className="mono" style={{ fontSize: '0.72rem' }}>Competition Rounds:</span>
                 <ul style={{ paddingLeft: '18px', marginTop: '6px', fontSize: '0.84rem', color: '#b6a8cb' }}>
                   {modalData.rounds.map((r, i) => (
                     <li key={i} style={{ marginBottom: '4px' }}>
-                      <strong style={{ color: '#fff' }}>{r.name}:</strong> {r.desc}
+                      <strong style={{ color: '#fff' }}>{r.name}{r.desc ? ':' : ''}</strong>{r.desc ? ` ${r.desc}` : ''}
                     </li>
                   ))}
                 </ul>
+              </div>
+            )}
+
+            {modalData.rules && modalData.rules.length > 0 && (
+              <div style={{ marginTop: '14px' }}>
+                <span className="mono" style={{ fontSize: '0.72rem' }}>Rules & Regulations:</span>
+                <ul style={{ paddingLeft: '18px', marginTop: '6px', fontSize: '0.84rem', color: '#b6a8cb' }}>
+                  {modalData.rules.map((rule, i) => (
+                    <li key={i} style={{ marginBottom: '4px' }}>{rule}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {modalData.poc && (
+              <div style={{ marginTop: '12px', fontSize: '0.8rem', color: '#b6a8cb' }}>
+                <span className="mono" style={{ fontSize: '0.72rem' }}>Event Coordinators: </span>{modalData.poc}
               </div>
             )}
 

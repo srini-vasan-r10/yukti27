@@ -42,6 +42,10 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
               <strong>National Corporate Jury</strong>
               <small>Industry CEOs, Venture Capitalists & TSM Faculty</small>
             </div>
+            <div>
+              <strong>Prizes Worth ₹3,50,000</strong>
+              <small>Across all YUKTI ’27 arenas</small>
+            </div>
           </div>
         </div>
       </div>

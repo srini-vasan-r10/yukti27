@@ -321,8 +321,8 @@
     "type": "man",
     "id": "quorum-quest",
     "num": "07",
-    "title": "QUORUM QUEST",
-    "domain": "The National Corporate Bizz-Quiz",
+    "title": "BIZZ-QUIZ",
+    "domain": "Business Quiz",
     "club": "Readers Society",
     "shortDesc": "South India's most intellectually electrifying battle of corporate encyclopedias, brand trivia, market history, and economic anomalies.",
     "rounds": [
@@ -587,28 +587,28 @@
     "id": "meltyrag",
     "num": "12",
     "title": "MELTYRAG",
-    "category": "Solo Singing & Vocal Performance",
+    "category": "Solo Singing",
     "club": "Symphonies",
-    "shortDesc": "Command the grand auditorium acoustic stage with raw pitch precision, emotional resonance, and vocal virtuosity.",
+    "shortDesc": "Some sing songs. Others make you feel every note. A platform for solo vocalists to share their individual style, from a soulful ballad to a high-energy number.",
     "rounds": [
       {
-        "name": "Round 1: Acoustica Prelims",
-        "desc": "2-minute solo vocal performance (Eastern or Western, acoustic accompaniment optional)."
+        "name": "Round 1: Voice Check (Online)",
+        "desc": ""
       },
       {
-        "name": "Round 2: The Spotlight Grand Finale",
-        "desc": "Full-stage vocal performance with live sound balancing and jury critique."
+        "name": "Round 2: Live Frequency (On Stage)",
+        "desc": ""
       }
     ],
     "teamSize": "Solo (1 Member)",
-    "prizes": "",
-    "fee": "₹300",
+    "prizes": "₹7,000",
+    "fee": "₹250 (per participant)",
     "participationType": "individual",
     "paymentModel": "individual",
     "feeStructure": {
-      "amount": 300,
+      "amount": 250,
       "currency": "INR",
-      "displayFee": "₹300",
+      "displayFee": "₹250 (per participant)",
       "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -629,42 +629,51 @@
       "venueRequired": true,
       "reportingTime": "10:00 AM IST",
       "date": "2027-01-30"
-    }
+    },
+    "rules": [
+      "Open for individual participation.",
+      "Participants may choose songs from any genre.",
+      "Participants will have up to 2-3 minutes for their live performance.",
+      "Participants may use one instrument or karaoke audio, which must be submitted in MP3 format.",
+      "Round 1 (online submission): 90-120 seconds (MP4); songs from any Indian genre; no background music, auto-tune or profanity; no instruments.",
+      "Profanity and explicit content are not permitted."
+    ],
+    "poc": "Jeevithaa · 63851 52409, Harini S · 99403 58999"
   },
   {
     "type": "cul",
     "id": "riff-rumbles",
     "num": "13",
     "title": "RIFF RUMBLES",
-    "category": "Battle of the Bands",
+    "category": "Battle of Bands",
     "club": "Symphonies",
-    "shortDesc": "Thunderous electric guitar distortion, driving bass rhythms, and powerhouse original band compositions in an explosive live showcase.",
+    "shortDesc": "Real music. Real crowd. No algorithm! Loud amps, live drums and a crowd on its feet. Gather your crew, let your instruments do the talking and fill the hall with a sound that is entirely your own.",
     "rounds": [
       {
-        "name": "Round 1: Soundcheck & Jam Screening",
-        "desc": "Tight 5-minute set covering one original composition or reimagined rock classic."
+        "name": "Round 1: Glimpse of Rumble (Online)",
+        "desc": ""
       },
       {
-        "name": "Round 2: The Open-Air Proscenium Battle",
-        "desc": "15-minute live pro-rig concert set judged on tightness, arrangement, and crowd electricity."
+        "name": "Round 2: Battle of Bands (Live)",
+        "desc": ""
       }
     ],
-    "teamSize": "Team of 5 to 8",
-    "prizes": "",
-    "fee": "₹1,200",
+    "teamSize": "Team of 5 to 10",
+    "prizes": "₹18,000",
+    "fee": "₹300 (per participant)",
     "participationType": "team",
-    "paymentModel": "team",
+    "paymentModel": "individual",
     "feeStructure": {
-      "amount": 1200,
+      "amount": 300,
       "currency": "INR",
-      "displayFee": "₹1,200",
-      "chargedPer": "team",
+      "displayFee": "₹300 (per participant)",
+      "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
     },
     "teamConstraints": {
       "minMembers": 5,
-      "maxMembers": 8,
+      "maxMembers": 10,
       "allowInterCollegeTeams": true,
       "allowCrossDepartment": true
     },
@@ -677,36 +686,45 @@
       "mode": "Offline On-Campus",
       "venueRequired": true,
       "reportingTime": "01:00 PM IST",
-      "date": "2027-01-30"
-    }
+      "date": "2027-01-29"
+    },
+    "rules": [
+      "Each band must consist of 5-10 members, including vocalists and instrumentalists.",
+      "Each band has 15 minutes, including 5 minutes for setup and sound check (Round 2).",
+      "Round 1 (online): submit a 2-3 minute video (MP4); songs and music of any genre.",
+      "Participants may use one instrument or karaoke audio, which must be submitted in MP3 format.",
+      "Only microphones and drum sets will be provided.",
+      "Bands must bring their own instruments and equipment.",
+      "Karaoke, background music and auto-tune are strictly prohibited.",
+      "Profanity and vulgarity are not permitted.",
+      "Bands are responsible for any loss or damage to their instruments or equipment.",
+      "Exceeding the allotted time may result in mark deductions."
+    ],
+    "poc": "Stephen Kumar · 77085 76565, Rishii Sai · 79040 61030"
   },
   {
     "type": "cul",
     "id": "floor-faceoff",
     "num": "14",
     "title": "FLOOR FACEOFF",
-    "category": "Solo Dance Championship",
+    "category": "One-on-One Freestyle Dance Battle",
     "club": "Xtreme Moves",
-    "shortDesc": "Electrifying 1-on-1 freestyle dance cypher battles spanning hip-hop, popping, locking, contemporary, and freestyle rhythm.",
+    "shortDesc": "No script. No set routine. Just move! Confidence, creativity and attitude decide who stands tall when raw talent meets sheer drive.",
     "rounds": [
       {
-        "name": "Round 1: Cypher Showcase",
-        "desc": "60-second individual performance to test choreography, stage presence, and rhythm."
-      },
-      {
-        "name": "Round 2: The 1v1 Sudden-Death Faceoff",
-        "desc": "Head-to-head live DJ drop battle with impromptu track switches and jury elimination."
+        "name": "Performance: Adaptune (Floor Faceoff)",
+        "desc": ""
       }
     ],
     "teamSize": "Solo (1 Member)",
-    "prizes": "",
-    "fee": "₹350",
+    "prizes": "₹7,000",
+    "fee": "₹250 (per participant)",
     "participationType": "individual",
     "paymentModel": "individual",
     "feeStructure": {
-      "amount": 350,
+      "amount": 250,
       "currency": "INR",
-      "displayFee": "₹350",
+      "displayFee": "₹250 (per participant)",
       "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -727,36 +745,42 @@
       "venueRequired": true,
       "reportingTime": "10:30 AM IST",
       "date": "2027-01-30"
-    }
+    },
+    "rules": [
+      "Open for individual participation.",
+      "Only 2 participants are allowed from the same college.",
+      "Participants must submit their performance tracks in the prescribed audio format before the music-submission deadline. A backup copy should also be carried on a pen drive.",
+      "Participants must register before the announced deadline.",
+      "Participants must follow the instructions of the organisers.",
+      "Physical contact, intimidation and unsafe moves directed at another participant are strictly prohibited.",
+      "Offensive gestures and discriminatory content are not permitted."
+    ],
+    "poc": "Sakthi Shatvika · 73390 25272, Ashwini · 93455 80657"
   },
   {
     "type": "cul",
     "id": "groove-gala",
     "num": "15",
     "title": "GROOVE GALA",
-    "category": "Mega Group Choreography",
+    "category": "Group Dance",
     "club": "Xtreme Moves",
-    "shortDesc": "Synchronized formations, acrobatic transitions, thematic narrative choreography, and pulsating collegiate group dancing.",
+    "shortDesc": "Break the code. Own the beat! Bring your sharpest moves and tightest rhythm and let the whole team perform in sync, from traditional floor touch and powerful kuthu beats to creative freestyle.",
     "rounds": [
       {
-        "name": "Round 1: Stage Rehearsal & Spacing",
-        "desc": "Stage orientation, lighting cue alignment, and props safety certification."
-      },
-      {
-        "name": "Round 2: The Main Stage Spectacular",
-        "desc": "8 to 10 minute full-crew production judged on synchronization, difficulty, and theme interpretation."
+        "name": "Performance Styles: Freestyle or Traditional",
+        "desc": ""
       }
     ],
     "teamSize": "Team of 5 to 10",
-    "prizes": "",
-    "fee": "₹1,500",
+    "prizes": "₹18,000",
+    "fee": "₹300 (per participant)",
     "participationType": "team",
-    "paymentModel": "team",
+    "paymentModel": "individual",
     "feeStructure": {
-      "amount": 1500,
+      "amount": 300,
       "currency": "INR",
-      "displayFee": "₹1,500",
-      "chargedPer": "team",
+      "displayFee": "₹300 (per participant)",
+      "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
     },
@@ -776,36 +800,45 @@
       "venueRequired": true,
       "reportingTime": "02:00 PM IST",
       "date": "2027-01-30"
-    }
+    },
+    "rules": [
+      "Each team must consist of 5-10 members.",
+      "Each team must perform for 5-8 minutes.",
+      "Participants must submit their performance tracks in the prescribed audio format before the music-submission deadline. A backup copy should also be carried on a pen drive.",
+      "Participants can use props to showcase their uniqueness (extra weightage).",
+      "Participants must maintain discipline and sportsmanship.",
+      "Offensive or discriminatory content is strictly prohibited."
+    ],
+    "poc": "Shamini · 63811 10470, Mohammed Thameem · 70100 14201"
   },
   {
     "type": "cul",
-    "id": "kaivinai",
+    "id": "rampherit",
     "num": "16",
-    "title": "KAIVINAI",
-    "category": "Traditional Art, Craft & Cultural Heritage",
+    "title": "RAMPHERIT",
+    "category": "The Artisan Runway",
     "club": "WDC",
-    "shortDesc": "A celebration of indigenous handcrafted artistry, sustainable craft, indigenous motifs, and live artistic craftsmanship.",
+    "shortDesc": "Every thread tells a story. Every craft carries a legacy. Choose one real Indian craft or occupation, honour the hands behind it, and bring its story to the ramp through fashion, creativity and cultural expression.",
     "rounds": [
       {
-        "name": "Round 1: Material Conception & Theme Reveal",
-        "desc": "Unveiling eco-sustainable materials, traditional canvas mediums, and design brief."
+        "name": "Round 1: The Ramp Walk",
+        "desc": ""
       },
       {
-        "name": "Round 2: Live Craft Creation & Heritage Exhibition",
-        "desc": "3-hour live fabrication judged on traditional intricacy, aesthetic balance, and narrative."
+        "name": "Round 2: Behind the Look",
+        "desc": ""
       }
     ],
     "teamSize": "Team of 4 to 6",
-    "prizes": "",
-    "fee": "₹600",
+    "prizes": "₹15,000",
+    "fee": "₹300 (per participant)",
     "participationType": "team",
-    "paymentModel": "team",
+    "paymentModel": "individual",
     "feeStructure": {
-      "amount": 600,
+      "amount": 300,
       "currency": "INR",
-      "displayFee": "₹600",
-      "chargedPer": "team",
+      "displayFee": "₹300 (per participant)",
+      "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
     },
@@ -824,43 +857,45 @@
       "mode": "Offline On-Campus",
       "venueRequired": true,
       "reportingTime": "09:30 AM IST",
-      "date": "2027-01-30"
-    }
+      "date": "2027-01-28"
+    },
+    "rules": [
+      "Each team must consist of 4-6 members. All members must participate in the ramp walk.",
+      "Each team must choose one real Indian craft or occupation.",
+      "Teams must submit a Concept Note of up to 100 words, along with references, three days before the event.",
+      "Attire and props must be relevant to the selected craft or occupation.",
+      "Handmade, upcycled and readymade items are permitted. Handmade creativity will be rewarded.",
+      "AI-generated designs, images, props, patterns and scripts are strictly prohibited. AI may be used only for background research, and its use must be disclosed.",
+      "Portrayals must be respectful. Stereotyping, mockery and offensive gestures are prohibited.",
+      "Sharp objects, fire, liquids, powders, glitter and unsafe props are not permitted."
+    ],
+    "poc": "Hema Ishwarya · 88382 91972, Harsha · 88259 99892"
   },
   {
     "type": "cul",
     "id": "adgenix",
     "num": "17",
     "title": "ADGENIX",
-    "category": "Creative Ad-Zap & Commercial Drama",
+    "category": "The Adzap Showdown",
     "club": "Navras",
-    "shortDesc": "Uninhibited comedic satire, quick-witted ad-zapping, commercial spoofs, and live on-stage branding theatricals.",
-    "rounds": [
-      {
-        "name": "Round 1: The Bizarre Product Allotment",
-        "desc": "Teams pick unmarketable/funny products and script a 3-minute television commercial."
-      },
-      {
-        "name": "Round 2: Live On-Stage Zapping",
-        "desc": "Performers face spontaneous jingle changes, celebrity mimicry prompts, and live buzzer cues."
-      }
-    ],
-    "teamSize": "Team of 3 to 5",
-    "prizes": "",
-    "fee": "₹750",
+    "shortDesc": "Big ideas. Bold expressions. Lasting impressions! A stage for imaginative minds who can turn a concept into a pitch people notice, where originality takes centre stage.",
+    "rounds": [],
+    "teamSize": "Team of 4 to 6",
+    "prizes": "₹15,000",
+    "fee": "₹250 (per participant)",
     "participationType": "team",
-    "paymentModel": "team",
+    "paymentModel": "individual",
     "feeStructure": {
-      "amount": 750,
+      "amount": 250,
       "currency": "INR",
-      "displayFee": "₹750",
-      "chargedPer": "team",
+      "displayFee": "₹250 (per participant)",
+      "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
     },
     "teamConstraints": {
-      "minMembers": 3,
-      "maxMembers": 5,
+      "minMembers": 4,
+      "maxMembers": 6,
       "allowInterCollegeTeams": true,
       "allowCrossDepartment": true
     },
@@ -874,36 +909,48 @@
       "venueRequired": true,
       "reportingTime": "11:00 AM IST",
       "date": "2027-01-30"
-    }
+    },
+    "rules": [
+      "Each team must consist of 4-6 members (minimum 3 performers and one emcee).",
+      "Participants must follow the instructions announced by the organisers.",
+      "All participants must maintain discipline and professional conduct on stage.",
+      "Performances must adhere to the content guidelines announced by the organisers.",
+      "Participants must respect the time limits and stage instructions."
+    ],
+    "poc": "Nishanth · 72001 97649, Vigneshwaran S A · 99418 97707"
   },
   {
     "type": "cul",
     "id": "cineverse",
     "num": "18",
     "title": "CINEVERSE",
-    "category": "Cinema Analysis, Short Films & Trivia",
+    "category": "The Ultimate Cinema Challenge",
     "club": "Navras",
-    "shortDesc": "For the cinephiles: screenplay analysis, cinematic direction breakdowns, iconic film trivia, and video editing sprints.",
+    "shortDesc": "Lights, Camera, Cinema Mania! A lively tribute to Tamil film culture. Revisit favourite memes, take on surprise challenges and prove that your cinema knowledge is blockbuster material.",
     "rounds": [
       {
-        "name": "Round 1: The Director's Cut Quiz",
-        "desc": "Audio-visual screening testing cinematography, soundtrack scores, and world cinema mastery."
+        "name": "Round 1: Cine Quiz: Meme Mania",
+        "desc": ""
       },
       {
-        "name": "Round 2: Scene Re-Imagination Sprint",
-        "desc": "Live scene deconstruction and alternative script pitching to distinguished filmmakers."
+        "name": "Round 2: Digital Spin: Reel Roulette",
+        "desc": ""
+      },
+      {
+        "name": "Round 3: Build Your Blockbuster with ₹10 Crore (Final)",
+        "desc": ""
       }
     ],
     "teamSize": "Team of 3",
-    "prizes": "",
-    "fee": "₹600",
+    "prizes": "₹8,000",
+    "fee": "₹200 (per participant)",
     "participationType": "team",
-    "paymentModel": "team",
+    "paymentModel": "individual",
     "feeStructure": {
-      "amount": 600,
+      "amount": 200,
       "currency": "INR",
-      "displayFee": "₹600",
-      "chargedPer": "team",
+      "displayFee": "₹200 (per participant)",
+      "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
     },
@@ -923,36 +970,50 @@
       "venueRequired": true,
       "reportingTime": "10:00 AM IST",
       "date": "2027-01-30"
-    }
+    },
+    "rules": [
+      "Each team must consist of exactly 3 members.",
+      "All event rules, scoring criteria and tie-breakers will be announced before the first round.",
+      "Each team must submit one answer sheet in Round 1.",
+      "Participants must adhere to the announced time limits.",
+      "Incorrect answers will not receive points unless partial credit is specified.",
+      "In the auction round, teams must stay within their allocated virtual budget and complete all six roles.",
+      "Participants must maintain fair play and follow the organisers' instructions."
+    ],
+    "poc": "Arun · 75400 38219, Janane R K · 97903 47531"
   },
   {
     "type": "cul",
     "id": "frame-x",
     "num": "19",
     "title": "FRAME X",
-    "category": "Viral Reels & Digital Storytelling",
+    "category": "Reel Making Event",
     "club": "Impressions",
-    "shortDesc": "Capture the raw heartbeat, comedic chaos, and high-energy drama of YUKTI in short-form cinematic digital reels.",
+    "shortDesc": "Think creatively. Market differently. Make the ordinary extraordinary! Put innovation, branding and persuasive communication to the test and prove that every product has a story worth telling.",
     "rounds": [
       {
-        "name": "Round 1: Live Campus Hunting",
-        "desc": "Capturing real-time candid moments across events under strict prompt parameters."
+        "name": "Round 1: Launch Sequence",
+        "desc": ""
       },
       {
-        "name": "Round 2: The Fast-Cut Render",
-        "desc": "Color grading, sound synchronization, and narrative pacing submitted for jury screening."
+        "name": "Round 2: Junk to Jackpot",
+        "desc": ""
+      },
+      {
+        "name": "Round 3: Crazy Creation (Final)",
+        "desc": ""
       }
     ],
     "teamSize": "Team of 2 to 4",
-    "prizes": "",
-    "fee": "₹500",
+    "prizes": "₹10,000",
+    "fee": "₹250 (per participant)",
     "participationType": "team",
-    "paymentModel": "team",
+    "paymentModel": "individual",
     "feeStructure": {
-      "amount": 500,
+      "amount": 250,
       "currency": "INR",
-      "displayFee": "₹500",
-      "chargedPer": "team",
+      "displayFee": "₹250 (per participant)",
+      "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
     },
@@ -972,36 +1033,50 @@
       "venueRequired": true,
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-30"
-    }
+    },
+    "rules": [
+      "Each team must consist of 2-4 members.",
+      "Participants must follow the instructions, time limits and submission guidelines announced by the organisers.",
+      "Teams must submit original content or appropriately licensed third-party media.",
+      "AI-assisted tools may be used only as permitted by the organisers, and any AI-generated elements must be disclosed if required.",
+      "Participants must follow the announced guidelines for devices, editing software and internet access.",
+      "Unsafe product demonstrations are strictly prohibited.",
+      "Late submissions and rule violations may attract penalties."
+    ],
+    "poc": "Anish · 90032 77735, Brindha · 89257 06424"
   },
   {
     "type": "cul",
     "id": "rolling-shutter",
     "num": "20",
     "title": "ROLLING SHUTTER",
-    "category": "Campus Photography & Visual Journalism",
+    "category": "Beyond the Lens",
     "club": "Impressions",
-    "shortDesc": "Master shutter speed, framing, lighting contrast, and high-impact visual storytelling behind the camera lens.",
+    "shortDesc": "See what a machine can't. A contest of visual storytelling, where perspective and imagination turn ordinary moments into lasting memories.",
     "rounds": [
       {
-        "name": "Round 1: Theme Reveal & Candid Marathon",
-        "desc": "Exploring the campus to freeze emotion, geometry, and lighting into high-resolution stills."
+        "name": "Round 1: Optical Illusion",
+        "desc": ""
       },
       {
-        "name": "Round 2: The Gallery Curation",
-        "desc": "Defending compositional choices, dynamic range, and emotional storytelling to a master jury."
+        "name": "Round 2: The Frame Quest",
+        "desc": ""
+      },
+      {
+        "name": "Round 3: Emotion Engine (Final)",
+        "desc": ""
       }
     ],
     "teamSize": "Team of 2",
-    "prizes": "",
-    "fee": "₹400",
+    "prizes": "₹8,000",
+    "fee": "₹250 (per participant)",
     "participationType": "team",
-    "paymentModel": "team",
+    "paymentModel": "individual",
     "feeStructure": {
-      "amount": 400,
+      "amount": 250,
       "currency": "INR",
-      "displayFee": "₹400",
-      "chargedPer": "team",
+      "displayFee": "₹250 (per participant)",
+      "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
     },
@@ -1021,41 +1096,50 @@
       "venueRequired": true,
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-30"
-    }
+    },
+    "rules": [
+      "Each team must consist of exactly 2 members.",
+      "Participants must follow the assigned photography prompts and submission deadlines.",
+      "All submitted photographs must be original and created for the assigned challenges.",
+      "Participants must obtain appropriate consent before photographing identifiable individuals.",
+      "The use of cameras and mobile phones, as well as photo-editing permissions, will follow the organisers' announced guidelines.",
+      "Late submissions and rule violations may attract penalties."
+    ],
+    "poc": "Sowmya · 93853 89860, Praveen · 93849 91464"
   },
   {
     "type": "cul",
     "id": "operation-z",
     "num": "21",
     "title": "OPERATION Z",
-    "category": "The Cipher Hunt & Campus Treasure Quest",
+    "category": "The Cipher Hunt",
     "club": "Zero Gravity",
-    "shortDesc": "Cryptic puzzles, cryptographic cipher locks, physical geolocation coordinates, and thrilling high-adrenaline campus treasure hunt.",
+    "shortDesc": "Look deeper. The truth hides in layers. Enter a mystery of hidden truths and surprising turns, where every clue narrows the search. Trust your instincts, observe closely and work as a team to uncover what lies beneath.",
     "rounds": [
       {
-        "name": "Round 1: The Cryptic Decryption",
-        "desc": "Solving algebraic ciphers, steganography hints, and historical riddles."
+        "name": "Stage 1: The Signal Hunt",
+        "desc": ""
       },
       {
-        "name": "Round 2: The Physical Campus Gauntlet",
-        "desc": "Navigating dynamic hidden markers, checkpoint challenges, and clock-beating retrieval."
+        "name": "Stage 2: The Final Inference",
+        "desc": ""
       }
     ],
-    "teamSize": "Team of 3",
-    "prizes": "",
-    "fee": "₹600",
+    "teamSize": "Team of 2 to 3",
+    "prizes": "₹5,000",
+    "fee": "₹150 (per participant)",
     "participationType": "team",
-    "paymentModel": "team",
+    "paymentModel": "individual",
     "feeStructure": {
-      "amount": 600,
+      "amount": 150,
       "currency": "INR",
-      "displayFee": "₹600",
-      "chargedPer": "team",
+      "displayFee": "₹150 (per participant)",
+      "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
     },
     "teamConstraints": {
-      "minMembers": 3,
+      "minMembers": 2,
       "maxMembers": 3,
       "allowInterCollegeTeams": true,
       "allowCrossDepartment": true
@@ -1070,7 +1154,16 @@
       "venueRequired": true,
       "reportingTime": "11:00 AM IST",
       "date": "2027-01-30"
-    }
+    },
+    "rules": [
+      "Each team must consist of 2-3 members.",
+      "Participants must follow all instructions given by the organisers.",
+      "External help and sharing of answers between teams are strictly prohibited.",
+      "Damaging college property or entering restricted areas will lead to disqualification.",
+      "All characters, incidents and storylines are entirely fictional.",
+      "Participants must maintain fair play and discipline throughout the event."
+    ],
+    "poc": "Rahul Jebaraj · 82817 48310, Suganya · 63818 03416"
   },
   {
     "type": "man",
