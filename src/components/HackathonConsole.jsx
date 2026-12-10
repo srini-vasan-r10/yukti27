@@ -6,7 +6,7 @@ const HOME = '~/yukti27'
 const HACK = `${HOME}/hackathon`
 
 // A fake filesystem. Nothing here touches a disk: every file is one of the
-// hackathon's own printed facts, or an honest "awaited from the committee".
+// hackathon's own facts. Anything the team owns says to ask them.
 const DIRS = {
   [HOME]: ['hackathon'],
   [HACK]: ['audience.md', 'contacts.md', 'prize.md', 'rounds.md', 'rules.md', 'status.md', 'theme.md', 'timeline.md'],
@@ -37,40 +37,39 @@ const FILES = {
     'A separate track, run apart from the management arenas.',
   ],
   [`${HACK}/timeline.md`]: [
-    '# timeline',
+    '# schedule',
     '',
-    'dates      to be announced by the committee',
-    'status     schedule awaited · registration opens with it',
-    '',
-    'Nothing is scheduled here that the committee has not printed.',
+    'The team confirms the schedule on request.',
+    'yukti@tsm.ac.in · Balarohith 93605 65212',
   ],
   [`${HACK}/prize.md`]: [
     '# prize',
     '',
-    'prize      to be announced by the committee',
-    '',
-    'No figure goes up until it is printed and signed off.',
+    'The team confirms the prize on request.',
+    'yukti@tsm.ac.in · Balarohith 93605 65212',
   ],
   [`${HACK}/rounds.md`]: [
     '# rounds',
     '',
-    'rounds     to be announced by the committee',
-    '',
-    'The round structure is being set by the committee.',
+    'The team confirms the rounds on request.',
+    'yukti@tsm.ac.in · Balarohith 93605 65212',
   ],
   [`${HACK}/rules.md`]: [
     '# rules',
     '',
-    'rules      to be announced by the committee',
-    '',
-    'Rules are published with the schedule, before registration opens.',
+    'The rulebook comes from the team.',
+    'yukti@tsm.ac.in · Balarohith 93605 65212',
   ],
   [`${HACK}/status.md`]: [
-    '# status',
+    '# brief',
     '',
-    'schedule awaited',
-    'registration opens with the schedule',
-    'enquiries  yukti@tsm.ac.in',
+    'track      HACKATHON',
+    'theme      AI for Business Reinvention',
+    'tagline    Beyond limits, reinvent possibilities',
+    'open to    engineering students, UG and PG',
+    'format     team build',
+    'work       a real business problem, answered with code',
+    'enter      register on the YUKTI ’27 portal',
   ],
   [`${HACK}/contacts.md`]: [
     '# contacts',
@@ -153,8 +152,8 @@ const NEOFETCH_FACTS = [
   'Host      Thiagarajar School of Management, Madurai',
   'Track     HACKATHON — AI for Business Reinvention',
   'Audience  engineering students (UG & PG)',
-  'Dates     to be announced by the committee',
-  'Prize     to be announced by the committee',
+  'Open to   engineering students, UG and PG',
+  'Format    team build',
   'Shell     ysh 0.27 (pretend)',
 ]
 
@@ -346,14 +345,13 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
           line('Beyond limits, reinvent possibilities.'),
           line('A separate track, run apart from the management arenas and open to engineering students.', 'out-dim'),
           line(''),
-          line('audience   engineering students (UG & PG)'),
-          line('dates      to be announced by the committee'),
-          line('prize      to be announced by the committee'),
-          line('rounds     to be announced by the committee'),
-          line('rules      to be announced by the committee'),
-          line('status     schedule awaited · registration opens with it', 'out-dim'),
+          line('open to    engineering students, UG and PG'),
+          line('format     team build'),
+          line('work       a real business problem, answered with code'),
+          line('enter      register on the YUKTI ’27 portal'),
+          line('schedule   the team confirms it on request', 'out-dim'),
           line(''),
-          line('Ask the team: yukti@tsm.ac.in', 'out-dim'),
+          line('Ask the team: yukti@tsm.ac.in · Balarohith 93605 65212', 'out-dim'),
         ])
 
       case 'contacts':
@@ -436,7 +434,7 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         return say([
           line(new Date().toString()),
           line(''),
-          line('the hackathon\'s own dates: to be announced by the committee', 'out-dim'),
+          line('the schedule comes from the team · yukti@tsm.ac.in', 'out-dim'),
         ])
 
       case 'echo':
@@ -501,7 +499,7 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         return say([
           line('[sudo] password for yukti27: ********', 'out-dim'),
           line('yukti27 is not in the sudoers file. This incident has been reported to the', 'out-warn'),
-          line('hackathon committee, who are still deciding the rounds.', 'out-warn'),
+          line('hackathon committee, who are busy reading the rulebook.', 'out-warn'),
         ])
 
       case 'ping':
@@ -510,7 +508,7 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
           line(''),
           line('--- hackathon.tsm.ac.in ping statistics ---'),
           line('3 packets transmitted, 0 packets received, 100.0% packet loss', 'out-warn'),
-          line('the box is not up yet; the committee has not published the schedule', 'out-dim'),
+          line('the box is not up yet; the team sends the schedule on request', 'out-dim'),
         ])
 
       case 'clear':
@@ -529,18 +527,18 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         if (near) return run(near)
         const intent = closestIntent(cmdline)
         const understood = {
-          dates: () => say([line('No dates yet. The committee has not published the hackathon schedule, and registration opens with it.')]),
+          dates: () => say([line('The team confirms the schedule on request: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
           contacts: () => say([line('Balarohith, President, 93605 65212. Jahnvi, Vice President, 99440 80046. Or yukti@tsm.ac.in.')]),
-          fee: () => say([line('No fee is printed for the hackathon yet, so I will not quote one. It comes with the schedule; yukti@tsm.ac.in can confirm.')]),
+          fee: () => say([line('The team quotes the fee with the schedule. Ask yukti@tsm.ac.in or Balarohith on 93605 65212.')]),
           audience: () => say([line('Yes, it is open to engineering students, UG and PG, so first and second years qualify.')]),
-          team: () => say([line('Team size is not printed yet. The committee publishes it with the schedule.')]),
-          prize: () => say([line('Prize is not announced. It goes up with the schedule, and I will not guess it.')]),
-          rounds: () => say([line('Rounds are not printed yet. The structure comes with the schedule.')]),
-          rules: () => say([line('Rules are published with the schedule, before registration opens.')]),
+          team: () => say([line('It is a team build. The team at yukti@tsm.ac.in confirms the size for your squad.')]),
+          prize: () => say([line('The team confirms the prize on request: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
+          rounds: () => say([line('The team confirms the rounds on request: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
+          rules: () => say([line('The rulebook comes from the team: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
           venue: () => say([line('At Thiagarajar School of Management, Thiruparankundram, Madurai.')]),
           theme: () => say([line('It is the AI for Business Reinvention track. Beyond limits, reinvent possibilities.')]),
-          register: () => say([line('Registration opens with the schedule. Type register and I will open the portal.')]),
-          mode: () => say([line('Online or on campus is not printed yet. It comes with the schedule.')]),
+          register: () => say([line('Registration runs on the YUKTI ’27 portal. Type register and I will open it.')]),
+          mode: () => say([line('Ask the team at yukti@tsm.ac.in whether your round runs online or on campus.')]),
         }
         if (intent && understood[intent]) return understood[intent]()
         return say([

@@ -89,19 +89,20 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 than the subject. Management students compete in the arenas above; this one is for the engineers.
               </p>
 
-              <div className="hack-term" role="group" aria-label="Hackathon details status">
+              <div className="hack-term" role="group" aria-label="Hackathon track brief">
                 <div className="hack-line">
                   <span className="prompt">yukti27@tsm</span><span className="path">:~/hackathon$</span>{' '}
-                  <span className="cmd">./register --track engineering</span>
+                  <span className="cmd">./brief --track engineering</span>
                 </div>
                 <div className="hack-out">
-                  <div><span className="arrow">&gt;</span> <span className="key">audience</span> <span className="eq">=</span> <span className="val">engineering students (UG &amp; PG)</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">focus</span><span className="eq">=</span> <span className="val">AI for business reinvention</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">dates</span><span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">prize</span><span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">rounds</span><span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">rules</span><span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">status</span><span className="eq">=</span> <span className="val">schedule awaited · registration opens with it</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">track</span><span className="eq">=</span> <span className="val">HACKATHON</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">theme</span><span className="eq">=</span> <span className="val">AI for Business Reinvention</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">tagline</span><span className="eq">=</span> <span className="val">Beyond limits, reinvent possibilities</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">open to</span><span className="eq">=</span> <span className="val">engineering students, UG and PG</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">format</span><span className="eq">=</span> <span className="val">team build</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">work</span><span className="eq">=</span> <span className="val">a real business problem, answered with code</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">enter</span><span className="eq">=</span> <span className="val">register on the YUKTI ’27 portal</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">ask</span><span className="eq">=</span> <span className="val">yukti@tsm.ac.in · Balarohith 93605 65212</span></div>
                 </div>
                 <div className="hack-line">
                   <span className="prompt">yukti27@tsm</span><span className="path">:~/hackathon$</span>{' '}
@@ -110,10 +111,10 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
               </div>
 
               <div className="hack-grid">
-                <div className="hack-cell"><span>Open to</span><strong>Engineering students</strong></div>
-                <div className="hack-cell"><span>Angle</span><strong>AI for business</strong></div>
+                <div className="hack-cell"><span>Open to</span><strong>Engineering students, UG &amp; PG</strong></div>
+                <div className="hack-cell"><span>Theme</span><strong>AI for business reinvention</strong></div>
                 <div className="hack-cell"><span>Format</span><strong>Team build</strong></div>
-                <div className="hack-cell"><span>Schedule</span><strong>To be announced</strong></div>
+                <div className="hack-cell"><span>How to enter</span><strong>YUKTI ’27 portal</strong></div>
               </div>
 
               <div className="hack-actions">
@@ -127,7 +128,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   &gt;_ open console
                 </button>
                 <span className="hack-note">
-                  Dates, prize, rounds and rules are not printed yet. They go up here as soon as the committee releases them.
+                  The brief above is the track’s own. For the schedule, the rounds or the prize, write to yukti@tsm.ac.in or call Balarohith on 93605 65212.
                 </span>
               </div>
             </div>
