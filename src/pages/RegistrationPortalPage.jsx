@@ -110,6 +110,28 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
     })
   }
 
+  // Every finished docket goes to Supabase through here, and the receipt is only
+  // shown once the database has accepted it. submitToPostgres() upserts on the
+  // docket id, so coming back later with a UPI reference updates the same row.
+  const finalizeRegistration = async (dossier, overrides) => {
+    if (!dossier) return false
+    const record = { ...dossier, ...(overrides || {}) }
+    try {
+      const existingList = JSON.parse(localStorage.getItem('yukti_local_registrations') || '[]')
+      existingList.unshift(record)
+      localStorage.setItem('yukti_local_registrations', JSON.stringify(existingList))
+    } catch {
+      /* private browsing: the database is the record that matters */
+    }
+    submitToGoogleSheets(record)
+    const saved = await submitToPostgres(record)
+    if (!saved || !saved.success) {
+      alert('We could not save your registration to the YUKTI server just now. Please check your internet connection and press the button again, or write to the YUKTI tech team.')
+      return false
+    }
+    return true
+  }
+
   const handleInitiatePayment = async (e) => {
     e.preventDefault()
 
@@ -166,8 +188,7 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
             existingList.unshift(confirmedRecord)
             localStorage.setItem('yukti_local_registrations', JSON.stringify(existingList))
             // Automatically sync with cloud database / sheets
-            submitToGoogleSheets(confirmedRecord)
-            submitToPostgres(confirmedRecord)
+            finalizeRegistration(confirmedRecord)
 
             setSubmittedDossier(confirmedRecord)
             setPaymentStep('confirmed')
@@ -181,19 +202,19 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
       } catch (err) {
         console.error('Razorpay initialization error:', err)
         setIsProcessingPayment(false)
-        await finalizeRegistration(dossierData, {
+        const saved = await finalizeRegistration(pendingRecord, {
           paymentMethod: 'Razorpay (Pending Integration)',
           status: 'Pending Payment'
         })
-        setPaymentStep('confirmed')
+        if (saved) setPaymentStep('confirmed')
       }
     } else {
-      // Razorpay keys not yet configured: record docket as Pending Payment
-      await finalizeRegistration(dossierData, {
-        paymentMethod: 'Razorpay (Pending Integration)',
+      // Razorpay keys not yet configured: the docket is stored as pending payment
+      const saved = await finalizeRegistration(pendingRecord, {
+        paymentMethod: 'UPI / Manual Verification',
         status: 'Pending Payment'
       })
-      setPaymentStep('confirmed')
+      if (saved) setPaymentStep('confirmed')
     }
   }
 
@@ -700,10 +721,13 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
                     type="button"
                     className="btn"
                     style={{ width: '100%', marginTop: '8px' }}
-                    onClick={() => finalizeRegistration(submittedDossier, {
-                      paymentMethod: 'UPI QR (Pending Verification)',
-                      status: 'Pending Verification'
-                    })}
+                    onClick={async () => {
+                      const saved = await finalizeRegistration(submittedDossier, {
+                        paymentMethod: 'UPI QR (Pending Verification)',
+                        status: 'Payment Submitted'
+                      })
+                      if (saved) setShowReceiptModal(true)
+                    }}
                   >
                     Submit Docket for Verification
                   </button>
