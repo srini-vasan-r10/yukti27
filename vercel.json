@@ -8,6 +8,10 @@
       "destination": "/register/index.html"
     },
     {
+      "source": "/yk27-console-9c4e1b7a",
+      "destination": "/index.html"
+    },
+    {
       "source": "/events/management",
       "destination": "/events/management/index.html"
     },
