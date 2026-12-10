@@ -1,0 +1,83 @@
+/* ═══ HERO FIT ═══════════════════════════════════════════════════════
+   Imported after global.css, so every rule here wins over the same
+   selector there without touching that file.
+
+   Two problems it fixes:
+
+   1. The hero stopped short of the fold, so a strip of the next section
+      showed under it. The hero now takes 100dvh, which follows the
+      visible viewport as the browser chrome shows and hides. global.css
+      keeps 100svh and min-height:100svh, which stay as the floor.
+
+   2. The card carried dead space. Two gaps were doubled because a wrapper
+      and its child each set a margin: the wordmark sat in .laser-yukti-wrap
+      (16px bottom margin) on top of the wordmark's own margin, and
+      .hero-theme-clean-subtitle (14px bottom margin) sat inside
+      .hero-titles-wrap which had a margin of its own. One margin now owns
+      each gap, and the other gaps step down a notch.
+
+   Measured before -> after (card height, then two of the gaps):
+     1456x700   543 -> 491 px    wordmark->INTANGIBLES 19.6 -> 7.7
+                                 INFINITE->29th edition 19.6 -> 7.7
+     390x844    608 -> 579 px    wordmark->INTANGIBLES 24 -> 6
+                                 INFINITE->29th edition 6 -> 5
+     360x780    640 -> 611 px
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── All widths: kill the doubled gaps ─────────────────────────────── */
+.laser-yukti-wrap{margin:0 auto}                 /* was: 0 auto 16px */
+.hero-theme-clean-subtitle{margin-bottom:0}      /* was: 14px */
+
+/* ── Desktop and laptop: one screen, tighter card ──────────────────── */
+@media(min-width:821px){
+  .hero{height:100dvh}                           /* was: 100svh only */
+
+  .eyebrow{margin-bottom:clamp(4px,1vh,10px)}    /* was: clamp(6px,1.5vh,16px) */
+  .hero-titles-wrap{margin-bottom:clamp(5px,1.1vh,12px)}   /* was: clamp(6px,1.4vh,14px) */
+  .hero-theme-clean-subtitle{gap:clamp(1px,.5vh,5px)}      /* was: clamp(2px,.6vh,6px) */
+  .laser-yukti-wrap{margin-bottom:0}             /* was: clamp(6px,1.4vh,16px) */
+  .hero-single-line{margin-bottom:clamp(5px,1.1vh,12px)}   /* was: clamp(6px,1.4vh,16px) */
+  .theme-headline-badge{margin-bottom:clamp(5px,1.1vh,12px)} /* was: clamp(6px,1.4vh,16px) */
+  .hero-prize{margin:clamp(4px,1.2vh,14px) auto 2px}       /* was: clamp(8px,2vh,26px) 0 4px */
+  .hero-sub{margin:clamp(6px,1.4vh,14px) auto 0}           /* was: browser default */
+  .hero-actions{margin-top:clamp(7px,1.3vh,16px)}          /* was: clamp(9px,1.9vh,24px) */
+  .hero-meta{
+    margin-top:clamp(7px,1.4vh,18px);            /* was: clamp(9px,2.1vh,32px) */
+    padding-top:clamp(6px,1vh,12px);             /* was: clamp(7px,1.3vh,18px) */
+  }
+}
+
+/* ── Phones: the whole card, the cue and the header on one screen ──── */
+@media(max-width:550px){
+  .hero{padding:calc(var(--topbar-h) + 10px) 14px 26px}
+  .hero-copy{padding:1.05rem 1rem;border-radius:16px}
+  .eyebrow{margin-bottom:6px}                    /* was: 16px */
+  .hero-titles-wrap{margin-bottom:5px}           /* was: 14px */
+  .hero-theme-clean-subtitle{gap:2px}            /* was: 6px */
+  .hero-single-line{font-size:clamp(2.15rem,10.6vw,3rem);margin-bottom:6px}  /* was: clamp(3.5rem,6.8vw,6.4rem) / 16px */
+  .theme-super-title{font-size:1.02rem;letter-spacing:.1em}                  /* was: clamp(1.3rem,2.4vw,1.9rem) */
+  .theme-tagline-text{font-size:.62rem;letter-spacing:.12em}                 /* was: .78rem */
+  .theme-headline-badge{margin-bottom:7px;padding:4px 10px;line-height:1.35} /* was: 16px / 6px 14px */
+  .hero-prize{margin:7px auto 2px;padding:10px 14px 9px}                     /* was: 20px auto 2px / 15px 18px 13px */
+  .hero-prize-label{font-size:.58rem;letter-spacing:.18em}
+  .hero-prize-figure{font-size:clamp(1.75rem,8.6vw,2.3rem)}                  /* was: clamp(2.2rem,11vw,3.1rem) */
+  .hero-prize-foot{font-size:.53rem;letter-spacing:.05em}
+  .hero-sub{font-size:.86rem;line-height:1.45;margin:6px auto 6px;max-width:100%}
+  .hero-actions{margin-top:8px;gap:8px}                                      /* was: 24px / 12px */
+  .hero-actions .btn{padding:9px 18px;font-size:.72rem}                      /* was: 12px 24px / .78rem */
+  .hero-meta{margin-top:10px;padding-top:8px;gap:4px;font-size:.64rem}       /* was: 32px / 18px / 16px */
+  .hero-meta strong{font-size:.76rem;margin-top:2px}                         /* was: .88rem / 4px */
+  .scroll-cue{bottom:10px;left:50%;transform:translateX(-50%);font-size:.58rem}  /* was: 30px / left 7vw */
+  .scroll-cue span{width:28px}                                               /* was: 42px */
+}
+
+/* ── Narrow phones (360 wide): a few more pixels so the card clears
+      the scroll cue instead of sitting on top of it ─────────────────── */
+@media(max-width:400px){
+  .hero-sub{font-size:.82rem;line-height:1.4;margin:6px auto 5px}
+  .hero-actions{margin-top:7px;gap:6px}
+  .hero-actions .btn{padding:8px 14px;font-size:.7rem}
+  .hero-meta{margin-top:8px;padding-top:7px;gap:4px}
+  .hero-meta strong{font-size:.72rem}
+  .scroll-cue{bottom:4px;font-size:.54rem}
+}
