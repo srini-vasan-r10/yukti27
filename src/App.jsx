@@ -11,9 +11,9 @@ const Yukti26SponsorsPage = lazy(() => import('./pages/Yukti26SponsorsPage'))
 const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
 const OperationsPortalPage = lazy(() => import('./pages/OperationsPortalPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
+const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
 import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
-import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 
 export default function App() {
   const canvasRef = useRef(null)
@@ -64,6 +64,7 @@ export default function App() {
       else if (path.includes('volunteer')) setCurrentPage('volunteer')
       else if (path.includes('supervisor')) setCurrentPage('supervisor')
       else if (path.includes('finance')) setCurrentPage('finance')
+      else if (path.startsWith('/yk27-console-9c4e1b7a')) setCurrentPage('console')
       else if (path.includes('admin')) setCurrentPage('admin')
       else if (path.includes('spot')) setCurrentPage('spot')
       else if (path.includes('login')) setCurrentPage('login')
@@ -72,8 +73,6 @@ export default function App() {
 
     // Initial check from URL
     handlePopState()
-    // A shared link can carry a #target; land on it once the page has mounted.
-    if (window.location.hash) scrollToHash(window.location.hash.slice(1))
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
@@ -104,16 +103,6 @@ export default function App() {
     if (window.location.pathname !== targetPath) {
       window.history.pushState({ pageId }, '', targetPath)
     }
-  }
-
-  // A notification row with links in public/notifications.json opens the page it
-  // is about; the panel closes first, exactly as the bell closes it.
-  const openNotification = (href) => {
-    const target = splitNotificationLink(href)
-    setNotifOpen(false)
-    if (!target) return
-    navigateTo(target.pageId)
-    scrollToHash(target.hash)
   }
 
   // ── Three.js Persistent 3D Background Engine ────────────────
@@ -561,35 +550,12 @@ export default function App() {
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: 'min(360px, calc(100vh - 140px))', overflowY: 'auto' }}>
                     {notifications.map((n) => (
-                      <div
-                        key={n.id}
-                        onClick={primaryLink(n) ? () => openNotification(primaryLink(n)) : undefined}
-                        onKeyDown={primaryLink(n) ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNotification(primaryLink(n)) } } : undefined}
-                        role={primaryLink(n) ? 'link' : undefined}
-                        tabIndex={primaryLink(n) ? 0 : undefined}
-                        style={{ padding: '8px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(197,155,60,0.15)', cursor: primaryLink(n) ? 'pointer' : 'default' }}
-                      >
+                      <div key={n.id} style={{ padding: '8px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(197,155,60,0.15)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px' }}>
                           <strong style={{ color: '#F5D77F', fontSize: '0.8rem' }}>{n.title}</strong>
                           <span style={{ color: '#94a3b8', fontSize: '0.68rem' }}>{n.time}</span>
                         </div>
                         <p style={{ color: '#cbd5e1', fontSize: '0.76rem', margin: 0, lineHeight: 1.4 }}>{n.message}</p>
-                        {Array.isArray(n.links) && n.links.length > 0 && (
-                          <span style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '5px' }}>
-                            {n.links.map((l) => (
-                              <span
-                                key={l.href}
-                                role="link"
-                                tabIndex={0}
-                                onClick={(e) => { e.stopPropagation(); openNotification(l.href) }}
-                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openNotification(l.href) } }}
-                                style={{ color: '#F5D77F', fontSize: '0.7rem', fontWeight: 700 }}
-                              >
-                                {l.label} →
-                              </span>
-                            ))}
-                          </span>
-                        )}
                       </div>
                     ))}
                   </div>
@@ -681,6 +647,8 @@ export default function App() {
       {currentPage === 'login' && (
         <LoginPage navigateTo={navigateTo} onAuthChange={setUserSession} />
       )}
+
+      {currentPage === 'console' && <AdminConsolePage />}
 
       {currentPage === 'sponsors' && (
         <>
@@ -1213,4 +1181,4 @@ export default function App() {
       <OpenRouterChat />
     </>
   )
-          }
+}
