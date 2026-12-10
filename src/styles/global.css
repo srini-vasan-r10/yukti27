@@ -987,6 +987,14 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   font-size:.74rem;
   color:var(--muted);
 }
+.footer-copyright{
+  flex-basis:100%;
+  text-align:right;
+  font-size:.7rem;
+  color:var(--muted);
+  letter-spacing:.04em;
+  opacity:.9;
+}
 
 /* ═══════════════════════════════════════════════════════════════
    3D ELEPHANT MASCOT & CHATBOT DOCK
@@ -1856,6 +1864,9 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
     gap:10px;
     padding-top:16px;
   }
+  .footer-copyright{
+    text-align:center;
+  }
 
   .mgmt-cards-grid, .cultural-cards-grid{
     grid-template-columns:1fr;
@@ -2118,6 +2129,9 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
     text-align:center;
     gap:8px;
     padding-top:16px;
+  }
+  .footer-copyright{
+    text-align:center;
   }
 
   .timeline{grid-template-columns:1fr}

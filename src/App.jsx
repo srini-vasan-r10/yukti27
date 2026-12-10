@@ -1083,6 +1083,9 @@ export default function App() {
             <div className="footer-sub-note">
               NAAC A+ & NBA ACCREDITED · ESTD 1962 · PASUMALAI, MADURAI
             </div>
+            <div className="footer-copyright mono">
+              © 2026 YUKTI ’27 · Thiagarajar School of Management, Madurai. All rights reserved.
+            </div>
           </div>
         </footer>
       )}
