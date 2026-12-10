@@ -100,6 +100,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   <div><span className="arrow">&gt;</span> <span className="key">tagline</span><span className="eq">=</span> <span className="val">Beyond limits, reinvent possibilities</span></div>
                   <div><span className="arrow">&gt;</span> <span className="key">open to</span><span className="eq">=</span> <span className="val">engineering students, UG and PG</span></div>
                   <div><span className="arrow">&gt;</span> <span className="key">format</span><span className="eq">=</span> <span className="val">team build</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">prize pool</span><span className="eq">=</span> <span className="val">₹50,000</span></div>
                   <div><span className="arrow">&gt;</span> <span className="key">work</span><span className="eq">=</span> <span className="val">a real business problem, answered with code</span></div>
                   <div><span className="arrow">&gt;</span> <span className="key">enter</span><span className="eq">=</span> <span className="val">register on the YUKTI ’27 portal</span></div>
                   <div><span className="arrow">&gt;</span> <span className="key">ask</span><span className="eq">=</span> <span className="val">yukti@tsm.ac.in · Balarohith 93605 65212</span></div>
@@ -128,7 +129,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   &gt;_ open console
                 </button>
                 <span className="hack-note">
-                  The brief above is the track’s own. For the schedule, the rounds or the prize, write to yukti@tsm.ac.in or call Balarohith on 93605 65212.
+                  The brief above is the track’s own. For the schedule or the rounds, write to yukti@tsm.ac.in or call Balarohith on 93605 65212.
                 </span>
               </div>
             </div>

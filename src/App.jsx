@@ -1,15 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
-import ManagementEventsPage from './pages/ManagementEventsPage'
-import CulturalEventsPage from './pages/CulturalEventsPage'
-import RegistrationPortalPage from './pages/RegistrationPortalPage'
-import Yukti26SponsorsPage from './pages/Yukti26SponsorsPage'
-import DelegatePassPage from './pages/DelegatePassPage'
-import OperationsPortalPage from './pages/OperationsPortalPage'
-import LoginPage from './pages/LoginPage'
+const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
+const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
+const RegistrationPortalPage = lazy(() => import('./pages/RegistrationPortalPage'))
+const Yukti26SponsorsPage = lazy(() => import('./pages/Yukti26SponsorsPage'))
+const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
+const OperationsPortalPage = lazy(() => import('./pages/OperationsPortalPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
 import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
 import {
@@ -547,6 +547,7 @@ export default function App() {
       </header>
 
       {/* ── SEPARATE PAGE ROUTING ───────────────────────────────── */}
+      <Suspense fallback={<div style={{ minHeight: '100vh' }} aria-hidden="true" />}>
       {currentPage === 'home' && (
         <SEOHead
           path="/"
@@ -990,6 +991,8 @@ export default function App() {
       )}
 
       {/* ── Creative High-Impact Global Footer (Hidden on pass page & receipt modal) ── */}
+      </Suspense>
+
       {currentPage !== 'pass' && !hideGlobalFooter && (
         <footer className="site-footer creative-footer">
           <div className="footer-top-row">

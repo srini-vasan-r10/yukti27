@@ -27,6 +27,20 @@ function siteHtmlPlugin() {
 
 export default defineConfig({
   plugins: [react(), siteHtmlPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Three groups only: app code stays small, React and three keep their
+        // own long-lived chunks, and everything else follows its route.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (/node_modules[\\/]three[\\/]/.test(id)) return 'vendor-three'
+          if (/node_modules[\\/](react|react-dom|scheduler|react-helmet-async)[\\/]/.test(id)) return 'vendor-react'
+          if (/node_modules[\\/]gsap[\\/]/.test(id)) return 'vendor-gsap'
+        }
+      }
+    }
+  },
   server: {
     port: 3000,
     open: true,
