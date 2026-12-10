@@ -272,7 +272,7 @@ export default function AdminConsolePage() {
         zIndex: 2,
         background: 'radial-gradient(ellipse at 50% 0%, rgba(77,29,100,0.55), transparent 60%), #0c061a',
         color: '#f4eefc',
-        padding: '48px 20px 80px',
+        padding: '112px 20px 80px',
         fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
       }}
     >
