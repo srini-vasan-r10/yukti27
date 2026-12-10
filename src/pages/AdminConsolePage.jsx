@@ -268,6 +268,8 @@ export default function AdminConsolePage() {
     <div
       style={{
         minHeight: '100vh',
+        position: 'relative',
+        zIndex: 2,
         background: 'radial-gradient(ellipse at 50% 0%, rgba(77,29,100,0.55), transparent 60%), #0c061a',
         color: '#f4eefc',
         padding: '48px 20px 80px',
