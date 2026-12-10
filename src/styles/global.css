@@ -931,34 +931,6 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   height:175px;
   width:100%;
 }
-.footer-map-header{
-  position:absolute;
-  top:10px;
-  left:10px;
-  z-index:5;
-}
-.footer-map-badge{
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  background:rgba(11,5,20,0.86);
-  color:var(--bright-spark); /* #FFF2A6 */
-  border:1px solid rgba(197,155,60,0.55); /* #C59B3C */
-  font-size:0.68rem;
-  font-weight:600;
-  letter-spacing:0.08em;
-  text-transform:uppercase;
-  padding:4px 9px;
-  border-radius:6px;
-  box-shadow:0 3px 10px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,242,166,0.14);
-  text-decoration:none;
-  transition:background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
-}
-.footer-map-badge:hover{
-  background:rgba(31,14,44,0.95);
-  border-color:rgba(245,215,127,0.85);
-  transform:translateY(-1px);
-}
 .footer-map-iframe-wrap{
   position:relative;
   width:100%;
@@ -969,9 +941,14 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 /* OpenStreetMap ships light tiles. Inverting them and pushing the hue round to
    the violet side lands the map on the site's own near-black purple, so the
    footer panel reads as part of the page instead of a pasted map widget. */
+/* The embed draws its own credit strip along its bottom edge ("Report a problem",
+   "Make a Donation", "Website and API terms"). The iframe is made taller than the
+   card and the wrap clips it, so that strip falls outside the visible area. The
+   required credit is rendered below the card instead, linked to the OSM
+   copyright page. */
 .footer-map-iframe-wrap iframe{
   width:100%;
-  height:100%;
+  height:calc(100% + 44px);
   border:none;
   display:block;
   filter:invert(0.92) hue-rotate(188deg) saturate(0.62) brightness(0.92) contrast(1.06);
@@ -987,7 +964,28 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
     repeating-linear-gradient(90deg, rgba(255,242,166,0.04) 0 1px, transparent 1px 22px),
     radial-gradient(circle at 50% 55%, transparent 34%, rgba(11,5,20,0.6) 100%);
 }
-/* Caption sits under the map so it never covers the OSM attribution line. */
+/* Caption sits under the map so it never covers the map or the credit line. */
+/* Licence credit: the one bit of text allowed on the map itself. Top-right
+   corner, tiny and low contrast, but real text so it stays legible on zoom. */
+.footer-map-credit{
+  position:absolute;
+  top:4px;
+  right:4px;
+  z-index:6;
+  padding:1px 4px;
+  border-radius:3px;
+  background:rgba(11,5,20,0.55);
+  color:rgba(245,215,127,0.62);
+  font-size:4px;
+  line-height:1.35;
+  letter-spacing:0.02em;
+  text-decoration:none;
+  transition:color 0.2s ease, background 0.2s ease;
+}
+.footer-map-credit:hover{
+  color:var(--gold-figure);
+  background:rgba(11,5,20,0.85);
+}
 .footer-map-chip{
   display:inline-flex;
   align-items:center;

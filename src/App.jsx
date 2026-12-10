@@ -258,7 +258,7 @@ export default function App() {
           const viewWidth = viewHeight * camera.aspect
           const modelH = (size.y * normScale) || 1
           const modelW = (size.x * normScale) || 1
-          let robotScale = (0.7 * viewHeight) / modelH
+          let robotScale = (0.42 * viewHeight) / modelH
           const copyEl = document.querySelector('.hero-copy')
           const copyLeft = copyEl ? copyEl.getBoundingClientRect().left : 0
           const sideBySide = copyLeft > window.innerWidth * 0.45
@@ -1127,31 +1127,27 @@ export default function App() {
               </div>
             </div>
 
-            {/* OpenStreetMap Embed Tile (no Google Maps, no API key, no third-party JS) */}
+            {/* OpenStreetMap Embed Tile (no Google Maps, no API key, no third-party JS).
+                The embed's own credit strip is clipped off; the licence credit is the
+                small linked line in the card's top-right corner. */}
             <div className="footer-map-container">
               <div className="footer-map-card">
-                <div className="footer-map-header">
-                  <a
-                    href="https://www.openstreetmap.org/?mlat=9.8771942&mlon=78.0833481#map=17/9.87719/78.08335"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="footer-map-badge"
-                  >
-                    <span>OpenStreetMap</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                      <polyline points="15 3 21 3 21 9" />
-                      <line x1="10" y1="14" x2="21" y2="3" />
-                    </svg>
-                  </a>
-                </div>
                 <div className="footer-map-iframe-wrap">
                   <iframe
-                    title="Thiagarajar School of Management Madurai on OpenStreetMap"
+                    title="Map of Thiagarajar School of Management, Madurai"
+                    aria-label="Map showing the Thiagarajar School of Management campus in Madurai, Tamil Nadu"
                     src="https://www.openstreetmap.org/export/embed.html?bbox=78.0811%2C9.8753%2C78.0850%2C9.8788&amp;layer=mapnik&amp;marker=9.8771942%2C78.0833481"
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
                   />
+                  <a
+                    className="footer-map-credit mono"
+                    href="https://www.openstreetmap.org/copyright"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    © OpenStreetMap
+                  </a>
                 </div>
               </div>
               <span className="footer-map-chip mono">TSM Campus · Madurai</span>
