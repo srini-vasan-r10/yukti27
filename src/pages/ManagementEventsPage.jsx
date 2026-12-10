@@ -96,12 +96,12 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 </div>
                 <div className="hack-out">
                   <div><span className="arrow">&gt;</span> <span className="key">audience</span> <span className="eq">=</span> <span className="val">engineering students (UG &amp; PG)</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">focus</span> &nbsp;&nbsp;&nbsp;<span className="eq">=</span> <span className="val">AI for business reinvention</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">dates</span> &nbsp;&nbsp;&nbsp;<span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">prize</span> &nbsp;&nbsp;&nbsp;<span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">rounds</span> &nbsp;&nbsp;<span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">rules</span> &nbsp;&nbsp;&nbsp;<span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">status</span> &nbsp;&nbsp;<span className="eq">=</span> <span className="val">schedule awaited · registration opens with it</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">focus</span><span className="eq">=</span> <span className="val">AI for business reinvention</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">dates</span><span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">prize</span><span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">rounds</span><span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">rules</span><span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">status</span><span className="eq">=</span> <span className="val">schedule awaited · registration opens with it</span></div>
                 </div>
                 <div className="hack-line">
                   <span className="prompt">yukti27@tsm</span><span className="path">:~/hackathon$</span>{' '}

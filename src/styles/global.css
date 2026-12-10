@@ -2753,7 +2753,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .hack-term .prompt{color:var(--gold-figure);font-weight:600}
 .hack-term .path{color:#9d8ac9}
 .hack-term .hack-out{margin:4px 0 6px;padding-left:2px;line-height:1.75}
-.hack-term .hack-out div{display:grid;grid-template-columns:84px 12px 1fr;column-gap:10px;color:#b9c6da;margin:0}
+.hack-term .hack-out div{display:grid;grid-template-columns:12px 96px 12px 1fr;column-gap:10px;color:#b9c6da;margin:0}
 .hack-term .arrow{color:var(--gold-border)}
 .hack-term .hack-out .key{color:#9d8ac9}
 .hack-term .eq{color:#6f5f96}
@@ -2890,4 +2890,69 @@ body.yconsole-open .topbar{display:none}
   .hero-prize-figure{font-size:clamp(2.2rem,11vw,3.1rem)}
   .hero-prize-label{font-size:.64rem;letter-spacing:.24em}
   .hero-prize-foot{font-size:.56rem;letter-spacing:.06em;white-space:nowrap}
+}
+
+/* ── Hackathon section on phones ───────────────────────────────────────── */
+@media(max-width:640px){
+  .hack-body{padding:20px 18px 22px}
+  .hack-file{
+    font-size:.6rem;letter-spacing:.1em;line-height:1.45;white-space:normal;
+    margin-left:2px;
+  }
+  .hack-kicker{font-size:.6rem;letter-spacing:.16em;line-height:1.5}
+  .hack-title{font-size:clamp(1.55rem,7.6vw,2.2rem);letter-spacing:.02em;margin:10px 0 8px}
+  .hack-sub{font-size:1rem;line-height:1.35}
+  .hack-tagline{font-size:.78rem;line-height:1.5}
+  .hack-lede{font-size:.9rem;line-height:1.65;margin-top:14px}
+
+  .hack-term{
+    margin-top:18px;padding:14px 13px;border-radius:12px;
+    font-size:.8rem;line-height:1.7;overflow-x:visible;
+  }
+  .hack-term .hack-line{white-space:normal;word-break:break-word}
+  /* label on its own line, value underneath, full width */
+  .hack-term .hack-out div{
+    grid-template-columns:12px 1fr;column-gap:8px;row-gap:0;
+  }
+  .hack-term .hack-out .key{grid-column:2;padding-top:6px}
+  .hack-term .hack-out .eq{display:none}
+  .hack-term .hack-out .hack-tba,
+  .hack-term .hack-out .val{
+    grid-column:2;white-space:normal;word-break:break-word;padding-bottom:4px;
+  }
+  .hack-cursor{width:7px;height:12px}
+
+  .hack-grid{grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .hack-cell{padding:10px 12px}
+  .hack-cell strong{font-size:.86rem}
+
+  .hack-actions{flex-direction:column;align-items:stretch;gap:10px;margin-top:20px}
+  .hack-actions .btn,
+  .hack-actions .hack-console-btn{
+    width:100%;justify-content:center;text-align:center;
+    min-height:48px;font-size:.82rem;
+  }
+  .hack-note{max-width:none;font-size:.76rem;line-height:1.55;text-align:left}
+}
+@media(max-width:380px){
+  .hack-grid{grid-template-columns:1fr}
+}
+/* Short screens: keep the console bar and prompt compact */
+@media(max-width:640px) and (max-height:520px){
+  .yconsole-bar{padding:6px 12px}
+  .yconsole-body{padding:14px 14px 18px;font-size:.74rem;line-height:1.6}
+  .yconsole-prompt{margin-top:10px}
+}
+
+/* Console on phones: nothing may run off the right edge */
+@media(max-width:640px){
+  .yconsole,.yconsole-window,.yconsole-body{max-width:100%;overflow-x:hidden}
+  .yconsole-line{
+    white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;
+  }
+  .yconsole-body{padding:16px 12px 20px;font-size:.76rem;line-height:1.62}
+  .yconsole-prompt{flex-wrap:wrap;row-gap:2px}
+  .yconsole-input{max-width:100%}
+  .yconsole-bar{flex-wrap:nowrap;min-width:0}
+  .yconsole-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }

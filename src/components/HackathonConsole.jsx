@@ -158,6 +158,58 @@ const NEOFETCH_FACTS = [
   'Shell     ysh 0.27 (pretend)',
 ]
 
+
+// ── Local fallback: understand a question without any network ──────────────
+// Everything here reads from the hackathon's own facts. Nothing is invented,
+// nothing is sent anywhere, and there is no keyword table shown to the user:
+// the console picks the closest fact and answers in one line.
+const levenshtein = (a, b) => {
+  const m = a.length, n = b.length
+  if (!m) return n
+  if (!n) return m
+  let prev = Array.from({ length: n + 1 }, (_, i) => i)
+  for (let i = 1; i <= m; i += 1) {
+    const cur = [i]
+    for (let j = 1; j <= n; j += 1) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    }
+    prev = cur
+  }
+  return prev[n]
+}
+
+const INTENTS = [
+  { id: 'dates', words: ['when', 'date', 'dates', 'day', 'days', 'schedule', 'timeline', 'time', 'january', 'jan', 'month', 'soon', 'start', 'starts', 'happening', 'happen', 'clash', 'slot'] },
+  { id: 'contacts', words: ['contact', 'contacts', 'call', 'phone', 'number', 'email', 'mail', 'reach', 'ask', 'whom', 'who', 'poc', 'coordinator', 'helpline', 'support', 'president', 'vice'] },
+  { id: 'fee', words: ['fee', 'fees', 'free', 'cost', 'costs', 'price', 'pay', 'paid', 'payment', 'charge', 'charges', 'money', 'expensive', 'afford', 'rupees', 'rs'] },
+  { id: 'audience', words: ['first', 'second', 'third', 'final', 'year', 'years', 'fresher', 'freshers', 'eligible', 'eligibility', 'join', 'audience', 'students', 'student', 'engineering', 'engineer', 'ug', 'pg', 'branch', 'college', 'outside', 'other', 'anyone', 'qualify', 'allowed', 'open'] },
+  { id: 'team', words: ['team', 'teams', 'members', 'member', 'size', 'solo', 'alone', 'group', 'people', 'squad'] },
+  { id: 'prize', words: ['prize', 'prizes', 'win', 'winner', 'award', 'reward', 'pool', 'worth', 'amount', 'cash', 'trophy'] },
+  { id: 'rounds', words: ['round', 'rounds', 'stage', 'stages', 'format', 'process', 'selection', 'shortlist', 'presentation', 'pitch', 'prototype', 'build', 'builds'] },
+  { id: 'rules', words: ['rule', 'rules', 'rulebook', 'guideline', 'guidelines', 'regulation', 'regulations', 'allowed', 'restriction', 'policy', 'criteria'] },
+  { id: 'venue', words: ['venue', 'where', 'location', 'place', 'campus', 'address', 'madurai', 'tsm', 'hostel', 'travel', 'reach'] },
+  { id: 'theme', words: ['theme', 'topic', 'topics', 'problem', 'problems', 'about', 'what', 'why', 'ai', 'artificial', 'intelligence', 'business', 'reinvention', 'idea', 'ideas', 'statement'] },
+  { id: 'register', words: ['register', 'registration', 'signup', 'sign', 'apply', 'application', 'enroll', 'enter', 'entry', 'portal', 'form'] },
+  { id: 'mode', words: ['online', 'offline', 'remote', 'mode', 'hybrid', 'virtual'] },
+]
+
+const tokenize = (text) => text.toLowerCase().replace(/[^a-z0-9@. ]+/g, ' ').split(/\s+/).filter(Boolean)
+
+const closestIntent = (raw) => {
+  const tokens = tokenize(raw)
+  const joined = ` ${tokens.join(' ')} `
+  let best = { id: null, score: 0 }
+  INTENTS.forEach((intent) => {
+    let score = 0
+    intent.words.forEach((w) => {
+      if (joined.includes(` ${w} `)) score += 2
+      else if (tokens.some((t) => t.length > 3 && w.length > 3 && levenshtein(t, w) <= 1)) score += 1
+    })
+    if (score > best.score) best = { id: intent.id, score }
+  })
+  return best.score >= 2 ? best.id : null
+}
+
 export default function HackathonConsole({ onClose, onOpenRegister }) {
   const [lines, setLines] = useState([])
   const [input, setInput] = useState('')
@@ -205,6 +257,7 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
       setViewport({
         height: Math.min(vvHeight, window.innerHeight),
         offsetTop: vv ? vv.offsetTop : 0,
+        width: vv && vv.width ? Math.round(vv.width) : window.innerWidth,
       })
       if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight
     }
@@ -239,6 +292,12 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
     ])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const narrow = () => {
+    const vv = window.visualViewport
+    const w = (vv && vv.width) || window.innerWidth
+    return w < 560
+  }
 
   const run = (raw) => {
     const cmdline = raw.trim()
@@ -395,6 +454,16 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         ])
 
       case 'neofetch': {
+        // Side by side only when the screen is wide enough for both columns;
+        // on a phone the art and the facts stack so nothing runs off the edge.
+        const wide = !narrow()
+        if (!wide) {
+          return say([
+            ...NEOFETCH_ART.map((t, i) => line(t.trimEnd(), i === 0 ? 'out-gold' : '')),
+            line(''),
+            ...NEOFETCH_FACTS.map((t, i) => line(t, i === 0 ? 'out-gold' : (t.startsWith('---') ? 'out-gold' : ''))),
+          ])
+        }
         const rows = Math.max(NEOFETCH_ART.length, NEOFETCH_FACTS.length)
         const out = []
         for (let i = 0; i < rows; i += 1) {
@@ -410,8 +479,11 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         const entry = MANUAL[arg.toLowerCase()]
         if (!entry) return say([line(`No manual entry for ${arg}`, 'out-warn')])
         const head = `${arg.toUpperCase()}(1)`
+        const header = narrow()
+          ? `${head} — YUKTI shell (simulation)`
+          : `${head.padEnd(22)}YUKTI shell (simulation)`.padEnd(66) + head
         return say([
-          line(`${head.padEnd(22)}YUKTI shell (simulation)`.padEnd(66) + head, 'out-gold'),
+          line(header, 'out-gold'),
           line(''),
           line('NAME'),
           line(`       ${entry[0]}`),
@@ -451,11 +523,30 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         setTimeout(() => onClose && onClose(), 500)
         return undefined
 
-      default:
+      default: {
+        // near-miss command name, e.g. "hackaton" or "neofeth"
+        const near = COMMANDS.find((c) => c.length > 3 && levenshtein(cmd.toLowerCase(), c) <= 1)
+        if (near) return run(near)
+        const intent = closestIntent(cmdline)
+        const understood = {
+          dates: () => say([line('No dates yet. The committee has not published the hackathon schedule, and registration opens with it.')]),
+          contacts: () => say([line('Balarohith, President, 93605 65212. Jahnvi, Vice President, 99440 80046. Or yukti@tsm.ac.in.')]),
+          fee: () => say([line('No fee is printed for the hackathon yet, so I will not quote one. It comes with the schedule; yukti@tsm.ac.in can confirm.')]),
+          audience: () => say([line('Yes, it is open to engineering students, UG and PG, so first and second years qualify.')]),
+          team: () => say([line('Team size is not printed yet. The committee publishes it with the schedule.')]),
+          prize: () => say([line('Prize is not announced. It goes up with the schedule, and I will not guess it.')]),
+          rounds: () => say([line('Rounds are not printed yet. The structure comes with the schedule.')]),
+          rules: () => say([line('Rules are published with the schedule, before registration opens.')]),
+          venue: () => say([line('At Thiagarajar School of Management, Thiruparankundram, Madurai.')]),
+          theme: () => say([line('It is the AI for Business Reinvention track. Beyond limits, reinvent possibilities.')]),
+          register: () => say([line('Registration opens with the schedule. Type register and I will open the portal.')]),
+          mode: () => say([line('Online or on campus is not printed yet. It comes with the schedule.')]),
+        }
+        if (intent && understood[intent]) return understood[intent]()
         return say([
-          line(`command not found: ${cmd}`, 'out-warn'),
-          line('Type help for the list.', 'out-dim'),
+          line('I do not know that one. Type help to see what I can answer.', 'out-dim'),
         ])
+      }
     }
   }
 
