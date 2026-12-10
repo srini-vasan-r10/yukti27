@@ -12,6 +12,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { SITE_ORIGIN } from './site.config.js'
+import { REGISTRATION_OPEN } from './src/utils/featureFlags.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -29,7 +30,8 @@ const routes = [
   { url: '', priority: '1.0', changefreq: 'weekly' },
   { url: '/events/management', priority: '0.9', changefreq: 'weekly' },
   { url: '/events/cultural', priority: '0.9', changefreq: 'weekly' },
-  { url: '/register', priority: '0.9', changefreq: 'daily' },
+  // /register is listed only while the portal is open.
+  ...(REGISTRATION_OPEN ? [{ url: '/register', priority: '0.9', changefreq: 'daily' }] : []),
 ]
 
 // 1. Generate Sitemap XML

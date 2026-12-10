@@ -18,6 +18,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { SITE_ORIGIN } from './site.config.js'
+import { REGISTRATION_OPEN } from './src/utils/featureFlags.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -68,7 +69,7 @@ const routes = [
       <ul>
         <li><a href="/events/management">Management Events & Arenas (11 Events)</a></li>
         <li><a href="/events/cultural">Cultural Events & Confluence (10 Events)</a></li>
-        <li><a href="/register">Official Delegate Registration Portal</a></li>
+        ${REGISTRATION_OPEN ? '<li><a href="/register">Official Delegate Registration Portal</a></li>' : ''}
         <li><a href="#about">About YUKTI '27 Philosophy</a></li>
         <li><a href="#legacy">TSM Madurai Legacy & Timeline</a></li>
         <li><a href="#sponsors">Corporate Partners & Sponsors</a></li>
@@ -95,7 +96,7 @@ const routes = [
           </li>
         `).join('')}
       </ul>
-      <p><a href="/register">Register your delegation for Management Arenas</a></p>
+      ${REGISTRATION_OPEN ? '<p><a href="/register">Register your delegation for Management Arenas</a></p>' : ''}
     `
   },
   {
@@ -118,7 +119,7 @@ const routes = [
           </li>
         `).join('')}
       </ul>
-      <p><a href="/register">Register for Cultural Events</a></p>
+      ${REGISTRATION_OPEN ? '<p><a href="/register">Register for Cultural Events</a></p>' : ''}
     `
   },
   {
@@ -148,7 +149,10 @@ const routes = [
   }
 ]
 
-routes.forEach(route => {
+// The registration route only exists while the portal is open.
+const activeRoutes = routes.filter(route => REGISTRATION_OPEN || route.path !== 'register')
+
+activeRoutes.forEach(route => {
   const destPath = path.join(distDir, route.outputPath)
   fs.mkdirSync(path.dirname(destPath), { recursive: true })
 
@@ -190,8 +194,8 @@ routes.forEach(route => {
         <nav aria-label="Main Navigation">
           <a href="/">Home Confluence</a> · 
           <a href="/events/management">Management Events</a> · 
-          <a href="/events/cultural">Cultural Events</a> · 
-          <a href="/register">Registration Portal</a>
+          <a href="/events/cultural">Cultural Events</a>${REGISTRATION_OPEN ? ` · 
+          <a href="/register">Registration Portal</a>` : ''}
         </nav>
       </header>
       <main>

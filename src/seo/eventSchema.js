@@ -1,4 +1,5 @@
 import { EVENT } from '../../site.config.js'
+import { REGISTRATION_OPEN } from '../utils/featureFlags.js'
 
 /**
  * Builds the schema.org Event object for YUKTI '27.
@@ -7,6 +8,9 @@ import { EVENT } from '../../site.config.js'
  * static HTML of index.html and exists without JavaScript.
  */
 export function buildEventSchema({ siteUrl, events }) {
+  // Offers point at the registration portal while it is open, otherwise at the
+  // home page, so the structured data never advertises a hidden route.
+  const OFFER_URL = REGISTRATION_OPEN ? `${siteUrl}/register` : `${siteUrl}/`
   const subEvent = events.map(ev => ({
     "@type": "Event",
     "name": `${ev.title} — YUKTI ’27 Arena`,
@@ -31,7 +35,7 @@ export function buildEventSchema({ siteUrl, events }) {
       "@type": "Offer",
       "price": ev.fee ? ev.fee.replace(/[^0-9]/g, '') || "500" : "500",
       "priceCurrency": "INR",
-      "url": `${siteUrl}/register`,
+      "url": OFFER_URL,
       "availability": "https://schema.org/InStock",
       "validFrom": "2026-11-01"
     }
@@ -80,7 +84,7 @@ export function buildEventSchema({ siteUrl, events }) {
     },
     "offers": {
       "@type": "Offer",
-      "url": `${siteUrl}/register`,
+      "url": OFFER_URL,
       "description": "Event registration from ₹150 per participant; each event is priced separately as printed in the committee brochures.",
       "price": "150",
       "priceCurrency": "INR",

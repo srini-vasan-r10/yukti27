@@ -2901,10 +2901,17 @@ body.yconsole-open .topbar{display:none}
   font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:#a99ec2;
 }
 @media(max-width:820px){
-  .hero-prize{width:100%;margin:20px 0 2px;padding:15px 18px 13px;border-radius:14px}
+  /* Phone card: the prize box's three lines sit on the card's centre line like
+     every other row in the card. Desktop keeps its own rules above. */
+  .hero-prize{width:100%;margin:20px auto 2px;padding:15px 18px 13px;border-radius:14px;text-align:center}
   .hero-prize-figure{font-size:clamp(2.2rem,11vw,3.1rem)}
   .hero-prize-label{font-size:.64rem;letter-spacing:.24em}
   .hero-prize-foot{font-size:.56rem;letter-spacing:.06em;white-space:nowrap}
+}
+@media(max-width:400px){
+  /* Narrow phones: the caption is wider than the box, so it wraps on the centre
+     line instead of running past the border. */
+  .hero-prize-foot{white-space:normal;line-height:1.5}
 }
 
 /* ═══ DESKTOP HERO FIT ═══════════════════════════════════════════════

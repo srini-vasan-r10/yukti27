@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
+import { REGISTRATION_OPEN } from './utils/featureFlags'
 const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
 const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
 const RegistrationPortalPage = lazy(() => import('./pages/RegistrationPortalPage'))
@@ -48,7 +49,15 @@ export default function App() {
       if (path === '/' || path === '') setCurrentPage('home')
       else if (path.includes('management')) setCurrentPage('management')
       else if (path.includes('cultural')) setCurrentPage('cultural')
-      else if (path.includes('register') || path.includes('portal')) setCurrentPage('portal')
+      else if (path.includes('register') || path.includes('portal')) {
+        // Registration is closed until the backend is wired: a direct hit on
+        // /register lands on the home page and the address bar follows it.
+        if (REGISTRATION_OPEN) setCurrentPage('portal')
+        else {
+          if (window.location.pathname !== '/') window.history.replaceState({ pageId: 'home' }, '', '/')
+          setCurrentPage('home')
+        }
+      }
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
       else if (path.includes('pass')) setCurrentPage('pass')
       else if (path.includes('volunteer')) setCurrentPage('volunteer')
@@ -67,6 +76,9 @@ export default function App() {
   }, [])
 
   const navigateTo = (pageId) => {
+    // Every route into the registration portal goes through here. While the flag
+    // is off the click is inert: no page change, no URL change, no scroll.
+    if (pageId === 'portal' && !REGISTRATION_OPEN) return
     setCurrentPage(pageId)
     setMenuOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -604,7 +616,7 @@ export default function App() {
         </>
       )}
 
-      {currentPage === 'portal' && (
+      {currentPage === 'portal' && REGISTRATION_OPEN && (
         <>
           <SEOHead
             title="Registration Portal — Delegate Passes & Arena Entry"
@@ -801,6 +813,7 @@ export default function App() {
                   <button
                     className="btn"
                     onClick={() => {
+                      if (!REGISTRATION_OPEN) return
                       if (!quickJoinEvent) {
                         navigateTo('portal')
                         return
