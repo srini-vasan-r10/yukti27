@@ -898,11 +898,15 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   font-size:.68rem;
   letter-spacing:.14em;
 }
-.footer-col-block a{
+.footer-col-block a,
+.footer-col-block .footer-link-inert{
   color:#cbd5e1;
   font-size:.84rem;
   transition:color .2s;
   text-decoration:none;
+}
+.footer-link-inert{
+  cursor:default;
 }
 .footer-col-block a:hover{
   color:var(--bright-spark);
@@ -1832,7 +1836,8 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
     gap:18px;
     width:100%;
   }
-  .footer-col-block a{
+  .footer-col-block a,
+  .footer-col-block .footer-link-inert{
     font-size:.78rem;
   }
   .contact-link{
@@ -2093,7 +2098,8 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
     gap:18px;
     width:100%;
   }
-  .footer-col-block a{
+  .footer-col-block a,
+  .footer-col-block .footer-link-inert{
     font-size:.78rem;
   }
   .contact-link{

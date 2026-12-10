@@ -1051,7 +1051,13 @@ export default function App() {
                 <span className="mono gold col-title">Confluences</span>
                 <a href="/events/management" onClick={(e) => { e.preventDefault(); navigateTo('management') }}>Management Arenas (11)</a>
                 <a href="/events/cultural" onClick={(e) => { e.preventDefault(); navigateTo('cultural') }}>Cultural Confluence (10)</a>
-                <a href="/register" onClick={(e) => { e.preventDefault(); navigateTo('portal') }}>Registration Portal</a>
+                {REGISTRATION_OPEN ? (
+                  <a href="/register" onClick={(e) => { e.preventDefault(); navigateTo('portal') }}>Registration Portal</a>
+                ) : (
+                  /* No href while the portal is hidden: middle-click, long-press and
+                     "open in new tab" have nothing to follow. */
+                  <span className="footer-link-inert" aria-disabled="true">Registration Portal</span>
+                )}
                 <a href="#about" onClick={(e) => { e.preventDefault(); document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' }) }}>Summit Philosophy</a>
                 <a href="#sponsors" onClick={(e) => { e.preventDefault(); document.getElementById('sponsors')?.scrollIntoView({ behavior: 'smooth' }) }}>Corporate Partners</a>
               </div>

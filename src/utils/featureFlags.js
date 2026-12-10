@@ -7,7 +7,8 @@
  * home page, and the route is left out of the prerendered files, the sitemap and
  * the internal links.
  *
- * To bring it back: set this to true and restore the
+ * To bring it back: set this to true, drop the three /register and /portal
+ * 302 redirects from vercel.json and public/_redirects, and restore the
  *   { "source": "/register", "destination": "/register/index.html" }
  * rewrite in vercel.json. Nothing else needs touching.
  */
