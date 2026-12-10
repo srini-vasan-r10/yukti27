@@ -11,13 +11,29 @@
     "title": "YUKTI Hackathon — AI for Business Reinvention",
     "message": "Beyond limits, reinvent possibilities. Dates, prize and rounds for the flagship hackathon will be announced by the committee.",
     "time": "Just now",
-    "type": "info"
+    "type": "info",
+    "links": [
+      {
+        "label": "Open the hackathon track",
+        "href": "/events/management#hackathon-title"
+      }
+    ]
   },
   {
     "id": "notif-3",
     "title": "Management & Cultural Events",
     "message": "The 29th edition runs 28, 29 & 30 January 2027 at TSM Madurai: 11 management tracks and 10 cultural tracks, each with its format, team size and rules on the site.",
     "time": "Today",
-    "type": "info"
+    "type": "info",
+    "links": [
+      {
+        "label": "Management tracks (11)",
+        "href": "/events/management"
+      },
+      {
+        "label": "Cultural tracks (10)",
+        "href": "/events/cultural"
+      }
+    ]
   }
 ]
