@@ -525,6 +525,7 @@ export default function App() {
 
             {notifOpen && (
               <div
+                className="notif-panel"
                 style={{
                   position: 'absolute',
                   top: 'calc(100% + 10px)',
@@ -545,7 +546,7 @@ export default function App() {
                 {notifications.length === 0 ? (
                   <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0 }}>No new notifications.</p>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '260px', overflowY: 'auto' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: 'min(360px, calc(100vh - 140px))', overflowY: 'auto' }}>
                     {notifications.map((n) => (
                       <div key={n.id} style={{ padding: '8px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(197,155,60,0.15)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px' }}>
@@ -1176,4 +1177,4 @@ export default function App() {
       <OpenRouterChat />
     </>
   )
-}
+          }
