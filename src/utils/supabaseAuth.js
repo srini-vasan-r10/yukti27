@@ -1,0 +1,179 @@
+/**
+ * YUKTI '27 — Supabase auth and admin reads over plain fetch.
+ *
+ * No SDK: the site talks to Supabase's REST and Auth endpoints directly, so the
+ * bundle gains no dependency. Every call is scoped by row level security in the
+ * database; nothing here can read a registration unless the signed-in account
+ * has a row in public.roles.
+ */
+import { SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_CONSOLE_PATH } from './supabaseConfig'
+
+const AUTH = `${SUPABASE_URL}/auth/v1`
+const REST = `${SUPABASE_URL}/rest/v1`
+const SESSION_KEY = 'yukti_console_session'
+
+const baseHeaders = () => ({
+  apikey: SUPABASE_ANON_KEY,
+  'Content-Type': 'application/json',
+})
+
+const authHeaders = (token) => ({
+  ...baseHeaders(),
+  Authorization: `Bearer ${token}`,
+})
+
+async function failMessage(res, fallback) {
+  let detail = ''
+  try {
+    const body = await res.json()
+    detail = body.error_description || body.msg || body.message || body.error || ''
+  } catch {
+    detail = ''
+  }
+  return detail || `${fallback} (HTTP ${res.status})`
+}
+
+/* ── session storage ─────────────────────────────────────────── */
+
+export function loadSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return parsed && parsed.access_token ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function saveSession(session) {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  } catch {
+    /* private mode: the session simply lasts this page view */
+  }
+}
+
+function clearStoredSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY)
+  } catch {
+    /* nothing to clear */
+  }
+}
+
+const toSession = (data, fallbackEmail) => ({
+  access_token: data.access_token,
+  refresh_token: data.refresh_token,
+  expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+  email: (data.user && data.user.email) || fallbackEmail || '',
+})
+
+/* ── auth ────────────────────────────────────────────────────── */
+
+export async function signIn(email, password) {
+  const res = await fetch(`${AUTH}/token?grant_type=password`, {
+    method: 'POST',
+    headers: baseHeaders(),
+    body: JSON.stringify({ email: String(email || '').trim().toLowerCase(), password }),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Sign-in failed'))
+  const data = await res.json()
+  const session = toSession(data, email)
+  saveSession(session)
+  return session
+}
+
+async function refreshSession(session) {
+  if (!session || !session.refresh_token) return null
+  const res = await fetch(`${AUTH}/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: baseHeaders(),
+    body: JSON.stringify({ refresh_token: session.refresh_token }),
+  })
+  if (!res.ok) return null
+  const data = await res.json()
+  const next = toSession(data, session.email)
+  saveSession(next)
+  return next
+}
+
+/** Returns a session with a usable token, refreshing it when it is close to expiry. */
+export async function ensureFreshSession(session) {
+  if (!session) return null
+  if (Number(session.expires_at || 0) - 60000 > Date.now()) return session
+  return refreshSession(session)
+}
+
+export async function signOut(session) {
+  try {
+    if (session && session.access_token) {
+      await fetch(`${AUTH}/logout`, { method: 'POST', headers: authHeaders(session.access_token) })
+    }
+  } catch {
+    /* the local session is cleared either way */
+  }
+  clearStoredSession()
+}
+
+export async function requestPasswordReset(email) {
+  const redirectTo = `${window.location.origin}${ADMIN_CONSOLE_PATH}`
+  const res = await fetch(`${AUTH}/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
+    method: 'POST',
+    headers: baseHeaders(),
+    body: JSON.stringify({ email: String(email || '').trim().toLowerCase() }),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not send the reset mail'))
+}
+
+export async function setNewPassword(accessToken, password) {
+  const res = await fetch(`${AUTH}/user`, {
+    method: 'PUT',
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ password }),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not change the password'))
+}
+
+/** Reads the access token Supabase puts in the URL after a reset mail link. */
+export function readRecoveryToken() {
+  if (typeof window === 'undefined' || !window.location.hash) return null
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  if (params.get('type') !== 'recovery') return null
+  return params.get('access_token')
+}
+
+export function clearRecoveryHash() {
+  if (typeof window !== 'undefined' && window.location.hash) {
+    window.history.replaceState(null, '', window.location.pathname)
+  }
+}
+
+/* ── data ────────────────────────────────────────────────────── */
+
+export async function fetchMyRole(accessToken) {
+  const res = await fetch(`${REST}/roles?select=email,display_name,role,is_active&limit=1`, {
+    headers: authHeaders(accessToken),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not read your console role'))
+  const rows = await res.json()
+  return Array.isArray(rows) && rows.length ? rows[0] : null
+}
+
+export async function fetchRegistrations(accessToken) {
+  const res = await fetch(`${REST}/registrations?select=*&order=created_at.desc&limit=1000`, {
+    headers: authHeaders(accessToken),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not load registrations'))
+  const rows = await res.json()
+  return Array.isArray(rows) ? rows : []
+}
+
+export async function fetchRoles(accessToken) {
+  const res = await fetch(`${REST}/roles?select=email,display_name,role,is_active,created_at&order=role`, {
+    headers: authHeaders(accessToken),
+  })
+  if (!res.ok) return []
+  const rows = await res.json()
+  return Array.isArray(rows) ? rows : []
+}
