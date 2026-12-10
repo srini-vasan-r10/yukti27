@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page not found — YUKTI ’27 · TSM Madurai</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#1F0E2C" />
+    <link rel="icon" type="image/webp" href="/yukti-logo.webp" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#0b0514;
+        --bg2:#1F0E2C;
+        --gold-figure:#F5D77F;
+        --gold-border:#C59B3C;
+        --bright-spark:#FFF2A6;
+        --ink:#f8fafc;
+        --muted:#a69cb4;
+        --line:rgba(197,155,60,0.22);
+      }
+      *{box-sizing:border-box}
+      html{background:var(--bg)}
+      body{
+        margin:0;
+        min-height:100svh;
+        display:flex;
+        flex-direction:column;
+        background:radial-gradient(ellipse at 50% 0%, #1F0E2C 0%, #0b0514 75%);
+        color:var(--ink);
+        font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
+        -webkit-font-smoothing:antialiased;
+      }
+      main{
+        flex:1;
+        display:grid;
+        place-items:center;
+        padding:clamp(28px,7vh,72px) 20px;
+      }
+      .card{
+        width:100%;
+        max-width:520px;
+        text-align:center;
+        padding:clamp(26px,5vh,44px) clamp(22px,4vw,44px);
+        border:1px solid var(--gold-border);
+        border-radius:22px;
+        background:linear-gradient(160deg,rgba(31,14,44,0.92),rgba(11,5,20,0.92));
+        box-shadow:0 0 60px rgba(197,155,60,0.16),inset 0 1px 0 rgba(245,215,127,0.22);
+      }
+      .crest{
+        width:54px;height:54px;border-radius:50%;
+        border:1px solid var(--line);
+        display:block;margin:0 auto 16px;
+      }
+      .eyebrow{
+        font-family:'JetBrains Mono',monospace;
+        text-transform:uppercase;
+        letter-spacing:.22em;
+        font-size:.62rem;
+        color:var(--gold-figure);
+        margin-bottom:clamp(10px,2vh,18px);
+      }
+      .code{
+        font-family:'Space Grotesk',system-ui,sans-serif;
+        font-weight:700;
+        font-size:clamp(4.6rem,17vw,8.2rem);
+        line-height:.92;
+        letter-spacing:.02em;
+        background:linear-gradient(180deg,var(--bright-spark) 0%,var(--gold-figure) 45%,var(--gold-border) 100%);
+        -webkit-background-clip:text;
+        background-clip:text;
+        color:transparent;
+        filter:drop-shadow(0 0 26px rgba(245,215,127,0.35));
+        margin:0;
+      }
+      h1{
+        font-size:clamp(1.02rem,2.4vw,1.22rem);
+        font-weight:700;
+        letter-spacing:.01em;
+        margin:clamp(14px,2.6vh,22px) 0 clamp(18px,3vh,26px);
+        color:var(--ink);
+      }
+      .btn{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        padding:13px 30px;
+        border-radius:999px;
+        background:linear-gradient(135deg,var(--gold-border),#b5892f);
+        color:#1F0E2C;
+        font-size:.8rem;
+        font-weight:800;
+        letter-spacing:.02em;
+        text-decoration:none;
+        border:1px solid var(--gold-figure);
+        transition:transform .25s,background .25s,box-shadow .25s;
+      }
+      .btn:hover,.btn:focus-visible{
+        transform:translateY(-2px);
+        background:linear-gradient(135deg,var(--gold-figure),var(--gold-border));
+        box-shadow:0 8px 24px rgba(197,155,60,.45);
+        outline:none;
+      }
+      footer{
+        border-top:1px solid var(--line);
+        padding:16px 20px 22px;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        gap:6px;
+        text-align:center;
+      }
+      footer span{
+        font-size:.68rem;
+        color:var(--muted);
+        letter-spacing:.04em;
+      }
+      footer .mono{
+        font-family:'JetBrains Mono',monospace;
+        text-transform:uppercase;
+        letter-spacing:.14em;
+        font-size:.62rem;
+      }
+      @media(min-width:821px){
+        footer{
+          flex-direction:row;
+          justify-content:space-between;
+          padding:18px 5vw 20px;
+          text-align:left;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="card">
+        <img class="crest" src="/yukti-logo.webp" alt="YUKTI ’27 logo" width="54" height="54" />
+        <div class="eyebrow">YUKTI ’27 · INTANGIBLES</div>
+        <p class="code">404</p>
+        <h1>This page does not exist.</h1>
+        <a class="btn" href="/">Back to home</a>
+      </div>
+    </main>
+    <footer>
+      <span class="mono">NAAC A+ &amp; NBA Accredited · Estd 1962 · Pasumalai, Madurai</span>
+      <span>© 2026 YUKTI ’27 · Thiagarajar School of Management, Madurai. All rights reserved.</span>
+    </footer>
+  </body>
+</html>
