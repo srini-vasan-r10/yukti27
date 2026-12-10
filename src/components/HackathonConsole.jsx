@@ -45,7 +45,7 @@ const FILES = {
   [`${HACK}/prize.md`]: [
     '# prize',
     '',
-    'The team confirms the prize on request.',
+    'The prize pool is ₹50,000, part of the fest’s ₹3,50,000 pool.',
     'yukti@tsm.ac.in · Balarohith 93605 65212',
   ],
   [`${HACK}/rounds.md`]: [
@@ -532,7 +532,7 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
           fee: () => say([line('The team quotes the fee with the schedule. Ask yukti@tsm.ac.in or Balarohith on 93605 65212.')]),
           audience: () => say([line('Yes, it is open to engineering students, UG and PG, so first and second years qualify.')]),
           team: () => say([line('It is a team build. The team at yukti@tsm.ac.in confirms the size for your squad.')]),
-          prize: () => say([line('The team confirms the prize on request: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
+          prize: () => say([line('The prize pool is ₹50,000, part of the fest’s ₹3,50,000 pool: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
           rounds: () => say([line('The team confirms the rounds on request: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
           rules: () => say([line('The rulebook comes from the team: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
           venue: () => say([line('At Thiagarajar School of Management, Thiruparankundram, Madurai.')]),

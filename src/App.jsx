@@ -558,7 +558,7 @@ export default function App() {
         <>
           <SEOHead
             title="Management Events & National Flagship Arenas"
-            description="Explore the 12 management events at YUKTI '27, TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox, Mindjack, Bizz-Quiz, Optimize, Pivot or Perish, IPL Auction and the Hackathon."
+            description="Explore the 11 management events at YUKTI '27, TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox, Mindjack, Bizz-Quiz, Optimize, Pivot or Perish and IPL Auction, plus the Hackathon for engineering students."
             path="/events/management"
           />
           <ManagementEventsPage
