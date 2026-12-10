@@ -332,6 +332,19 @@ export default function AdminConsolePage() {
     )
   }
 
+  if (!role) {
+    return pageShell(
+      <div style={{ ...card, maxWidth: '440px', margin: '60px auto' }}>
+        <h1 style={{ fontSize: '1.4rem', marginBottom: '6px' }}>Committee console</h1>
+        <p style={{ color: '#b9aecb', fontSize: '0.9rem', marginBottom: '16px' }}>
+          {busy ? 'Checking your console access\u2026' : 'This account has no console access yet.'}
+        </p>
+        {error && <p style={{ color: '#ff9b9b', fontSize: '0.88rem', marginBottom: '12px' }}>{error}</p>}
+        <button style={ghostButton} type="button" onClick={handleSignOut}>Sign out</button>
+      </div>
+    )
+  }
+
   const dataColumns = () => {
     const base = [
       { key: 'reg_id', label: 'Docket', render: (row) => <strong>{row.reg_id}</strong> },
