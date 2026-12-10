@@ -2860,7 +2860,7 @@ body.yconsole-open .topbar{display:none}
 
 /* ── Hero prize pool highlight ── */
 .hero-prize{
-  display:inline-flex;flex-direction:column;gap:4px;
+  display:inline-flex;flex-direction:column;gap:4px;text-align:left;
   margin:26px 0 4px;padding:18px 28px 16px;
   border:1px solid var(--gold-border);border-radius:16px;
   background:linear-gradient(135deg,rgba(197,155,60,0.18),rgba(197,155,60,0.04) 62%,rgba(245,215,127,0.10));
