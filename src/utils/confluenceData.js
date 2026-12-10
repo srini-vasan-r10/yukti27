@@ -1,4 +1,5 @@
 import eventsDataset from '../../public/events.json'
+import { SITE_ORIGIN, SITE_HOST, EVENT } from '../../site.config.js'
 
 // ====================================================================
 // YUKTI '27 — CENTRALIZED DOMAIN & SEO CONFIGURATION
@@ -21,7 +22,7 @@ export const getSiteUrl = () => {
     return window.location.origin.replace(/\/$/, '')
   }
   // Production default fallback (easily overridden via .env VITE_SITE_URL)
-  return 'https://yukti27.tsm.ac.in'
+  return SITE_ORIGIN
 }
 
 /**
@@ -52,21 +53,15 @@ export const SITE_CONFIG = {
   grandPrizePool: "₹3,50,000",
   rawPrize: "350000",
   dates: "January 28, 29 & 30, 2027",
-  isoStartDate: "2027-01-28T09:00:00+05:30",
-  isoEndDate: "2027-01-30T19:00:00+05:30",
+  isoStartDate: EVENT.startDate,
+  isoEndDate: EVENT.endDate,
   venue: "TSM Campus, Thiruparankundram, Madurai, Tamil Nadu 625005",
-  portalUrl: "yukti27.tsm.ac.in",
-  organizerUrl: "https://tsm.ac.in",
+  portalUrl: SITE_HOST,
+  organizerUrl: EVENT.organizerUrl,
   email: "yukti@tsm.ac.in",
   socialHandle: "@yukti.tsm",
-  socialLinks: {
-    youtube: "https://www.youtube.com/@ThiagarajarSchoolofManagement",
-    twitter: "https://x.com/tsmmadurai",
-    linkedin: "https://www.linkedin.com/school/thiagarajar-school-of-management/",
-    instagram: "https://instagram.com/yukti.tsm",
-    facebook: "https://www.facebook.com/tsmmadurai/"
-  },
-  metaDescription: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai, 28-30 January 2027. The 29th edition: 12 management events, 10 cultural events and a separate hackathon track for engineering students. Prizes worth ₹3,50,000.",
+  socialLinks: EVENT.socialLinks,
+  metaDescription: EVENT.description,
   stats: {
     prizePool: "₹3.5L Prize Pool",
     institutions: "60+ Premier B-Schools",

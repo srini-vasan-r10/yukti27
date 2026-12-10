@@ -1,21 +1,19 @@
 import React from 'react'
 import { Helmet } from 'react-helmet-async'
 import { SITE_CONFIG, getSiteUrl, isStagingEnvironment } from './confluenceData'
-import eventsDataset from '../../public/events.json'
 
 /**
  * SEOHead Component
  * Manages dynamic page titles, descriptions, canonical URLs,
- * Open Graph, Twitter Cards, robots directives, and JSON-LD structured data.
+ * Open Graph, Twitter Cards and robots directives.
+ * The Event JSON-LD lives in the static HTML of index.html (vite.config.js).
  */
 export default function SEOHead({
   title,
   description,
   path = '',
   image = '/og-image.webp',
-  article = false,
-  eventSchema = false,
-  subEvents = null
+  article = false
 }) {
   const siteUrl = getSiteUrl()
   // Ensure clean path without query params or trailing slash issues
@@ -38,94 +36,6 @@ export default function SEOHead({
   }
   
   const isStaging = isStagingEnvironment()
-
-  // Generate Event Schema (JSON-LD) with SubEvents
-  let structuredData = null
-  if (eventSchema) {
-    const rawSubEvents = subEvents || eventsDataset
-    const formattedSubEvents = rawSubEvents.map(ev => ({
-      "@type": "Event",
-      "name": `${ev.title} — YUKTI ’27 Arena`,
-      "description": ev.shortDesc || `${ev.domain || ev.category} competition at YUKTI '27.`,
-      "startDate": SITE_CONFIG.isoStartDate,
-      "endDate": SITE_CONFIG.isoEndDate,
-      "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-      "eventStatus": "https://schema.org/EventScheduled",
-      "location": {
-        "@type": "Place",
-        "name": "Thiagarajar School of Management (TSM)",
-        "address": {
-          "@type": "PostalAddress",
-          "streetAddress": "Thiruparankundram",
-          "addressLocality": "Madurai",
-          "addressRegion": "Tamil Nadu",
-          "postalCode": "625005",
-          "addressCountry": "IN"
-        }
-      },
-      "offers": {
-        "@type": "Offer",
-        "price": ev.fee ? ev.fee.replace(/[^0-9]/g, '') || "500" : "500",
-        "priceCurrency": "INR",
-        "url": `${siteUrl}/register`,
-        "availability": "https://schema.org/InStock",
-        "validFrom": "2026-11-01"
-      }
-    }))
-
-    structuredData = {
-      "@context": "https://schema.org",
-      "@type": "Event",
-      "name": "YUKTI ’27 — National Management & Cultural Fest",
-      "alternateName": "YUKTI 2027 TSM Madurai",
-      "description": SITE_CONFIG.metaDescription,
-      "startDate": SITE_CONFIG.isoStartDate,
-      "endDate": SITE_CONFIG.isoEndDate,
-      "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-      "eventStatus": "https://schema.org/EventScheduled",
-      "location": {
-        "@type": "Place",
-        "name": "Thiagarajar School of Management (TSM) Campus",
-        "address": {
-          "@type": "PostalAddress",
-          "streetAddress": "P.B. No. 50, Thiruparankundram",
-          "addressLocality": "Madurai",
-          "addressRegion": "Tamil Nadu",
-          "postalCode": "625005",
-          "addressCountry": "IN"
-        }
-      },
-      "image": [
-        `${siteUrl}/og-image.webp`,
-        `${siteUrl}/og-image.png`,
-        `${siteUrl}/yukti-logo.webp`
-      ],
-      "organizer": {
-        "@type": "CollegeOrUniversity",
-        "name": "Thiagarajar School of Management",
-        "url": SITE_CONFIG.organizerUrl,
-        "logo": `${siteUrl}/tsm-logo.webp`,
-        "sameAs": [
-          "https://tsm.ac.in",
-          SITE_CONFIG.socialLinks.youtube,
-          SITE_CONFIG.socialLinks.twitter,
-          SITE_CONFIG.socialLinks.linkedin,
-          SITE_CONFIG.socialLinks.instagram,
-          SITE_CONFIG.socialLinks.facebook
-        ]
-      },
-      "offers": {
-        "@type": "Offer",
-        "url": `${siteUrl}/register`,
-        "description": "Event registration from ₹150 per participant; each event is priced separately as printed in the committee brochures.",
-        "price": "150",
-        "priceCurrency": "INR",
-        "availability": "https://schema.org/InStock",
-        "validFrom": "2026-11-01"
-      },
-      "subEvent": formattedSubEvents
-    }
-  }
 
   return (
     <Helmet>
@@ -161,13 +71,6 @@ export default function SEOHead({
       <meta name="twitter:title" content={metaTitle} />
       <meta name="twitter:description" content={metaDesc} />
       <meta name="twitter:image" content={fullImageUrl} />
-
-      {/* Structured Data */}
-      {structuredData && (
-        <script type="application/ld+json">
-          {JSON.stringify(structuredData)}
-        </script>
-      )}
     </Helmet>
   )
 }

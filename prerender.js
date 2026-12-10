@@ -10,13 +10,14 @@
  * Each generated page contains:
  * 1. Crawlable, keyword-rich semantic HTML (headings, descriptions, event listings)
  * 2. Route-specific <title>, <meta description>, canonical URL, and Open Graph tags
- * 3. Schema.org JSON-LD Event structured data
+ * 3. Per-page self-referencing hreflang links (the Event JSON-LD is static in index.html)
  * 4. Staging protection (disallow indexing if VITE_IS_STAGING or vercel preview)
  */
 
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { SITE_ORIGIN } from './site.config.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -25,7 +26,7 @@ const distDir = path.resolve(__dirname, 'dist')
 const eventsJsonPath = path.resolve(__dirname, 'public/events.json')
 const events = JSON.parse(fs.readFileSync(eventsJsonPath, 'utf-8'))
 
-const siteUrl = (process.env.VITE_SITE_URL || 'https://yukti27.tsm.ac.in').replace(/\/$/, '')
+const siteUrl = (process.env.VITE_SITE_URL || SITE_ORIGIN).replace(/\/$/, '')
 const isStaging = process.env.VITE_IS_STAGING === 'true'
 
 // Verify dist/index.html exists
@@ -161,6 +162,10 @@ routes.forEach(route => {
 
   // Replace Canonical
   html = html.replace(/<link rel="canonical" href=".*?" \/>/i, `<link rel="canonical" href="${route.canonical}" />`)
+
+  // Self-referencing hreflang: every page points at itself, not the homepage
+  html = html.replace(/<link rel="alternate" hreflang="([^"]+)"[^>]*>/gi,
+    (_m, lang) => `<link rel="alternate" hreflang="${lang}" href="${route.canonical}" />`)
 
   // Replace Open Graph title and desc
   html = html.replace(/<meta property="og:title" content=".*?" \/>/i, `<meta property="og:title" content="${route.title}" />`)

@@ -11,6 +11,7 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { SITE_ORIGIN } from './site.config.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -18,7 +19,7 @@ const __dirname = path.dirname(__filename)
 const distDir = path.resolve(__dirname, 'dist')
 const publicDir = path.resolve(__dirname, 'public')
 
-const siteUrl = (process.env.VITE_SITE_URL || 'https://yukti27.tsm.ac.in').replace(/\/$/, '')
+const siteUrl = (process.env.VITE_SITE_URL || SITE_ORIGIN).replace(/\/$/, '')
 const isStaging = process.env.VITE_IS_STAGING === 'true'
 
 const today = new Date().toISOString().split('T')[0]
@@ -29,7 +30,6 @@ const routes = [
   { url: '/events/management', priority: '0.9', changefreq: 'weekly' },
   { url: '/events/cultural', priority: '0.9', changefreq: 'weekly' },
   { url: '/register', priority: '0.9', changefreq: 'daily' },
-  { url: '/sponsors', priority: '0.7', changefreq: 'monthly' },
 ]
 
 // 1. Generate Sitemap XML

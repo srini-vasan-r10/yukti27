@@ -573,7 +573,7 @@ export default function DelegatePassPage({ onBackToHome }) {
               <div>• <strong>Campus Discipline:</strong> Thiagarajar School of Management (TSM) maintains a strict zero-tolerance policy against substance use, hazing, harassment, or property damage. Violators face immediate debarment.</div>
               <div>• <strong>Schedule & Jury Governance:</strong> Decisions rendered by appointed corporate judges and executive review panels are definitive and binding across all management and cultural arenas.</div>
               <div>• <strong>Bounty & Honors:</strong> Cash bounties, trophies, and certificates are disbursed post-valedictory verification to designated primary team leads via official banking conduits.</div>
-              <div>• <strong>Helpdesk & Network:</strong> Wi-Fi SSID: <em>TSM-GUEST</em> | Support: <em>yukti@tsm.ac.in</em> | Web: <em>yukti27.tsm.ac.in</em> | Campus Security Desk Ext: 402.</div>
+              <div>• <strong>Helpdesk & Network:</strong> Wi-Fi SSID: <em>TSM-GUEST</em> | Support: <em>yukti@tsm.ac.in</em> | Web: <em>www.yuktitsm.com</em> | Campus Security Desk Ext: 402.</div>
             </div>
           </div>
         </div>

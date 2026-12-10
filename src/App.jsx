@@ -550,7 +550,6 @@ export default function App() {
       {currentPage === 'home' && (
         <SEOHead
           path="/"
-          eventSchema={true}
         />
       )}
 
@@ -560,8 +559,6 @@ export default function App() {
             title="Management Events & National Flagship Arenas"
             description="Explore the 12 management events at YUKTI '27, TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox, Mindjack, Bizz-Quiz, Optimize, Pivot or Perish, IPL Auction and the Hackathon."
             path="/events/management"
-            subEvents={MANAGEMENT_EVENTS}
-            eventSchema={true}
           />
           <ManagementEventsPage
             onSelectEvent={(ev) => setModalData(ev)}
@@ -577,8 +574,6 @@ export default function App() {
             title="Cultural Confluence & Artistic Spectacles"
             description="Experience uninhibited artistry, battle of the bands, choreography, and solo performances at YUKTI '27 Cultural Confluence, TSM Madurai."
             path="/events/cultural"
-            subEvents={CULTURAL_EVENTS}
-            eventSchema={true}
           />
           <CulturalEventsPage
             onSelectEvent={(ev) => setModalData(ev)}
