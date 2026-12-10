@@ -1,7 +1,18 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
-  "redirects": [],
+  "redirects": [
+    {
+      "source": "/portal",
+      "destination": "/register",
+      "statusCode": 302
+    },
+    {
+      "source": "/portal/",
+      "destination": "/register",
+      "statusCode": 302
+    }
+  ],
   "rewrites": [
     {
       "source": "/register",
@@ -9,7 +20,7 @@
     },
     {
       "source": "/yk27-console-9c4e1b7a",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/events/management",
