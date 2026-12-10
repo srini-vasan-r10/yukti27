@@ -12,5 +12,12 @@
     "message": "Beyond limits, reinvent possibilities. Dates, prize and rounds for the flagship hackathon will be announced by the committee.",
     "time": "Just now",
     "type": "info"
+  },
+  {
+    "id": "notif-3",
+    "title": "Management & Cultural Events",
+    "message": "The 29th edition runs 28, 29 & 30 January 2027 at TSM Madurai: 11 management tracks and 10 cultural tracks, each with its format, team size and rules on the site.",
+    "time": "Today",
+    "type": "info"
   }
 ]
