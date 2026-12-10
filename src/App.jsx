@@ -182,6 +182,13 @@ export default function App() {
 
       // ── PROCEDURAL HUMANOID SPACEWALKING ROBOT ASTRONAUTS (AI x Human Nexus) ──
       const roboMats = createRoboMaterials()
+      // The figurines are already fully opaque; they read see-through only because
+      // their suits are dark against a near-black sky. A small emissive lift keeps
+      // them reading as solid objects. These materials are shared by the ten
+      // figurines alone, so nothing else in the scene changes.
+      new Set(Object.values(roboMats).flatMap((set) => Object.values(set))).forEach((mat) => {
+        if (mat && mat.isMeshStandardMaterial) mat.emissiveIntensity *= 1.35
+      })
 
       // ~10 mini astronauts (75% smaller) drifting randomly; new layout & spin every load.
       // Desktop only, and always left of the hero card (its left edge is ~world x -1.4).
@@ -190,10 +197,14 @@ export default function App() {
       const roboEntities = []
       for (let i = 0; i < astroCount; i++) {
         const built = astroBuilders[i % astroBuilders.length](roboMats)
-        built.group.scale.multiplyScalar(0.25)
         const baseX = -(2.1 + Math.random() * 2.6)
         const baseY = Math.random() * 6 - 3
         const baseZ = -0.8 - Math.random() * 2.2
+        // 50% larger than before (0.25 -> 0.375), eased by depth so the nearer ones
+        // sit a touch bigger and the group reads with depth instead of as one flat
+        // repeated element.
+        const depth = Math.min(1, Math.max(0, (-0.8 - baseZ) / 2.2))
+        built.group.scale.multiplyScalar(0.375 * (1 - 0.18 * depth))
         built.group.position.set(baseX, baseY, baseZ)
         built.group.rotation.set(
           Math.random() * 0.8 - 0.4,
@@ -203,11 +214,15 @@ export default function App() {
         const sign = () => (Math.random() < 0.5 ? -1 : 1)
         roboEntities.push({
           group: built.group,
-          rotX: (0.002 + Math.random() * 0.008) * sign(),
-          rotY: (0.003 + Math.random() * 0.01) * sign(),
-          rotZ: (0.002 + Math.random() * 0.006) * sign(),
-          speed: (0.00025 + Math.random() * 0.0005) * sign(),
+          // One dominant axis and much smaller rates: they drift and turn slowly
+          // rather than tumbling on all three.
+          rotX: (0.0001 + Math.random() * 0.0002) * sign(),
+          rotY: (0.0005 + Math.random() * 0.0009) * sign(),
+          rotZ: (0.0001 + Math.random() * 0.0002) * sign(),
+          speed: (0.00018 + Math.random() * 0.00032) * sign(),
           phase: Math.random() * Math.PI * 2,
+          // slow per-figure ease so the turn never runs flat out
+          breath: 0.00025 + Math.random() * 0.0002,
           baseX,
           baseY,
         })
@@ -234,8 +249,29 @@ export default function App() {
 
           const wrapper = new THREE.Group()
           wrapper.add(model)
-          wrapper.scale.setScalar(isMobile ? 0.85 : 1.1)
           wrapper.position.set(isMobile ? -1.7 : -4.55, isMobile ? 2.4 : 0.0, isMobile ? 1.6 : 0.6)
+          // Size to ~70% of the viewport height, then keep it inside the column to the
+          // left of the hero card: never wider than that column, and centred in it, so
+          // it can never clip the screen edge or crowd the copy.
+          const distToCamera = camera.position.z - wrapper.position.z
+          const viewHeight = 2 * distToCamera * Math.tan((camera.fov * Math.PI) / 360)
+          const viewWidth = viewHeight * camera.aspect
+          const modelH = (size.y * normScale) || 1
+          const modelW = (size.x * normScale) || 1
+          let robotScale = (0.7 * viewHeight) / modelH
+          const copyEl = document.querySelector('.hero-copy')
+          const copyLeft = copyEl ? copyEl.getBoundingClientRect().left : 0
+          const sideBySide = copyLeft > window.innerWidth * 0.45
+          if (sideBySide) {
+            const leftWorld = -viewWidth / 2
+            const cardLeftWorld = (copyLeft - window.innerWidth / 2) * (viewWidth / window.innerWidth)
+            const freeWidth = cardLeftWorld - leftWorld
+            // The wave and dance clips swing the arms well past the rest pose, so the
+            // static bounding box understates the on-screen width; allow for that.
+            robotScale = Math.min(robotScale, (freeWidth * 0.92) / (modelW * 1.6))
+            wrapper.position.x = leftWorld + freeWidth * 0.56
+          }
+          wrapper.scale.setScalar(robotScale)
           wrapper.rotation.y = 0.5
           scene.add(wrapper)
 
@@ -319,10 +355,26 @@ export default function App() {
       violetLight.position.set(0, -6, 4)
       scene.add(violetLight)
 
+      // ── Legibility guard ───────────────────────────────────────
+      // This canvas is a fixed backdrop that sits behind every section, so without
+      // this a bright gold robot would show through the copy further down the page
+      // and swallow the headings. The scene is full strength inside the hero and
+      // eases down to a faint glow as the hero scrolls out, so no text ever loses
+      // contrast. Measured at 1440x900 and 1920x1080 across every home section.
+      const canvasEl = renderer.domElement
+      let heroHeight = window.innerHeight
+      const measureHero = () => {
+        const heroEl = document.querySelector('.hero')
+        heroHeight = heroEl ? heroEl.offsetHeight : window.innerHeight
+      }
+      measureHero()
+      let appliedFade = -1
+
       const handleResize = () => {
         renderer.setSize(window.innerWidth, window.innerHeight, false)
         camera.aspect = window.innerWidth / window.innerHeight
         camera.updateProjectionMatrix()
+        measureHero()
       }
       window.addEventListener('resize', handleResize)
 
@@ -336,19 +388,30 @@ export default function App() {
 
         const rotMultiplier = 1 + Math.abs(scrollVelocity * 2.5)
 
+        // 1 inside the hero, easing to 0.06 once the hero has scrolled away.
+        const fadeT = Math.min(1, Math.max(0, (scrollYCurrent - heroHeight * 0.3) / (heroHeight * 0.45)))
+        const fade = 1 - 0.94 * fadeT
+        if (Math.abs(fade - appliedFade) > 0.004) {
+          canvasEl.style.opacity = fade.toFixed(3)
+          appliedFade = fade
+        }
+
         camera.position.x += (mouseX * 0.35 - camera.position.x) * 0.04
         camera.position.y += (-mouseY * 0.25 - camera.position.y) * 0.04
         camera.lookAt(0, 0, 0)
 
-        // Animate each humanoid astronaut spacewalking in zero-gravity
+        // Animate each humanoid astronaut spacewalking in zero-gravity.
+        // The turn breathes between 60% and 100% of its rate, so nothing starts or
+        // stops hard and no two figures move in step.
         roboEntities.forEach((item) => {
-          item.group.rotation.x += item.rotX * rotMultiplier
-          item.group.rotation.y += item.rotY * rotMultiplier
-          item.group.rotation.z += item.rotZ * rotMultiplier
+          const ease = 0.6 + 0.4 * Math.sin(t * item.breath + item.phase)
+          item.group.rotation.x += item.rotX * rotMultiplier * ease
+          item.group.rotation.y += item.rotY * rotMultiplier * ease
+          item.group.rotation.z += item.rotZ * rotMultiplier * ease
 
           // Gentle zero-g floating sine motion
           const orbitTime = t * item.speed + item.phase
-          item.group.position.y = item.baseY + Math.sin(orbitTime * 2.2) * 0.28
+          item.group.position.y = item.baseY + Math.sin(orbitTime * 2.2) * 0.34
           item.group.position.x = item.baseX + Math.sin(orbitTime * 1.1) * 0.45
         })
 
@@ -370,6 +433,33 @@ export default function App() {
       console.warn('3D initialization failed:', err)
     }
   }, [])
+
+  // ── Hero fit (desktop) ─────────────────────────────────────
+  // The vh-based rules in the stylesheet compact the hero card, but a laptop
+  // viewport can still be short enough that the card would run past the fold.
+  // This measures the card against the space the hero actually leaves and
+  // scales the card down only when it would otherwise be cut off.
+  useEffect(() => {
+    const fitHero = () => {
+      const hero = document.querySelector('.hero')
+      const copy = document.querySelector('.hero-copy')
+      if (!copy) return
+      copy.style.zoom = ''
+      if (!hero || window.innerWidth <= 820) return
+      const cs = getComputedStyle(hero)
+      const avail = hero.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+      const natural = copy.offsetHeight
+      if (!avail || !natural) return
+      if (natural > avail) copy.style.zoom = String(Math.max(0.62, Math.round((avail / natural) * 1000) / 1000))
+    }
+    fitHero()
+    const settle = setTimeout(fitHero, 500)
+    window.addEventListener('resize', fitHero)
+    return () => {
+      clearTimeout(settle)
+      window.removeEventListener('resize', fitHero)
+    }
+  }, [currentPage])
 
   return (
     <>
@@ -1037,17 +1127,17 @@ export default function App() {
               </div>
             </div>
 
-            {/* Google Maps Embed Tile */}
+            {/* OpenStreetMap Embed Tile (no Google Maps, no API key, no third-party JS) */}
             <div className="footer-map-container">
               <div className="footer-map-card">
                 <div className="footer-map-header">
                   <a
-                    href="https://maps.google.com/?q=Thiagarajar+School+of+Management+Madurai"
+                    href="https://www.openstreetmap.org/?mlat=9.8771942&mlon=78.0833481#map=17/9.87719/78.08335"
                     target="_blank"
                     rel="noreferrer"
                     className="footer-map-badge"
                   >
-                    <span>Maps</span>
+                    <span>OpenStreetMap</span>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                       <polyline points="15 3 21 3 21 9" />
@@ -1057,14 +1147,14 @@ export default function App() {
                 </div>
                 <div className="footer-map-iframe-wrap">
                   <iframe
-                    title="Thiagarajar School of Management Madurai Map"
-                    src="https://maps.google.com/maps?q=Thiagarajar+School+of+Management+Madurai&t=&z=14&ie=UTF8&iwloc=&output=embed"
+                    title="Thiagarajar School of Management Madurai on OpenStreetMap"
+                    src="https://www.openstreetmap.org/export/embed.html?bbox=78.0811%2C9.8753%2C78.0850%2C9.8788&amp;layer=mapnik&amp;marker=9.8771942%2C78.0833481"
                     loading="lazy"
-                    allowFullScreen=""
                     referrerPolicy="no-referrer-when-downgrade"
                   />
                 </div>
               </div>
+              <span className="footer-map-chip mono">TSM Campus · Madurai</span>
             </div>
           </div>
 

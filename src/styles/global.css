@@ -941,30 +941,75 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   display:inline-flex;
   align-items:center;
   gap:5px;
-  background:rgba(255,255,255,0.95);
-  color:#0f172a;
-  font-size:0.72rem;
+  background:rgba(11,5,20,0.86);
+  color:var(--bright-spark); /* #FFF2A6 */
+  border:1px solid rgba(197,155,60,0.55); /* #C59B3C */
+  font-size:0.68rem;
   font-weight:600;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
   padding:4px 9px;
   border-radius:6px;
-  box-shadow:0 3px 8px rgba(0,0,0,0.25);
+  box-shadow:0 3px 10px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,242,166,0.14);
   text-decoration:none;
-  transition:background 0.2s ease, transform 0.15s ease;
+  transition:background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 .footer-map-badge:hover{
-  background:#ffffff;
+  background:rgba(31,14,44,0.95);
+  border-color:rgba(245,215,127,0.85);
   transform:translateY(-1px);
 }
 .footer-map-iframe-wrap{
+  position:relative;
   width:100%;
   height:100%;
+  overflow:hidden;
+  background:#0b0514;
 }
+/* OpenStreetMap ships light tiles. Inverting them and pushing the hue round to
+   the violet side lands the map on the site's own near-black purple, so the
+   footer panel reads as part of the page instead of a pasted map widget. */
 .footer-map-iframe-wrap iframe{
   width:100%;
   height:100%;
   border:none;
   display:block;
-  filter:contrast(1.02);
+  filter:invert(0.92) hue-rotate(188deg) saturate(0.62) brightness(0.92) contrast(1.06);
+}
+/* Faint terminal grid, scanlines and a vignette over the tiles. */
+.footer-map-iframe-wrap::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,242,166,0.055) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(255,242,166,0.04) 0 1px, transparent 1px 22px),
+    radial-gradient(circle at 50% 55%, transparent 34%, rgba(11,5,20,0.6) 100%);
+}
+/* Caption sits under the map so it never covers the OSM attribution line. */
+.footer-map-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin-top:8px;
+  padding:3px 8px;
+  border-radius:4px;
+  border:1px solid rgba(197,155,60,0.55);
+  background:rgba(11,5,20,0.84);
+  color:var(--bright-spark);
+  font-size:0.58rem;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  box-shadow:0 0 14px rgba(0,0,0,0.45);
+}
+.footer-map-chip::before{
+  content:"";
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#10b981;
+  box-shadow:0 0 8px #10b981;
 }
 
 /* Footer Bottom Ribbon Bar */
@@ -2890,6 +2935,40 @@ body.yconsole-open .topbar{display:none}
   .hero-prize-figure{font-size:clamp(2.2rem,11vw,3.1rem)}
   .hero-prize-label{font-size:.64rem;letter-spacing:.24em}
   .hero-prize-foot{font-size:.56rem;letter-spacing:.06em;white-space:nowrap}
+}
+
+/* ═══ DESKTOP HERO FIT ═══════════════════════════════════════════════
+   The whole hero (nav excluded) has to sit inside one screen with air
+   above and below, including on short laptop viewports (1366x640,
+   1456x700, 1536x730). Everything vertical is expressed in vh so the
+   card compacts instead of running off the bottom. Desktop only: phones
+   keep their own rules below. */
+@media(min-width:821px){
+  .hero{
+    height:100svh;
+    min-height:100svh;
+    box-sizing:border-box;
+    /* 67px is the fixed topbar (12px padding + 42px logo + 1px border); the hero
+       starts below it, so the nav never sits on the card. */
+    padding:calc(67px + clamp(4px,1.2vh,22px)) 6vw clamp(20px,3.2vh,34px);
+  }
+  .hero-copy{padding:clamp(1.05rem,2.6vh,3.2rem);}
+  .eyebrow{margin-bottom:clamp(6px,1.5vh,16px);}
+  .hero-titles-wrap{margin-bottom:clamp(6px,1.4vh,14px);}
+  .hero-theme-clean-subtitle{margin-bottom:clamp(6px,1.4vh,14px);gap:clamp(2px,.6vh,6px);}
+  .theme-super-title{font-size:clamp(1.02rem,min(2.4vw,2.5vh),1.9rem);}
+  .theme-tagline-text{font-size:clamp(.62rem,1.15vh,.78rem);}
+  .laser-yukti-wrap{margin-bottom:clamp(6px,1.4vh,16px);}
+  .hero-single-line{font-size:clamp(2.5rem,min(6.8vw,10.4vh),6.4rem);margin-bottom:clamp(6px,1.4vh,16px);}
+  .theme-headline-badge{margin-bottom:clamp(6px,1.4vh,16px);padding:clamp(3px,.7vh,6px) 14px;}
+  .hero-prize{margin:clamp(8px,2vh,26px) 0 4px;padding:clamp(9px,1.7vh,18px) 28px clamp(8px,1.5vh,16px);}
+  .hero-prize-label{font-size:clamp(.6rem,1.1vh,.7rem);}
+  .hero-prize-figure{font-size:clamp(1.9rem,min(6.2vw,5.6vh),4.3rem);}
+  .hero-prize-foot{font-size:clamp(.58rem,1.05vh,.68rem);}
+  .hero-sub{font-size:clamp(.82rem,1.5vh,1.02rem);line-height:1.55;}
+  .hero-actions{margin-top:clamp(9px,1.9vh,24px);}
+  .hero-meta{margin-top:clamp(9px,2.1vh,32px);padding-top:clamp(7px,1.3vh,18px);}
+  .scroll-cue{bottom:clamp(6px,1.7vh,30px);}
 }
 
 /* ── Hackathon section on phones ───────────────────────────────────────── */
