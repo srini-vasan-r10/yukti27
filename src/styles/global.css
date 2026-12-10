@@ -2754,7 +2754,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .hack-term .path{color:#9d8ac9}
 .hack-term .hack-out{margin:4px 0 6px;padding-left:2px;line-height:1.75}
 .hack-term .hack-out div{display:grid;grid-template-columns:12px 96px 12px 1fr;column-gap:10px;color:#b9c6da;margin:0}
-.hack-term .arrow{color:var(--gold-border)}
+.hack-term .arrow{color:var(--gold-border);font-size:inherit;line-height:inherit;align-self:start}
 .hack-term .hack-out .key{color:#9d8ac9}
 .hack-term .eq{color:#6f5f96}
 .hack-cursor{
@@ -2915,6 +2915,7 @@ body.yconsole-open .topbar{display:none}
     grid-template-columns:12px 1fr;column-gap:8px;row-gap:0;
   }
   .hack-term .hack-out .key{grid-column:2;padding-top:6px}
+  .hack-term .hack-out .arrow{padding-top:6px}
   .hack-term .hack-out .eq{display:none}
   .hack-term .hack-out .hack-tba,
   .hack-term .hack-out .val{
