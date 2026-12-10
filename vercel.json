@@ -1,24 +1,12 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
-  "redirects": [
+  "redirects": [],
+  "rewrites": [
     {
       "source": "/register",
-      "destination": "/",
-      "statusCode": 302
+      "destination": "/register/index.html"
     },
-    {
-      "source": "/register/",
-      "destination": "/",
-      "statusCode": 302
-    },
-    {
-      "source": "/portal",
-      "destination": "/",
-      "statusCode": 302
-    }
-  ],
-  "rewrites": [
     {
       "source": "/events/management",
       "destination": "/events/management/index.html"
