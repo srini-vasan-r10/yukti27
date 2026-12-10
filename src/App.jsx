@@ -12,12 +12,6 @@ const OperationsPortalPage = lazy(() => import('./pages/OperationsPortalPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
-import {
-  createRoboMaterials,
-  buildCommanderAstronaut,
-  buildExplorerAstronaut,
-  buildScoutAstronaut
-} from './utils/robotFigurines'
 
 export default function App() {
   const canvasRef = useRef(null)
@@ -179,55 +173,6 @@ export default function App() {
         transparent: true,
         opacity: 0.65,
       })
-
-      // ── PROCEDURAL HUMANOID SPACEWALKING ROBOT ASTRONAUTS (AI x Human Nexus) ──
-      const roboMats = createRoboMaterials()
-      // The figurines are already fully opaque; they read see-through only because
-      // their suits are dark against a near-black sky. A small emissive lift keeps
-      // them reading as solid objects. These materials are shared by the ten
-      // figurines alone, so nothing else in the scene changes.
-      new Set(Object.values(roboMats).flatMap((set) => Object.values(set))).forEach((mat) => {
-        if (mat && mat.isMeshStandardMaterial) mat.emissiveIntensity *= 1.35
-      })
-
-      // ~10 mini astronauts (75% smaller) drifting randomly; new layout & spin every load.
-      // Desktop only, and always left of the hero card (its left edge is ~world x -1.4).
-      const astroBuilders = [buildCommanderAstronaut, buildExplorerAstronaut, buildScoutAstronaut]
-      const astroCount = 10
-      const roboEntities = []
-      for (let i = 0; i < astroCount; i++) {
-        const built = astroBuilders[i % astroBuilders.length](roboMats)
-        const baseX = -(2.1 + Math.random() * 2.6)
-        const baseY = Math.random() * 6 - 3
-        const baseZ = -0.8 - Math.random() * 2.2
-        // 50% larger than before (0.25 -> 0.375), eased by depth so the nearer ones
-        // sit a touch bigger and the group reads with depth instead of as one flat
-        // repeated element.
-        const depth = Math.min(1, Math.max(0, (-0.8 - baseZ) / 2.2))
-        built.group.scale.multiplyScalar(0.375 * (1 - 0.18 * depth))
-        built.group.position.set(baseX, baseY, baseZ)
-        built.group.rotation.set(
-          Math.random() * 0.8 - 0.4,
-          Math.random() * Math.PI * 2,
-          Math.random() * 0.8 - 0.4
-        )
-        const sign = () => (Math.random() < 0.5 ? -1 : 1)
-        roboEntities.push({
-          group: built.group,
-          // One dominant axis and much smaller rates: they drift and turn slowly
-          // rather than tumbling on all three.
-          rotX: (0.0001 + Math.random() * 0.0002) * sign(),
-          rotY: (0.0005 + Math.random() * 0.0009) * sign(),
-          rotZ: (0.0001 + Math.random() * 0.0002) * sign(),
-          speed: (0.00018 + Math.random() * 0.00032) * sign(),
-          phase: Math.random() * Math.PI * 2,
-          // slow per-figure ease so the turn never runs flat out
-          breath: 0.00025 + Math.random() * 0.0002,
-          baseX,
-          baseY,
-        })
-        scene.add(built.group)
-      }
 
       // -- ANIMATED QUATERNIUS ROBOT (CC0) - floats left of the hero card, astronauts stay behind --
       let robotMixer = null
@@ -399,21 +344,6 @@ export default function App() {
         camera.position.x += (mouseX * 0.35 - camera.position.x) * 0.04
         camera.position.y += (-mouseY * 0.25 - camera.position.y) * 0.04
         camera.lookAt(0, 0, 0)
-
-        // Animate each humanoid astronaut spacewalking in zero-gravity.
-        // The turn breathes between 60% and 100% of its rate, so nothing starts or
-        // stops hard and no two figures move in step.
-        roboEntities.forEach((item) => {
-          const ease = 0.6 + 0.4 * Math.sin(t * item.breath + item.phase)
-          item.group.rotation.x += item.rotX * rotMultiplier * ease
-          item.group.rotation.y += item.rotY * rotMultiplier * ease
-          item.group.rotation.z += item.rotZ * rotMultiplier * ease
-
-          // Gentle zero-g floating sine motion
-          const orbitTime = t * item.speed + item.phase
-          item.group.position.y = item.baseY + Math.sin(orbitTime * 2.2) * 0.34
-          item.group.position.x = item.baseX + Math.sin(orbitTime * 1.1) * 0.45
-        })
 
         if (robotMixer) robotMixer.update(0.016 * rotMultiplier)
 
@@ -1127,27 +1057,18 @@ export default function App() {
               </div>
             </div>
 
-            {/* OpenStreetMap Embed Tile (no Google Maps, no API key, no third-party JS).
-                The embed's own credit strip is clipped off; the licence credit is the
-                small linked line in the card's top-right corner. */}
+            {/* Google Maps embed (keyless) */}
             <div className="footer-map-container">
               <div className="footer-map-card">
                 <div className="footer-map-iframe-wrap">
                   <iframe
-                    title="Map of Thiagarajar School of Management, Madurai"
-                    aria-label="Map showing the Thiagarajar School of Management campus in Madurai, Tamil Nadu"
-                    src="https://www.openstreetmap.org/export/embed.html?bbox=78.0811%2C9.8753%2C78.0850%2C9.8788&amp;layer=mapnik&amp;marker=9.8771942%2C78.0833481"
+                    title="Google map of Thiagarajar School of Management, Madurai"
+                    aria-label="Google map showing the Thiagarajar School of Management campus in Madurai, Tamil Nadu"
+                    src="https://www.google.com/maps?q=Thiagarajar+School+of+Management,+Madurai&z=16&output=embed"
                     loading="lazy"
+                    allowFullScreen=""
                     referrerPolicy="no-referrer-when-downgrade"
                   />
-                  <a
-                    className="footer-map-credit mono"
-                    href="https://www.openstreetmap.org/copyright"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    © OpenStreetMap
-                  </a>
                 </div>
               </div>
               <span className="footer-map-chip mono">TSM Campus · Madurai</span>

@@ -936,55 +936,13 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   width:100%;
   height:100%;
   overflow:hidden;
-  background:#0b0514;
+  background:#e8e6df;
 }
-/* OpenStreetMap ships light tiles. Inverting them and pushing the hue round to
-   the violet side lands the map on the site's own near-black purple, so the
-   footer panel reads as part of the page instead of a pasted map widget. */
-/* The embed draws its own credit strip along its bottom edge ("Report a problem",
-   "Make a Donation", "Website and API terms"). The iframe is made taller than the
-   card and the wrap clips it, so that strip falls outside the visible area. The
-   required credit is rendered below the card instead, linked to the OSM
-   copyright page. */
 .footer-map-iframe-wrap iframe{
   width:100%;
-  height:calc(100% + 44px);
+  height:100%;
   border:none;
   display:block;
-  filter:invert(0.92) hue-rotate(188deg) saturate(0.62) brightness(0.92) contrast(1.06);
-}
-/* Faint terminal grid, scanlines and a vignette over the tiles. */
-.footer-map-iframe-wrap::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  background:
-    repeating-linear-gradient(0deg, rgba(255,242,166,0.055) 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(90deg, rgba(255,242,166,0.04) 0 1px, transparent 1px 22px),
-    radial-gradient(circle at 50% 55%, transparent 34%, rgba(11,5,20,0.6) 100%);
-}
-/* Caption sits under the map so it never covers the map or the credit line. */
-/* Licence credit: the one bit of text allowed on the map itself. Top-right
-   corner, tiny and low contrast, but real text so it stays legible on zoom. */
-.footer-map-credit{
-  position:absolute;
-  top:4px;
-  right:4px;
-  z-index:6;
-  padding:1px 4px;
-  border-radius:3px;
-  background:rgba(11,5,20,0.55);
-  color:rgba(245,215,127,0.62);
-  font-size:4px;
-  line-height:1.35;
-  letter-spacing:0.02em;
-  text-decoration:none;
-  transition:color 0.2s ease, background 0.2s ease;
-}
-.footer-map-credit:hover{
-  color:var(--gold-figure);
-  background:rgba(11,5,20,0.85);
 }
 .footer-map-chip{
   display:inline-flex;
@@ -2967,6 +2925,15 @@ body.yconsole-open .topbar{display:none}
   .hero-actions{margin-top:clamp(9px,1.9vh,24px);}
   .hero-meta{margin-top:clamp(9px,2.1vh,32px);padding-top:clamp(7px,1.3vh,18px);}
   .scroll-cue{bottom:clamp(6px,1.7vh,30px);}
+  /* Everything inside the hero card sits on the card's own centre line, the prize
+     box and its three lines included. */
+  .hero-copy{text-align:center;}
+  .hero-copy .eyebrow{justify-content:center;}
+  .theme-headline-badge{margin-left:auto;margin-right:auto;}
+  .hero-prize{margin-left:auto;margin-right:auto;text-align:center;}
+  .hero-sub{text-align:center;margin-left:auto;margin-right:auto;}
+  .hero-actions{justify-content:center;}
+  .hero-meta{text-align:center;}
 }
 
 /* ── Hackathon section on phones ───────────────────────────────────────── */
