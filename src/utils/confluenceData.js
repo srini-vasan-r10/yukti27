@@ -66,7 +66,7 @@ export const SITE_CONFIG = {
     instagram: "https://instagram.com/yukti.tsm",
     facebook: "https://www.facebook.com/tsmmadurai/"
   },
-  metaDescription: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai. Compete in 22 national management, cultural & hackathon events.",
+  metaDescription: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai, 28-30 January 2027. The 29th edition: 12 management events, 10 cultural events and a separate hackathon track for engineering students. Prizes worth ₹3,50,000.",
   stats: {
     prizePool: "₹3.5L Prize Pool",
     institutions: "60+ Premier B-Schools",
@@ -93,6 +93,10 @@ export const SPONSORS_DATA = [
   { name: "Anuj", logoImg: "/sponsors/anuj.webp", type: "Merchandise Partner", color: "#FFF2A6", bg: "rgba(255,255,255,0.06)" }
 ];
 
-export const MANAGEMENT_EVENTS = eventsDataset.filter(ev => ev.type === 'man');
+export const MANAGEMENT_EVENTS = eventsDataset.filter(ev => ev.type === 'man' && ev.id !== 'hackathon-nexus');
+
+// The hackathon is printed as its own item on the management poster, and it is a separate track for
+// engineering students, so it gets its own section rather than a row in the management arena grid.
+export const HACKATHON_EVENT = eventsDataset.find(ev => ev.id === 'hackathon-nexus') || null;
 
 export const CULTURAL_EVENTS = eventsDataset.filter(ev => ev.type === 'cul');

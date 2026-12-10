@@ -4,15 +4,8 @@ import { CULTURAL_EVENTS } from '../utils/confluenceData'
 export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpenRegister }) {
   const [selectedCategory, setSelectedCategory] = useState('All')
 
-  const categories = [
-    'All',
-    'Acoustic, Rock & Fusion',
-    'Thematic Dance & Choreography',
-    'Runway & Haute Couture',
-    'Visual Storytelling & Photography',
-    'Fine Arts & Generative Design',
-    'Cinematography & Proscenium Drama'
-  ]
+  // Category labels are the subtitles printed against each event in the cultural brochure.
+  const categories = ['All', ...new Set(CULTURAL_EVENTS.map(ev => ev.category).filter(Boolean))]
 
   const filteredEvents = CULTURAL_EVENTS.filter(ev => {
     return selectedCategory === 'All' || ev.category === selectedCategory
@@ -49,6 +42,22 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
               <strong>Prizes Worth ₹3,50,000</strong>
               <small>Across all YUKTI ’27 arenas</small>
             </div>
+            <div>
+              <strong>₹50 Food Coupon</strong>
+              <small>Complimentary for every registered participant · single use only</small>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '22px' }}>
+            <a
+              className="btn"
+              href="/brochures/YUKTI27-Cultural-Events-Brochure.pdf"
+              download="YUKTI27-Cultural-Events-Brochure.pdf"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Cultural Events Brochure (PDF)
+            </a>
           </div>
         </div>
       </div>
@@ -62,7 +71,7 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
               className={`cat-filter-pill ${selectedCategory === cat ? 'active' : ''}`}
               onClick={() => setSelectedCategory(cat)}
             >
-              {cat === 'All' ? 'All Disciplines' : cat.split('&')[0]}
+              {cat === 'All' ? 'All Disciplines' : cat}
             </button>
           ))}
         </div>
@@ -88,6 +97,10 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
                 <div className="meta-col">
                   <span className="meta-label">Participants</span>
                   <strong>{cult.teamSize}</strong>
+                </div>
+                <div className="meta-col">
+                  <span className="meta-label">Entry Fee</span>
+                  <strong>{cult.fee}</strong>
                 </div>
                 {cult.prizes && (
                   <div className="meta-col">

@@ -1,17 +1,21 @@
 import React, { useState } from 'react'
-import { MANAGEMENT_EVENTS } from '../utils/confluenceData'
+import { MANAGEMENT_EVENTS, HACKATHON_EVENT } from '../utils/confluenceData'
+import HackathonConsole from '../components/HackathonConsole'
 
 export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOpenRegister }) {
   const [selectedDomain, setSelectedDomain] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
+  const [consoleOpen, setConsoleOpen] = useState(false)
 
-  const domains = ['All', 'Executive Leadership & Best Manager', 'Brand Strategy & Digital Campaigns', 'Supply Chain, Logistics & Systems', 'Consulting & Financial Restructuring', 'Corporate Trivia & Dynamic Auctions', 'Startup Inception & Angel Pitch']
+  // Domain labels are the ones printed beside each event on the committee's management poster.
+  const domains = ['All', ...new Set(MANAGEMENT_EVENTS.map(ev => ev.printedDomain || ev.domain))]
 
   const filteredEvents = MANAGEMENT_EVENTS.filter(ev => {
-    const matchesDomain = selectedDomain === 'All' || ev.domain === selectedDomain
+    const matchesDomain = selectedDomain === 'All' || (ev.printedDomain || ev.domain) === selectedDomain
     const matchesSearch = ev.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           ev.shortDesc.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          ev.domain.toLowerCase().includes(searchQuery.toLowerCase())
+                          ev.domain.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          (ev.printedDomain || '').toLowerCase().includes(searchQuery.toLowerCase())
     return matchesDomain && matchesSearch
   })
 
@@ -30,13 +34,13 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
             Management <span className="gold">Arenas</span>
           </h1>
           <p className="subpage-lead">
-            Where artificial intelligence and predictive algorithms meet human boardroom intuition, moral ethics, and crisis leadership. Explore our 6 flagship competitive domains below.
+            Where artificial intelligence and predictive algorithms meet human boardroom intuition, moral ethics, and crisis leadership. Twelve arenas, each shown with the domain label printed beside it on the committee's poster.
           </p>
 
           <div className="subpage-quick-stats">
             <div>
-              <strong>11 Flagship Events</strong>
-              <small>Leadership, Finance, Analytics, Marketing, HR, Operations & Hackathon</small>
+              <strong>12 Management Events</strong>
+              <small>11 arenas plus the flagship hackathon, listed separately below</small>
             </div>
             <div>
               <strong>National Corporate Jury</strong>
@@ -47,8 +51,89 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
               <small>Across all YUKTI ’27 arenas</small>
             </div>
           </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '22px' }}>
+            <a
+              className="btn"
+              href="/brochures/YUKTI27-Management-Events-Poster.pdf"
+              download="YUKTI27-Management-Events-Poster.pdf"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Management Events Poster (PDF)
+            </a>
+          </div>
         </div>
       </div>
+
+      {/* ═══ FLAGSHIP HACKATHON — its own track, for engineering students ═══ */}
+      {HACKATHON_EVENT && (
+        <div className="subpage-content-container hack-track-wrap">
+          <section className="hack-panel" aria-labelledby="hackathon-title">
+            <div className="hack-panel-head">
+              <span className="hack-dot gold" />
+              <span className="hack-dot" />
+              <span className="hack-dot" />
+              <span className="hack-file">separate track · engineering students · yukti-hackathon</span>
+            </div>
+
+            <div className="hack-body">
+              <div className="hack-kicker">Track 02 · Beyond the Management Arenas</div>
+              <h2 className="hack-title" id="hackathon-title">HACKATHON</h2>
+              <p className="hack-sub">AI for Business Reinvention</p>
+              <p className="hack-tagline">// Beyond limits, reinvent possibilities.</p>
+
+              <p className="hack-lede">
+                A build track of its own, run apart from the twelve management events and open to engineering
+                students. Teams take a real business problem and answer it with code, using AI as the tool rather
+                than the subject. Management students compete in the arenas above; this one is for the engineers.
+              </p>
+
+              <div className="hack-term" role="group" aria-label="Hackathon details status">
+                <div className="hack-line">
+                  <span className="prompt">yukti27@tsm</span><span className="path">:~/hackathon$</span>{' '}
+                  <span className="cmd">./register --track engineering</span>
+                </div>
+                <div className="hack-out">
+                  <div><span className="arrow">&gt;</span> <span className="key">audience</span> <span className="eq">=</span> <span className="val">engineering students (UG &amp; PG)</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">focus</span> &nbsp;&nbsp;&nbsp;<span className="eq">=</span> <span className="val">AI for business reinvention</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">dates</span> &nbsp;&nbsp;&nbsp;<span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">prize</span> &nbsp;&nbsp;&nbsp;<span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">rounds</span> &nbsp;&nbsp;<span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">rules</span> &nbsp;&nbsp;&nbsp;<span className="eq">=</span> <span className="hack-tba">to be announced by the committee</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">status</span> &nbsp;&nbsp;<span className="eq">=</span> <span className="val">schedule awaited · registration opens with it</span></div>
+                </div>
+                <div className="hack-line">
+                  <span className="prompt">yukti27@tsm</span><span className="path">:~/hackathon$</span>{' '}
+                  <span className="hack-cursor" aria-hidden="true" />
+                </div>
+              </div>
+
+              <div className="hack-grid">
+                <div className="hack-cell"><span>Open to</span><strong>Engineering students</strong></div>
+                <div className="hack-cell"><span>Angle</span><strong>AI for business</strong></div>
+                <div className="hack-cell"><span>Format</span><strong>Team build</strong></div>
+                <div className="hack-cell"><span>Schedule</span><strong>To be announced</strong></div>
+              </div>
+
+              <div className="hack-actions">
+                <a
+                  className="btn"
+                  href="mailto:yukti@tsm.ac.in?subject=YUKTI%20%2727%20Hackathon%20enquiry"
+                >
+                  Ask the hackathon team
+                </a>
+                <button type="button" className="hack-console-btn" onClick={() => setConsoleOpen(true)}>
+                  &gt;_ open console
+                </button>
+                <span className="hack-note">
+                  Dates, prize, rounds and rules are not printed yet. They go up here as soon as the committee releases them.
+                </span>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Filter and Search Bar */}
       <div className="filter-controls-container">
@@ -69,7 +154,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
               className={`cat-filter-pill ${selectedDomain === dom ? 'active' : ''}`}
               onClick={() => setSelectedDomain(dom)}
             >
-              {dom === 'All' ? 'All Arenas' : dom.split('&')[0]}
+              {dom === 'All' ? 'All Arenas' : dom}
             </button>
           ))}
         </div>
@@ -90,7 +175,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 <span className="mono track-badge" style={isHackathon ? { background: 'linear-gradient(90deg, #C59B3C, #F5D77F)', color: '#14091d', fontWeight: 800 } : undefined}>
                   {isHackathon ? 'FLAGSHIP HACKATHON' : `EVENT ${ev.num}`}
                 </span>
-                <span className="domain-tag">{ev.domain}</span>
+                <span className="domain-tag">{ev.printedDomain || ev.domain}</span>
               </div>
 
               <h2 className="mgmt-card-title">{ev.title}</h2>
@@ -132,8 +217,11 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
           </div>
         )}
 
-
       </div>
+
+      {consoleOpen && (
+        <HackathonConsole onClose={() => setConsoleOpen(false)} onOpenRegister={onOpenRegister} />
+      )}
     </div>
   )
 }

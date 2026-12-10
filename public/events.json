@@ -50,7 +50,8 @@
       "venueRequired": true,
       "reportingTime": "08:30 AM IST",
       "date": "2027-01-28"
-    }
+    },
+    "printedDomain": "Mr./Ms. Yukti"
   },
   {
     "type": "man",
@@ -103,7 +104,8 @@
       "venueRequired": true,
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-28"
-    }
+    },
+    "printedDomain": "Finance"
   },
   {
     "type": "man",
@@ -156,7 +158,8 @@
       "venueRequired": true,
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-28"
-    }
+    },
+    "printedDomain": "Analytics"
   },
   {
     "type": "man",
@@ -209,7 +212,8 @@
       "venueRequired": true,
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-28"
-    }
+    },
+    "printedDomain": "Marketing | M²UN"
   },
   {
     "type": "man",
@@ -262,7 +266,8 @@
       "venueRequired": true,
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-28"
-    }
+    },
+    "printedDomain": "Human Resource Challenge"
   },
   {
     "type": "man",
@@ -315,7 +320,8 @@
       "venueRequired": true,
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-28"
-    }
+    },
+    "printedDomain": "Operations"
   },
   {
     "type": "man",
@@ -368,7 +374,8 @@
       "venueRequired": true,
       "reportingTime": "10:00 AM IST",
       "date": "2027-01-28"
-    }
+    },
+    "printedDomain": "Business Quiz"
   },
   {
     "type": "man",
@@ -421,7 +428,8 @@
       "venueRequired": true,
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-28"
-    }
+    },
+    "printedDomain": "Entrepreneurial Challenge"
   },
   {
     "type": "man",
@@ -474,7 +482,8 @@
       "venueRequired": true,
       "reportingTime": "10:00 AM IST",
       "date": "2027-01-28"
-    }
+    },
+    "printedDomain": "Research Challenge"
   },
   {
     "type": "man",
@@ -527,7 +536,8 @@
       "venueRequired": true,
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-29"
-    }
+    },
+    "printedDomain": "Bid Smart. Build Champions"
   },
   {
     "type": "man",
@@ -580,7 +590,8 @@
       "venueRequired": true,
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-29"
-    }
+    },
+    "printedDomain": "Business Challenge"
   },
   {
     "type": "cul",
@@ -1067,7 +1078,7 @@
         "desc": ""
       }
     ],
-    "teamSize": "Team of 2",
+    "teamSize": "Team of 2 to 3",
     "prizes": "₹8,000",
     "fee": "₹250 (per participant)",
     "participationType": "team",
@@ -1082,7 +1093,7 @@
     },
     "teamConstraints": {
       "minMembers": 2,
-      "maxMembers": 2,
+      "maxMembers": 3,
       "allowInterCollegeTeams": true,
       "allowCrossDepartment": true
     },
@@ -1169,24 +1180,11 @@
     "type": "man",
     "id": "hackathon-nexus",
     "num": "22",
-    "title": "YUKTI HACKATHON: AI NEXUS",
-    "domain": "AI & Product Prototyping",
+    "title": "HACKATHON",
+    "domain": "AI for Business Reinvention",
     "club": "Incubation Cell",
-    "shortDesc": "A 24-hour sprint building real-world generative AI and software solutions supported by the Incubation Cell.",
-    "rounds": [
-      {
-        "name": "Round 1: Problem Statement & Architecture",
-        "desc": "Ideation and architecture pitching for real-world enterprise prompts."
-      },
-      {
-        "name": "Round 2: 24-Hour Code Sprint",
-        "desc": "Intense prototype development with mentor check-ins and code audits."
-      },
-      {
-        "name": "Round 3: Grand Demo & Seed Grant Pitch",
-        "desc": "Final live product deployment and pitching for startup incubation."
-      }
-    ],
+    "shortDesc": "Beyond limits, reinvent possibilities.",
+    "rounds": [],
     "teamSize": "Team of 2 to 4",
     "prizes": "",
     "fee": "₹800",
@@ -1214,8 +1212,10 @@
     "scheduleMeta": {
       "mode": "Offline On-Campus",
       "venueRequired": true,
-      "reportingTime": "08:30 AM IST",
-      "date": "2027-01-29"
-    }
+      "reportingTime": "",
+      "date": ""
+    },
+    "printedDomain": "AI for Business Reinvention",
+    "tagline": "Beyond limits, reinvent possibilities"
   }
 ]

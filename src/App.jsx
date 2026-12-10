@@ -558,7 +558,7 @@ export default function App() {
         <>
           <SEOHead
             title="Management Events & National Flagship Arenas"
-            description="Explore 8 flagship national management events at YUKTI '27: The AI CEO Challenge, Market Mavericks, Boardroom Crisis, and more at TSM Madurai. Register your team."
+            description="Explore the 12 management events at YUKTI '27, TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox, Mindjack, Bizz-Quiz, Optimize, Pivot or Perish, IPL Auction and the Hackathon."
             path="/events/management"
             subEvents={MANAGEMENT_EVENTS}
             eventSchema={true}
@@ -688,7 +688,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ── HOMEPAGE: Dedicated Hero Banner, ₹20L Prize Announcement & Infinite Marquee ── */}
+      {/* ── HOMEPAGE: Dedicated Hero Banner, Prizes worth ₹3,50,000 & Infinite Marquee ── */}
       {currentPage === 'home' && (
         <main>
           {/* ═══ SCENE 01: HERO BANNER ═══ */}
@@ -707,7 +707,13 @@ export default function App() {
               </div>
 
               <div className="theme-headline-badge mono">
-                Pan-India Management & Cultural Fest
+                29th Edition · Pan-India Management & Cultural Fest
+              </div>
+
+              <div className="hero-prize" role="note" aria-label="Total prize pool: rupees three lakh fifty thousand">
+                <div className="hero-prize-label mono">Total prize pool</div>
+                <div className="hero-prize-figure"><span className="hero-prize-currency">₹</span>3,50,000</div>
+                <div className="hero-prize-foot mono">Across 21 arenas · 11 management · 10 cultural</div>
               </div>
 
               <p className="hero-sub">
@@ -733,9 +739,6 @@ export default function App() {
                 <div><span className="mono">Campus</span><strong>TSM · Madurai</strong></div>
               </div>
 
-              <div className="mono gold" style={{ marginTop: '18px', letterSpacing: '0.22em', fontSize: '0.85rem' }}>
-                PRIZES WORTH ₹3,50,000
-              </div>
             </div>
 
             <div className="scroll-cue"><span></span>Scroll to explore the summit</div>
@@ -1025,8 +1028,9 @@ export default function App() {
               <div className="footer-col-block">
                 <span className="mono gold col-title">Official Channels</span>
                 <span className="contact-link">Email: <a href="mailto:yukti@tsm.ac.in">yukti@tsm.ac.in</a></span>
-                <span className="contact-link">Queries (Management): <a href="tel:+919360565212">Balarohith · 93605 65212</a>, <a href="tel:+919944080046">Jahnvi · 99440 80046</a></span>
-                <span className="contact-link">Queries (Cultural): <a href="tel:+917871658505">Naveen Raj · 78716 58505</a>, <a href="tel:+919952792004">Boumya · 99527 92004</a></span>
+                <span className="contact-link">President: <a href="tel:+919360565212">Balarohith · 93605 65212</a></span>
+                <span className="contact-link">Vice President: <a href="tel:+919944080046">Jahnvi · 99440 80046</a></span>
+                <span className="contact-link">Events team: <a href="tel:+917871658505">Naveen Raj R S · 78716 58505</a>, <a href="tel:+919952792004">Boumya G · 99527 92004</a></span>
                 <span className="contact-link">Instagram: <a href={SITE_CONFIG.socialLinks.instagram} target="_blank" rel="noreferrer">@yukti.tsm</a></span>
                 <span className="contact-link">YouTube: <a href={SITE_CONFIG.socialLinks.youtube} target="_blank" rel="noreferrer">TSM Madurai</a></span>
                 <span className="contact-link">LinkedIn: <a href={SITE_CONFIG.socialLinks.linkedin} target="_blank" rel="noreferrer">Thiagarajar School</a></span>
@@ -1087,6 +1091,16 @@ export default function App() {
             <h2>{modalData.title}</h2>
             <p>{modalData.shortDesc}</p>
 
+            {modalData.scheduleMeta?.date && (() => {
+              const [y, m, d] = modalData.scheduleMeta.date.split('-').map(Number)
+              const label = new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+              return (
+                <div style={{ marginTop: '10px', fontSize: '0.8rem', color: '#b6a8cb' }}>
+                  <span className="mono" style={{ fontSize: '0.72rem' }}>Event Date: </span>{label}
+                </div>
+              )
+            })()}
+
             {modalData.rounds && modalData.rounds.length > 0 && (
               <div style={{ marginTop: '14px' }}>
                 <span className="mono" style={{ fontSize: '0.72rem' }}>Competition Rounds:</span>
@@ -1114,6 +1128,12 @@ export default function App() {
             {modalData.poc && (
               <div style={{ marginTop: '12px', fontSize: '0.8rem', color: '#b6a8cb' }}>
                 <span className="mono" style={{ fontSize: '0.72rem' }}>Event Coordinators: </span>{modalData.poc}
+              </div>
+            )}
+
+            {modalData.type === 'cul' && (
+              <div style={{ marginTop: '12px', fontSize: '0.8rem', color: '#b6a8cb' }}>
+                <span className="mono" style={{ fontSize: '0.72rem' }}>Food Coupon: </span>Complimentary ₹50 food coupon for every registered participant (single use only).
               </div>
             )}
 

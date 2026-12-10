@@ -16,7 +16,7 @@ import { generateRandomTeamName } from '../utils/teamNameGenerator'
 
 export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onReceiptModalToggle }) {
   const [selectedTrackType, setSelectedTrackType] = useState('management')
-  const [selectedEventId, setSelectedEventId] = useState('the-ai-ceo-challenge')
+  const [selectedEventId, setSelectedEventId] = useState('the-apex-manager')
 
   // Form Fields
   const [formData, setFormData] = useState({
@@ -53,6 +53,14 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
   const allEvents = [...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS]
   const currentEvent = allEvents.find(e => e.id === selectedEventId) || MANAGEMENT_EVENTS[0]
   const teamConstraints = getTeamSizeRange(currentEvent)
+
+  // Registration is charged per event, per participant (cultural brochure). For a team entry the
+  // printed per-participant fee is multiplied by the members actually registered.
+  const registeredMemberCount = 1 + additionalMembers.filter(m => m.name.trim()).length
+  const feeIsPerParticipant = currentEvent?.feeStructure?.chargedPer === 'individual'
+  const unitFeeAmount = parseFloat(extractNumericAmount(currentEvent?.fee)) || 0
+  const payableAmount = feeIsPerParticipant ? unitFeeAmount * registeredMemberCount : unitFeeAmount
+  const payableDisplay = `₹${payableAmount.toFixed(0)}`
 
   // Auto-calibrate member slots based on event constraints from events.json
   useEffect(() => {
@@ -122,7 +130,10 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
       teamName: resolvedTeamName,
       regId,
       event: currentEvent.title,
-      fee: currentEvent.fee || '₹500',
+      fee: currentEvent.fee || 'Fee to be announced',
+      feePerParticipant: currentEvent.fee || '',
+      participants: registeredMemberCount,
+      payableAmount: payableDisplay,
       members: additionalMembers.filter(m => m.name.trim()).map(m => m.name.trim()),
       timestamp: new Date().toISOString(),
       status: 'Awaiting Payment Verification'
@@ -134,7 +145,7 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
     if (isRazorpayConfigured()) {
       setIsProcessingPayment(true)
       try {
-        const amountPaise = parseAmountToPaise(currentEvent.fee)
+        const amountPaise = parseAmountToPaise(payableDisplay)
         await openRazorpayCheckout({
           amount: amountPaise,
           name: formData.name,
@@ -229,6 +240,28 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
           <p className="subpage-lead">
             Stake your institution's claim in the national arenas. Register your delegation, generate verified candidate credentials, and complete your registration fee via sample UPI QR checkout.
           </p>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px', marginTop: '22px' }}>
+            <a
+              className="btn"
+              href="/brochures/YUKTI27-Cultural-Events-Brochure.pdf"
+              download="YUKTI27-Cultural-Events-Brochure.pdf"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Cultural Events Brochure (PDF)
+            </a>
+            <a
+              className="btn ghost"
+              href="/brochures/YUKTI27-Management-Events-Poster.pdf"
+              download="YUKTI27-Management-Events-Poster.pdf"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Management Events Poster (PDF)
+            </a>
+            <span style={{ fontSize: '0.78rem', color: '#a69cb4' }}>Fees, prize pools and rules are exactly as printed in these documents.</span>
+          </div>
         </div>
       </div>
 
@@ -254,7 +287,7 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
                         setSelectedEventId(MANAGEMENT_EVENTS[0].id)
                       }}
                     >
-                      Management Arenas (8)
+                      Management Arenas (11)
                     </button>
                     <button
                       type="button"
@@ -264,7 +297,7 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
                         setSelectedEventId(CULTURAL_EVENTS[0].id)
                       }}
                     >
-                      Cultural Spectacles (5)
+                      Cultural Spectacles (10)
                     </button>
                   </div>
 
@@ -277,7 +310,7 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
                       options={(selectedTrackType === 'management' ? MANAGEMENT_EVENTS : CULTURAL_EVENTS).map((ev) => ({
                         value: ev.id,
                         label: ev.title,
-                        badge: ev.fee || '₹500'
+                        badge: ev.fee || 'Fee TBA'
                       }))}
                     />
                   </div>
@@ -524,9 +557,9 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
                     {isProcessingPayment ? (
                       'Connecting to Secure Gateway...'
                     ) : isRazorpayConfigured() ? (
-                      `Pay via Razorpay (${currentEvent.fee || '₹500'})`
+                      `Pay via Razorpay (${payableDisplay})`
                     ) : (
-                      `Proceed to Registration Checkout (${currentEvent.fee || '₹500'})`
+                      `Proceed to Registration Checkout (${payableDisplay})`
                     )}
                   </button>
                 </form>
@@ -560,9 +593,19 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
 
                 <div className="summary-pricing-tier">
                   <div className="price-tag-big">
-                    {currentEvent.fee || '₹500'}
+                    {payableDisplay}
                   </div>
-                  <small>Inclusive of delegate identity pass, preliminary problem brief & verified participation certificate.</small>
+                  {feeIsPerParticipant ? (
+                    <small>
+                      {currentEvent.fee} × {registeredMemberCount} registered {registeredMemberCount === 1 ? 'participant' : 'participants'}
+                    </small>
+                  ) : (
+                    <small>{currentEvent.fee} per team entry</small>
+                  )}
+                  <small style={{ display: 'block', marginTop: '6px' }}>Inclusive of delegate identity pass, preliminary problem brief & verified participation certificate.</small>
+                  <small style={{ display: 'block', marginTop: '6px', color: '#F5D77F' }}>
+                    Complimentary ₹50 food coupon for every registered participant (single use only).
+                  </small>
                 </div>
               </div>
             </div>
@@ -572,11 +615,11 @@ export default function RegistrationPortalPage({ onBackToHome, onOpenPass, onRec
         {/* Step 02: Interactive Real UPI QR Checkout Modal */}
         {paymentStep === 'qr_modal' && submittedDossier && (() => {
           const upiUri = buildUpiUri({
-            amount: submittedDossier.fee,
+            amount: submittedDossier.payableAmount || submittedDossier.fee,
             candidateName: submittedDossier.name,
             eventName: submittedDossier.event
           })
-          const formattedAmount = extractNumericAmount(submittedDossier.fee)
+          const formattedAmount = extractNumericAmount(submittedDossier.payableAmount || submittedDossier.fee)
 
           return (
             <div className="qr-checkout-box reveal in">

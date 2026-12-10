@@ -117,7 +117,8 @@ export default function SEOHead({
       "offers": {
         "@type": "Offer",
         "url": `${siteUrl}/register`,
-        "price": "500",
+        "description": "Event registration from ₹150 per participant; each event is priced separately as printed in the committee brochures.",
+        "price": "150",
         "priceCurrency": "INR",
         "availability": "https://schema.org/InStock",
         "validFrom": "2026-11-01"

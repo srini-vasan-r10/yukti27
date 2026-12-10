@@ -42,7 +42,7 @@ const routes = [
     path: '',
     outputPath: 'index.html',
     title: "YUKTI ’27 — National Management Fest | TSM Madurai",
-    description: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai. Compete in 12 national management & cultural arenas.",
+    description: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai, 28-30 January 2027. The 29th edition: 12 management events, 10 cultural events and a hackathon track for engineering students.",
     canonical: `${siteUrl}/`,
     heading: "YUKTI ’27 — National Management & Cultural Fest",
     content: `
@@ -60,13 +60,13 @@ const routes = [
 
       <h3>Flagship Competition Confluences</h3>
       <p>
-        Participants can explore two dedicated tracks: the <strong>Management Arenas</strong> comprising 6 rigorous trials covering strategic leadership, algorithmic finance, venture pitch defense, supply chain stress, and human capital; and the <strong>Cultural Confluence</strong> featuring 6 creative arenas in music, choreography, street drama, fashion, and digital media.
+        Participants can explore two dedicated tracks: the <strong>Management Arenas</strong>, 12 events printed on the committee poster covering finance, marketing, human resources, analytics, operations, entrepreneurship, research, business quiz, sports auction and turnaround strategy; and the <strong>Cultural Confluence</strong>, 10 events across music, dance, runway, advertising, film, photography, reels and a cipher hunt. The <strong>Hackathon</strong> runs as a separate track open to engineering students. Prizes are worth ₹3,50,000 in all, and every registered participant gets a complimentary ₹50 food coupon.
       </p>
 
       <h3>Internal Directory & Quick Navigation</h3>
       <ul>
-        <li><a href="/events/management">Management Events & Arenas (6 Tracks)</a></li>
-        <li><a href="/events/cultural">Cultural Events & Confluence (6 Tracks)</a></li>
+        <li><a href="/events/management">Management Events & Arenas (12 Events)</a></li>
+        <li><a href="/events/cultural">Cultural Events & Confluence (10 Events)</a></li>
         <li><a href="/register">Official Delegate Registration Portal</a></li>
         <li><a href="#about">About YUKTI '27 Philosophy</a></li>
         <li><a href="#legacy">TSM Madurai Legacy & Timeline</a></li>
@@ -78,7 +78,7 @@ const routes = [
     path: 'events/management',
     outputPath: 'events/management/index.html',
     title: "Management Events & National Arenas | YUKTI ’27 · TSM",
-    description: "Compete in 8 high-stakes national management arenas at YUKTI '27: The AI CEO Challenge, Market Mavericks, Boardroom Crisis, and FinStrat at TSM Madurai.",
+    description: "The 12 management events of YUKTI '27 at TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox, Mindjack, Bizz-Quiz, Optimize, Pivot or Perish, IPL Auction and the Hackathon for engineering students.",
     canonical: `${siteUrl}/events/management`,
     heading: "Management Confluence Arenas — YUKTI ’27",
     content: `
@@ -90,6 +90,7 @@ const routes = [
             <h3>${e.title} (${e.domain})</h3>
             <p>${e.shortDesc}</p>
             <p><strong>Format:</strong> ${e.teamSize}</p>
+            <p><strong>Registration:</strong> ${e.fee || 'to be announced'}${e.prizes ? ` · <strong>Prize pool:</strong> ${e.prizes}` : ''}</p>
           </li>
         `).join('')}
       </ul>
@@ -112,6 +113,7 @@ const routes = [
             <h3>${e.title} (${e.category || e.domain})</h3>
             <p>${e.shortDesc}</p>
             <p><strong>Format:</strong> ${e.format || e.teamSize}</p>
+            <p><strong>Registration:</strong> ${e.fee || 'to be announced'}${e.prizes ? ` · <strong>Prize pool:</strong> ${e.prizes}` : ''}</p>
           </li>
         `).join('')}
       </ul>
@@ -126,7 +128,8 @@ const routes = [
     canonical: `${siteUrl}/register`,
     heading: "Official Delegate Registration Gateway — YUKTI ’27",
     content: `
-      <p>Register online for all 12 management and cultural tracks at YUKTI '27. Open to students and MBA candidates nationwide.</p>
+      <p>Register online for the 22 events of YUKTI '27: 12 management events and 10 cultural events, each priced per event and per participant as printed in the committee brochures. Open to students and MBA candidates nationwide.</p>
+      <p>Every registered participant gets a complimentary ₹50 food coupon (single use only).</p>
       <p>Registration includes verified candidate credentials, preliminary problem brief, and delegate kit.</p>
       <p><a href="/">Return to Home Confluence</a></p>
     `
