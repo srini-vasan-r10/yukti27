@@ -93,6 +93,15 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/(volunteer|volunteerverify|supervisor|finance|admin|spot|login|console|yk27-admin-6d4f21c9|yk27-check-4b8e1d|pass|p)(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ]
 }

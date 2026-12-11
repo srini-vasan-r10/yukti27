@@ -74,6 +74,7 @@ Allow: /
 # portals, the staff login and single delegate passes. They also send
 # X-Robots-Tag: noindex, which is what actually keeps them out of an index.
 Disallow: /volunteer
+Disallow: /yk27-check-4b8e1d
 Disallow: /volunteerverify
 Disallow: /supervisor
 Disallow: /finance
