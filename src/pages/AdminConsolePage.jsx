@@ -972,22 +972,32 @@ export default function AdminConsolePage() {
   }
 
   const bars = (rows, labelKey, valueKey) => {
-    const max = Math.max(1, ...rows.map((r) => Number(r[valueKey]) || 0))
+    const max = Math.max(1, ...rows.map((r) => Math.max(Number(r[valueKey]) || 0, Number(r.pending) || 0)))
     return (
       <div style={{ display: 'grid', gap: '8px' }}>
         {rows.length === 0 && <div style={{ color: '#8d81a0', fontSize: '0.82rem' }}>Nothing yet.</div>}
         {rows.map((row, index) => {
           const value = Number(row[valueKey]) || 0
-          const pct = Math.max(2, Math.round((value / max) * 100))
+          const pending = Number(row.pending) || 0
+          const pct = Math.max(value > 0 ? 2 : 0, Math.round((value / max) * 100))
+          const pendingPct = Math.max(pending > 0 ? 2 : 0, Math.round((pending / max) * 100))
           return (
             <div key={`${row[labelKey]}-${index}`}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#b9aecb' }}>
                 <span>{row[labelKey]}</span>
-                <span style={{ color: '#F5D77F' }}>{money(value)}</span>
+                <span>
+                  <span style={{ color: '#F5D77F' }}>{money(value)}</span>
+                  {pending > 0 && <span style={{ color: '#8d81a0' }}> &middot; {money(pending)} still pending</span>}
+                </span>
               </div>
               <div style={{ height: '10px', background: 'rgba(197,155,60,0.12)', borderRadius: '6px', marginTop: '3px' }}>
                 <div style={{ width: `${pct}%`, height: '100%', borderRadius: '6px', background: 'linear-gradient(90deg, #C59B3C, #F5D77F)' }} />
               </div>
+              {pending > 0 && (
+                <div style={{ height: '5px', background: 'rgba(197,155,60,0.12)', borderRadius: '6px', marginTop: '3px' }}>
+                  <div style={{ width: `${pendingPct}%`, height: '100%', borderRadius: '6px', background: 'rgba(197,155,60,0.45)' }} />
+                </div>
+              )}
             </div>
           )
         })}
