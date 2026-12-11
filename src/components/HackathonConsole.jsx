@@ -141,24 +141,23 @@ const TREE_TEXT = [
   ...DIRS[HACK].map((f, i) => `${i === DIRS[HACK].length - 1 ? '    └──' : '    ├──'} ${f}`),
 ]
 
+// The wordmark, spelled out in block letters. Row by row so the console can
+// alternate white and gold down the letters instead of one flat colour.
 const NEOFETCH_ART = [
-  '   Y   Y U   U K   K TTTTT III',
-  '    Y Y  U   U K  K    T    I ',
-  '     Y   U   U KKK     T    I ',
-  '     Y   U   U K  K    T    I ',
-  '     Y    UUU  K   K   T   III',
+  '#   # #   # #   # ##### #####     #    ###  #####',
+  '#   # #   # #  #    #     #       #   #   #     #',
+  ' # #  #   # ###     #     #              #     # ',
+  '  #   #   # #  #    #     #             #     #  ',
+  '  #    ###  #   #   #     #           #####   #  ',
 ]
 
+// The facts beside the wordmark: the track's own, in a normal face.
 const NEOFETCH_FACTS = [
   'yukti27@tsm',
-  '-----------',
-  'OS        YUKTI OS 27.0 (simulation)',
-  'Host      Thiagarajar School of Management, Madurai',
-  'Track     HACKATHON — AI for Business Reinvention',
-  'Audience  engineering students (UG & PG)',
-  'Open to   engineering students, UG and PG',
-  'Format    team build',
-  'Shell     ysh 0.27 (pretend)',
+  'HACKATHON \u2014 AI for Business Reinvention',
+  'Open to engineering students, UG & PG',
+  'Team build, 2 to 3 members \u00b7 \u20b9500 entry',
+  'Prize pool \u20b950,000 \u00b7 POC Gabriah or Preethi Rathna',
 ]
 
 
@@ -289,8 +288,7 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
       line('YUKTI ’27 — conference console', 'out-gold'),
       line('Thiagarajar School of Management, Madurai', 'out-dim'),
       line(''),
-      line('Hackathon track only. A simulation: nothing here executes.', 'out-dim'),
-      line('Type help for the commands, or hackathon for the track.', 'out-dim'),
+      line('Hackathon track only. Type help for the commands, or hackathon for the track.', 'out-dim'),
       line(''),
     ])
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -457,22 +455,28 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         ])
 
       case 'neofetch': {
-        // Side by side only when the screen is wide enough for both columns;
-        // on a phone the art and the facts stack so nothing runs off the edge.
-        const wide = !narrow()
-        if (!wide) {
+        // The wordmark glows down the rows, white then gold. The facts beside
+        // it are set in the body face, not the terminal's mono.
+        const art = NEOFETCH_ART.map((text, i) => ({ text, cls: i % 2 === 0 ? 'nf-art nf-white' : 'nf-art nf-gold' }))
+        const facts = NEOFETCH_FACTS.map((text) => ({ text, cls: 'nf-fact' }))
+        if (narrow()) {
           return say([
-            ...NEOFETCH_ART.map((t, i) => line(t.trimEnd(), i === 0 ? 'out-gold' : '')),
-            line(''),
-            ...NEOFETCH_FACTS.map((t, i) => line(t, i === 0 ? 'out-gold' : (t.startsWith('---') ? 'out-gold' : ''))),
+            ...art.map((a) => ({ parts: [a] })),
+            { text: ' ' },
+            ...facts.map((f) => ({ parts: [f] })),
           ])
         }
-        const rows = Math.max(NEOFETCH_ART.length, NEOFETCH_FACTS.length)
+        const rows = Math.max(art.length, facts.length)
         const out = []
         for (let i = 0; i < rows; i += 1) {
-          const art = (NEOFETCH_ART[i] || '').padEnd(31, ' ')
-          const fact = NEOFETCH_FACTS[i] || ''
-          out.push(line(`${art}${fact}`, i < 2 ? 'out-gold' : ''))
+          const left = art[i] || { text: ' '.repeat(49), cls: 'nf-art' }
+          const right = facts[i] || { text: '', cls: 'nf-fact' }
+          out.push({
+            parts: [
+              { text: left.text.padEnd(51, ' '), cls: left.cls },
+              { text: right.text, cls: right.cls },
+            ],
+          })
         }
         return say(out)
       }
@@ -630,7 +634,11 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
 
         <div className="yconsole-body" ref={bodyRef} onClick={() => inputRef.current && inputRef.current.focus()}>
           {lines.map((l, i) => (
-            <div key={i} className={`yconsole-line ${l.cls}`}>{l.text || '\u00A0'}</div>
+            <div key={i} className={`yconsole-line ${l.cls}`}>
+              {l.parts
+                ? l.parts.map((part, j) => <span key={j} className={part.cls}>{part.text}</span>)
+                : (l.text || '\u00A0')}
+            </div>
           ))}
           <div className="yconsole-prompt">
             <span className="prompt">yukti27@tsm</span><span className="path">:{cwd}$</span>{' '}

@@ -2869,6 +2869,14 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   color:#c9d4e6;cursor:text;
 }
 .yconsole-line{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+.yconsole-line .nf-art{font-family:'JetBrains Mono',monospace;font-weight:700;letter-spacing:0}
+.yconsole-line .nf-white{color:#f6f1ff;text-shadow:0 0 6px rgba(246,241,255,.55),0 0 14px rgba(198,160,255,.35)}
+.yconsole-line .nf-gold{color:var(--gold-figure);text-shadow:0 0 6px rgba(245,215,127,.6),0 0 16px rgba(197,155,60,.4)}
+.yconsole-line .nf-fact{font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:.86rem;color:#cfc4e4;letter-spacing:.01em}
+@media(max-width:640px){
+  .yconsole-line .nf-art{font-size:.62rem;line-height:1.15}
+  .yconsole-line .nf-fact{font-size:.8rem}
+}
 .yconsole-line.out-gold{color:var(--gold-figure)}
 .yconsole-line.out-dim{color:#8d81a8}
 .yconsole-line.out-warn{color:#e8b4a0}
