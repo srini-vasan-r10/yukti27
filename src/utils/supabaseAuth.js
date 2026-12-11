@@ -6,7 +6,8 @@
  * database; nothing here can read a registration unless the signed-in account
  * has a row in public.roles.
  */
-import { SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_CONSOLE_PATH } from './supabaseConfig'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
+import { adminConsolePath } from './siteConfig'
 
 const AUTH = `${SUPABASE_URL}/auth/v1`
 const REST = `${SUPABASE_URL}/rest/v1`
@@ -136,7 +137,7 @@ export async function signOut(session) {
 }
 
 export async function requestPasswordReset(email) {
-  const redirectTo = `${window.location.origin}${ADMIN_CONSOLE_PATH}`
+  const redirectTo = `${window.location.origin}${adminConsolePath()}`
   const res = await fetch(`${AUTH}/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
     method: 'POST',
     headers: baseHeaders(),

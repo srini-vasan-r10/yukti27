@@ -15,6 +15,7 @@ const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
 import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
+import { loadAdminConsolePath, cachedAdminConsolePath } from './utils/siteConfig'
 
 export default function App() {
   const canvasRef = useRef(null)
@@ -84,6 +85,7 @@ export default function App() {
       else if (path.includes('volunteer')) setCurrentPage('volunteer')
       else if (path.includes('supervisor')) setCurrentPage('supervisor')
       else if (path.includes('finance')) setCurrentPage('finance')
+      else if (cachedAdminConsolePath() && path === cachedAdminConsolePath()) setCurrentPage('console')
       else if (path.startsWith('/yk27-console-9c4e1b7a')) setCurrentPage('console')
       else if (path.includes('admin')) setCurrentPage('admin')
       else if (path.includes('spot')) setCurrentPage('spot')
@@ -97,6 +99,18 @@ export default function App() {
     if (window.location.hash) scrollToHash(window.location.hash.slice(1))
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  // The console path is not in the bundle: ask the database for it once, then
+  // route if this load is the console.
+  useEffect(() => {
+    let cancelled = false
+    loadAdminConsolePath().then((consolePath) => {
+      if (cancelled || !consolePath) return
+      const here = (window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
+      if (here === consolePath) setCurrentPage('console')
+    })
+    return () => { cancelled = true }
   }, [])
 
   const navigateTo = (pageId) => {
