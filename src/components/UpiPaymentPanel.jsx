@@ -53,7 +53,9 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
 
   const upiUri = useMemo(() => {
     if (!upiHandle || !code) return ''
-    return buildUpiUri({ vpa: upiHandle, amount, code })
+    // The payee name is the person the handle belongs to. It is a personal
+    // account, so the page never calls it the committee's own.
+    return buildUpiUri({ vpa: upiHandle, amount, code, payee: 'Srinivasan' })
   }, [upiHandle, code, amount])
 
   const pickFile = (event) => {
@@ -166,6 +168,10 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
               <p className="upi-fineprint">
                 The link carries the amount and the code. If your app asks, confirm the payee name
                 before paying.
+              </p>
+              <p className="upi-fineprint">
+                This is a personal UPI account, not a company account. A committee member checks
+                every payment against your screenshot and UTR before your seat is confirmed.
               </p>
             </div>
           </div>

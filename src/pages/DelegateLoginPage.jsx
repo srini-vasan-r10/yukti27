@@ -125,7 +125,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
   /* ── signed in: the delegate's own registration ─────────────────── */
   if (session) {
     return (
-      <div className="page-container reveal in" style={{ position: 'relative', zIndex: 10, paddingTop: '110px', paddingBottom: '80px' }}>
+      <div className="page-container reveal in" style={{ position: 'relative', zIndex: 10, paddingTop: '110px', paddingBottom: '140px' }}>
         <div style={{ maxWidth: '1180px', margin: '0 auto', padding: '0 5vw' }}>
           <div className="delegate-bar">
             <div>

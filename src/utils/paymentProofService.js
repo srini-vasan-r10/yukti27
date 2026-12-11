@@ -79,7 +79,7 @@ export async function ensurePaymentCode(regId, token) {
  * docket code already in the note. Nothing is charged by the link itself: the
  * delegate confirms inside their own app.
  */
-export function buildUpiUri({ vpa, amount, code, payee = 'YUKTI 27 TSM' }) {
+export function buildUpiUri({ vpa, amount, code, payee = 'Srinivasan' }) {
   const params = new URLSearchParams({
     pa: vpa,
     pn: payee,

@@ -165,7 +165,7 @@
 .ypass-compact .ypass-name { font-size: 1.1rem; }
 
 @media (max-width: 560px) {
-  .pass-page { padding: 96px 14px 60px; }
+  .pass-page { padding: 96px 14px 110px; }
   .ypass-body { gap: 16px; }
   .ypass-qr { width: 100%; display: flex; flex-direction: column; align-items: center; }
 }
