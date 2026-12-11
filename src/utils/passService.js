@@ -17,6 +17,8 @@ import { renderPassPdf } from './passPdf'
 const REST = `${SUPABASE_URL}/rest/v1`
 
 export const DEFAULT_PASS_BASE = 'https://www.yuktitsm.com/p/'
+export const DEFAULT_MAIL_FROM = 'sv100204@gmail.com'
+export const PASS_MAIL_FROM_NAME = "YUKTI '27 - TSM Madurai"
 
 const authHeaders = (token) => ({
   apikey: SUPABASE_ANON_KEY,
@@ -107,6 +109,9 @@ export async function sendPassEmail(pass, provider, pdf) {
     return { sent: false, reason: 'no_pdf' }
   }
   const { endpoint, key } = conf
+  // One config value holds the sender, so swapping to a college address later
+  // is a single row change, not a code change.
+  const from = ((await readSiteValue('pass_mail_from')) || '').trim() || DEFAULT_MAIL_FROM
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -128,6 +133,8 @@ export async function sendPassEmail(pass, provider, pdf) {
           '',
           'YUKTI \'27, TSM Madurai',
         ].filter(Boolean).join('\n'),
+        from,
+        fromName: PASS_MAIL_FROM_NAME,
         pdfBase64: pdf.base64,
         filename: pdf.filename,
       }),
