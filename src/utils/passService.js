@@ -95,18 +95,19 @@ export async function sendPassEmail(pass) {
   if (!endpoint || !key) {
     return { sent: false, reason: 'no_mail_provider' }
   }
-  const url = await passUrl(pass.code)
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      // The mail carries the pass as a PDF attachment, not a link and not a QR.
       body: JSON.stringify({
         to: pass.email,
         name: pass.name,
         code: pass.code,
-        pass_url: url,
+        reg_id: pass.reg_id,
         arenas: (pass.arenas || []).map((a) => a.title),
         team_name: pass.team_name || '',
+        attach: 'pass-pdf',
       }),
     })
     if (!res.ok) {

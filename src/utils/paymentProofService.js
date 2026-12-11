@@ -115,6 +115,20 @@ export async function uploadProof({ file, regId, email, token }) {
     throw new Error('Send a PNG, JPG, WEBP or PDF file.')
   }
 
+  const drive = await googleWebhook()
+  if (drive) {
+    const base64 = await fileToBase64(file)
+    const out = await postToGoogle(drive, {
+      kind: 'file',
+      filename: `${regId}.${extensionFor(file)}`,
+      mime: file.type,
+      code: regId,
+      email,
+      content: base64,
+    })
+    if (!out.ok) throw new Error(out.message || 'The Drive upload did not go through.')
+    return out.path || out.link || `gdrive:${regId}`
+  }
   if (PROOF_STORAGE_TARGET === 'drive') {
     // Wired when the committee hands over the Google service account. The
     // caller passes the same arguments, so the switch is one line above.
@@ -189,4 +203,70 @@ export async function verifyPaymentRpc(regId, token) {
     }
   }
   return result
+}
+
+/* ── the Google side: Drive folder and the payments sheet ───── */
+
+const fileToBase64 = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = String(reader.result || '')
+      resolve(result.slice(result.indexOf(',') + 1))
+    }
+    reader.onerror = () => reject(new Error('Could not read that file.'))
+    reader.readAsDataURL(file)
+  })
+
+/** The one Google Apps Script deployment, when the committee has set it up. */
+async function googleWebhook() {
+  const url = (await readSiteValue('google_webhook_url')).trim()
+  const key = (await readSiteValue('google_webhook_key')).trim()
+  if (!url || !key) return null
+  return { url, key }
+}
+
+async function postToGoogle(webhook, payload) {
+  try {
+    // text/plain keeps Apps Script from answering a CORS preflight.
+    const res = await fetch(webhook.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...payload, key: webhook.key, sheet_id: await readSiteValue('payments_sheet_id') }),
+    })
+    if (!res.ok) return { ok: false, message: `Google answered ${res.status}` }
+    const body = await res.json().catch(() => ({}))
+    return { ok: body.ok !== false, ...body }
+  } catch {
+    return { ok: false, message: 'Could not reach the Google script.' }
+  }
+}
+
+/**
+ * The sheet row: one row per docket, updated on every verify and every send,
+ * never appended twice. The script finds the row by the code in column A.
+ */
+export async function recordPayment(row) {
+  const webhook = await googleWebhook()
+  if (!webhook) return { ok: false, reason: 'no_google_webhook' }
+  return postToGoogle(webhook, {
+    kind: 'registration',
+    row: [
+      row.code || '',
+      row.name || '',
+      row.email || '',
+      row.phone || '',
+      row.college || '',
+      row.team_name || '',
+      row.arenas || '',
+      Number(row.participants) || 1,
+      Number(row.amount) || 0,
+      row.method || '',
+      row.utr || '',
+      row.status || '',
+      row.verified_by || '',
+      row.verified_at || '',
+      row.pass_sent_at || '',
+    ],
+  })
 }

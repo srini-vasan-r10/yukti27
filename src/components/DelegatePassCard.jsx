@@ -1,12 +1,11 @@
 import React from 'react'
-import { QRCodeSVG } from 'qrcode.react'
 
 /**
  * YUKTI '27 — the delegate pass.
  *
- * One card, used twice: on the public /p/<code> page the QR opens, and in the
- * committee console after a payment is verified. It shows only what the desk
- * needs: who the delegate is, what they are entered in, the code, and the QR.
+ * The on-screen card the console and /p/<code> show. There is no QR: the
+ * delegate's pass is the PDF that is mailed to them, and the desk checks its
+ * code and name. This view exists so the committee can look a docket up.
  */
 export default function DelegatePassCard({ pass, passUrl, compact = false }) {
   if (!pass) return null
@@ -46,14 +45,9 @@ export default function DelegatePassCard({ pass, passUrl, compact = false }) {
           </ul>
         </div>
 
-        <div className="ypass-qr">
-          {passUrl ? (
-            <QRCodeSVG value={passUrl} size={compact ? 104 : 132} bgColor="#ffffff" fgColor="#0b0514" level="M" />
-          ) : (
-            <div className="ypass-qr-empty mono">QR pending</div>
-          )}
+        <div className="ypass-qr ypass-codebox">
           <div className="ypass-code mono">{code}</div>
-          <div className="ypass-code-note">Show this at the desk</div>
+          <div className="ypass-code-note">The desk checks this code and the name</div>
         </div>
       </div>
 

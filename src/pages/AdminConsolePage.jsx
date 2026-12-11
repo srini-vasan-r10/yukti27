@@ -14,7 +14,7 @@ import {
   clearRecoveryHash,
 } from '../utils/supabaseAuth'
 import DelegatePassCard from '../components/DelegatePassCard'
-import { verifyPaymentRpc, proofSignedUrl } from '../utils/paymentProofService'
+import { verifyPaymentRpc, proofSignedUrl, recordPayment } from '../utils/paymentProofService'
 import { fetchPassByCode, passUrl, sendPass, checkInPass } from '../utils/passService'
 
 /**
@@ -411,6 +411,16 @@ export default function AdminConsolePage() {
     const rows = await refresh()
     const next = (rows || []).find((row) => row.reg_id === regId)
     if (next) await openRow(next)
+    // The team reads the sheet, so every state change writes the row.
+    if (next) {
+      const items = itemsByDocket[next.reg_id] || []
+      recordPayment({
+        ...next,
+        code: next.payment_code,
+        name: next.lead_name,
+        arenas: items.map((i) => i.event_title).join(' | ') || next.event_title,
+      }).catch(() => {})
+    }
     return next
   }
 
