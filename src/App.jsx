@@ -86,7 +86,6 @@ export default function App() {
       else if (path.includes('supervisor')) setCurrentPage('supervisor')
       else if (path.includes('finance')) setCurrentPage('finance')
       else if (cachedAdminConsolePath() && path === cachedAdminConsolePath()) setCurrentPage('console')
-      else if (path.startsWith('/yk27-console-9c4e1b7a')) setCurrentPage('console')
       else if (path.includes('admin')) setCurrentPage('admin')
       else if (path.includes('spot')) setCurrentPage('spot')
       else if (path.includes('login')) setCurrentPage('login')
