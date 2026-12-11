@@ -1,4 +1,4 @@
-import eventsDataset from '../../public/events.json'
+import { EVENTS as eventsDataset } from './eventsStore'
 import { SITE_ORIGIN, SITE_HOST, EVENT } from '../../site.config.js'
 
 // ====================================================================

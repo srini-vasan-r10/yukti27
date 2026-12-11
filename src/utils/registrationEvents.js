@@ -6,7 +6,7 @@
  * and all 10 cultural events. src/utils/confluenceData.js keeps its own
  * split for the event pages, where the hackathon has its own section.
  */
-import eventsDataset from '../../public/events.json'
+import { EVENTS as eventsDataset } from './eventsStore'
 import { getTeamSizeRange } from './teamSizeHelper'
 
 export const MANAGEMENT_REGISTRATION_EVENTS = eventsDataset.filter((ev) => ev.type === 'man')

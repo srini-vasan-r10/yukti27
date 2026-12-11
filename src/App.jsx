@@ -19,6 +19,7 @@ import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath } from './utils/siteConfig'
 import { loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
+import { loadEventOverrides } from './utils/eventsStore'
 
 export default function App() {
   const canvasRef = useRef(null)
@@ -103,6 +104,17 @@ export default function App() {
     if (window.location.hash) scrollToHash(window.location.hash.slice(1))
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  // Event edits live in the database, not in the bundle: fold them in on load
+  // so a change the events team made a minute ago is already on the page.
+  const [, setEventTick] = useState(0)
+  useEffect(() => {
+    let cancelled = false
+    loadEventOverrides().then(() => {
+      if (!cancelled) setEventTick((n) => n + 1)
+    })
+    return () => { cancelled = true }
   }, [])
 
   // The console path is not in the bundle: ask the database for it once, then

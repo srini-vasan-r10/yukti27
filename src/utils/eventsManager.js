@@ -1,4 +1,4 @@
-import rawEvents from '../../public/events.json'
+import { EVENTS as rawEvents } from './eventsStore'
 
 export function getAllEvents() {
   return rawEvents

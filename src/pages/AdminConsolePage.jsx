@@ -18,6 +18,8 @@ import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive } 
 import { downloadPassPdf } from '../utils/passPdf'
 import { fetchPassByCode, passUrl, sendPass, checkInPass } from '../utils/passService'
 import { handleUsage, createHandle, saveHandle, deleteHandle } from '../utils/upiHandleService'
+import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminService'
+import { EVENTS } from '../utils/eventsStore'
 
 /**
  * YUKTI '27 — hidden committee console.
@@ -130,6 +132,9 @@ export default function AdminConsolePage() {
   const [handles, setHandles] = useState([])
   const [handleBusy, setHandleBusy] = useState('')
   const [handleDraft, setHandleDraft] = useState({ handle: '', member_name: '', label: '', payment_cap: 15, amount_cap: 80000 })
+  const [eventDraft, setEventDraft] = useState({})
+  const [eventBusy, setEventBusy] = useState('')
+  const [eventLog, setEventLog] = useState([])
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -177,6 +182,11 @@ export default function AdminConsolePage() {
         setHandles(await handleUsage(fresh.access_token))
       } catch {
         setHandles([])
+      }
+      try {
+        setEventLog(await eventChanges(fresh.access_token))
+      } catch {
+        setEventLog([])
       }
     } catch (err) {
       setError(err.message || 'Could not load the console.')
@@ -718,8 +728,119 @@ export default function AdminConsolePage() {
     </div>
   )
 
+  const canEditEvents = ['super_admin', 'events', 'president', 'vice_president'].includes(role?.role)
+
+  const draftFor = (event) => eventDraft[event.id] || {
+    fee_amount: event.feeStructure?.amount ?? '',
+    team_label: event.teamSize || '',
+    team_min: event.teamConstraints?.minMembers ?? '',
+    team_max: event.teamConstraints?.maxMembers ?? '',
+    prize: event.prizes || '',
+    poc: event.poc || '',
+  }
+
+  const setDraftField = (event, key, value) =>
+    setEventDraft((prev) => ({ ...prev, [event.id]: { ...draftFor(event), [key]: value } }))
+
+  const saveEventRow = async (event) => {
+    const draft = draftFor(event)
+    const fields = {}
+    if (String(draft.fee_amount) !== String(event.feeStructure?.amount ?? '')) fields.fee_amount = draft.fee_amount
+    if (draft.team_label !== (event.teamSize || '')) fields.team_label = draft.team_label
+    if (String(draft.team_min) !== String(event.teamConstraints?.minMembers ?? '')) fields.team_min = draft.team_min
+    if (String(draft.team_max) !== String(event.teamConstraints?.maxMembers ?? '')) fields.team_max = draft.team_max
+    if (draft.prize !== (event.prizes || '')) fields.prize = draft.prize
+    if (draft.poc !== (event.poc || '')) fields.poc = draft.poc
+    if (Object.keys(fields).length === 0) {
+      setActionNotice('Nothing changed on that event.')
+      return
+    }
+    setEventBusy(event.id)
+    setActionError('')
+    setActionNotice('')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      await saveEvent(event.id, fields, fresh.access_token)
+      await refreshEvents(fresh.access_token)
+      setEventDraft((prev) => ({ ...prev, [event.id]: undefined }))
+      setEventLog(await eventChanges(fresh.access_token))
+      setActionNotice(`${event.title} saved. The public page picks it up on the next load.`)
+    } catch (err) {
+      setActionError(err.message || 'Could not save the event.')
+    } finally {
+      setEventBusy('')
+    }
+  }
+
+  const eventEditor = (
+    <div style={{ ...card, marginBottom: '16px' }}>
+      <h2 style={{ fontSize: '1rem', marginBottom: '6px' }}>Edit the events</h2>
+      <p style={{ color: '#b9aecb', fontSize: '0.84rem', margin: '0 0 14px' }}>
+        {canEditEvents
+          ? 'Changes go live on the public pages on the next page load. Every field you change is logged with your name and the time.'
+          : 'You can read the events here. Only the events team, the president, the vice president and the super admin can change them.'}
+      </p>
+      <div style={{ display: 'grid', gap: '10px' }}>
+        {EVENTS.map((event) => {
+          const draft = draftFor(event)
+          const edited = event.__edited && event.__edited.by
+          return (
+            <div key={event.id} style={{ border: '1px solid rgba(197,155,60,0.22)', borderRadius: '14px', padding: '12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                <div style={{ color: '#F5D77F', fontSize: '0.92rem' }}>{event.title}</div>
+                <div style={{ color: '#8d81a0', fontSize: '0.74rem' }}>
+                  {event.type === 'man' ? 'Management' : 'Cultural'}
+                  {edited ? ` · edited by ${event.__edited.by}` : ''}
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '8px' }}>
+                <label style={{ fontSize: '0.7rem', color: '#C59B3C' }}>Fee (per head)
+                  <input type="number" value={draft.fee_amount} disabled={!canEditEvents} onChange={(e) => setDraftField(event, 'fee_amount', e.target.value)} style={fieldStyle} />
+                </label>
+                <label style={{ fontSize: '0.7rem', color: '#C59B3C' }}>Team size label
+                  <input value={draft.team_label} disabled={!canEditEvents} onChange={(e) => setDraftField(event, 'team_label', e.target.value)} style={fieldStyle} />
+                </label>
+                <label style={{ fontSize: '0.7rem', color: '#C59B3C' }}>Min
+                  <input type="number" value={draft.team_min} disabled={!canEditEvents} onChange={(e) => setDraftField(event, 'team_min', e.target.value)} style={fieldStyle} />
+                </label>
+                <label style={{ fontSize: '0.7rem', color: '#C59B3C' }}>Max
+                  <input type="number" value={draft.team_max} disabled={!canEditEvents} onChange={(e) => setDraftField(event, 'team_max', e.target.value)} style={fieldStyle} />
+                </label>
+                <label style={{ fontSize: '0.7rem', color: '#C59B3C' }}>Prize money
+                  <input value={draft.prize} disabled={!canEditEvents} onChange={(e) => setDraftField(event, 'prize', e.target.value)} style={fieldStyle} />
+                </label>
+                <label style={{ fontSize: '0.7rem', color: '#C59B3C' }}>POC contacts
+                  <input value={draft.poc} disabled={!canEditEvents} onChange={(e) => setDraftField(event, 'poc', e.target.value)} style={fieldStyle} />
+                </label>
+              </div>
+              {canEditEvents && (
+                <button type="button" disabled={eventBusy === event.id} onClick={() => saveEventRow(event)} style={{ ...button, marginTop: '10px', padding: '8px 14px' }}>
+                  {eventBusy === event.id ? 'Saving…' : 'Save'}
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+
   const eventsView = (
     <>
+      {eventEditor}
+      {eventLog.length > 0 && (
+        <div style={{ ...card, marginBottom: '16px' }}>
+          <h2 style={{ fontSize: '1rem', marginBottom: '10px' }}>Recent changes</h2>
+          <div style={{ display: 'grid', gap: '6px', fontSize: '0.82rem' }}>
+            {eventLog.slice(0, 20).map((entry, index) => (
+              <div key={`${entry.event_id}-${entry.changed_at}-${index}`} style={{ color: '#b9aecb' }}>
+                <span style={{ color: '#F5D77F' }}>{entry.event_id}</span> {entry.field}: {entry.old_value || '\u2014'} \u2192 {entry.new_value || '\u2014'}
+                <span style={{ color: '#8d81a0' }}> \u00b7 {entry.changed_by} \u00b7 {when(entry.changed_at)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {arenaLines.length === 0 ? (
         <div style={card}>
           <p style={{ color: '#b9aecb' }}>{busy ? 'Loading\u2026' : 'No event sign-ups yet.'}</p>
