@@ -9,7 +9,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
-import DelegatePassCard from '../components/DelegatePassCard'
+import PassPrintCard from '../components/PassPrintCard'
 import '../styles/pass.css'
 
 const PAGE = { w: 210, h: 297, margin: 16 }
@@ -17,10 +17,10 @@ const PAGE = { w: 210, h: 297, margin: 16 }
 export async function renderPassPdf(pass, passUrl) {
   if (!pass) throw new Error('No pass to render.')
   const host = document.createElement('div')
-  host.style.cssText = 'position:absolute;left:0;top:0;width:780px;background:#0b0514;padding:24px;z-index:-1;opacity:0.999;'
+  host.style.cssText = 'position:absolute;left:0;top:0;width:780px;background:#0b0514;z-index:-1;opacity:0.999;'
   document.body.appendChild(host)
   const root = createRoot(host)
-  root.render(React.createElement(DelegatePassCard, { pass, passUrl, raster: true }))
+  root.render(React.createElement(PassPrintCard, { pass, passUrl }))
   try {
     // Two frames: the QR canvas paints after React commits.
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -46,7 +46,7 @@ export async function renderPassPdf(pass, passUrl) {
     pdf.rect(0, 0, PAGE.w, PAGE.h, 'F')
     const maxWidth = PAGE.w - PAGE.margin * 2
     const maxHeight = PAGE.h - PAGE.margin * 2
-    let width = maxWidth
+    let width = PAGE.w * 0.9
     let height = (canvas.height * width) / canvas.width
     if (height > maxHeight) {
       height = maxHeight
