@@ -465,6 +465,10 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
 
   const teamEvents = selectedEvents.filter((event) => teamRange(event).isTeam)
 
+  // The ₹350 arenas carry the ₹50 food coupon; the hackathon does not.
+  const couponArenas = selectedEvents.filter((event) => event.id !== 'hackathon-nexus')
+  const hackathonOnly = selectedEvents.length > 0 && couponArenas.length === 0
+
   return (
     <section className="section reg-section" id="register">
       <div className="reg-wrap">
@@ -623,7 +627,9 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
                   : 'Online payment is not switched on yet. Your docket is saved as Pending Payment and the fee is collected at the campus registration desk.'}
               </p>
               <p className="reg-fineprint">
-                Every registered participant gets the delegate pass, the event briefs and a &#8377;50 food coupon.
+                {hackathonOnly
+                  ? 'Your docket includes the delegate pass and the event briefs. The hackathon does not carry the \u20b950 food coupon.'
+                  : 'Every registered participant gets the delegate pass, the event briefs and a \u20b950 food coupon.'}
               </p>
             </div>
           </aside>
