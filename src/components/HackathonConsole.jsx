@@ -149,7 +149,6 @@ const NEOFETCH_WORD = [
   { tone: 'nf-white', rows: ['█   █', '█  █ ', '███  ', '█  █ ', '█   █'] },
   { tone: 'nf-gold', rows: ['█████', '  █  ', '  █  ', '  █  ', '  █  '] },
   { tone: 'nf-white', rows: ['█████', '  █  ', '  █  ', '  █  ', '█████'] },
-  { tone: '', rows: ['  ', '  ', '  ', '  ', '  '] },
   { tone: 'nf-gold', rows: [' ██  ', ' ██  ', '     ', '     ', '     '] },
   { tone: 'nf-white', rows: ['█████', '    █', '█████', '█    ', '█████'] },
   { tone: 'nf-gold', rows: ['█████', '    █', '   █ ', '  █  ', '  █  '] },
@@ -469,26 +468,30 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         ])
 
       case 'neofetch': {
-        // The wordmark glows letter by letter, white then gold. The facts beside
-        // it are set in the body face, not the terminal's mono.
-        const facts = NEOFETCH_FACTS.map((text) => ({ text, cls: 'nf-fact' }))
-        const artRows = NEOFETCH_ART.map((parts) => [...parts, { text: '  ', cls: 'nf-art' }])
-        if (narrow()) {
-          return say([
-            ...artRows.map((parts) => ({ parts, cls: 'nf-row' })),
-            { text: ' ' },
-            ...facts.map((f) => ({ parts: [f], cls: 'nf-row' })),
-          ])
-        }
-        const rows = Math.max(artRows.length, facts.length)
-        const out = []
-        for (let i = 0; i < rows; i += 1) {
-          out.push({
-            cls: 'nf-row',
-            parts: [...(artRows[i] || [{ text: ' '.repeat(52), cls: 'nf-art' }]), facts[i] || { text: '', cls: 'nf-fact' }],
-          })
-        }
-        return say(out)
+        // One block font for the whole wordmark: every letter the same height,
+        // the same one-cell stroke, on a shared baseline, single-space tracking.
+        // The glow alternates letter by letter, white then gold. The facts sit
+        // beside it in the body face, not the terminal's mono.
+        const artLines = NEOFETCH_WORD[0].rows.map((_, r) => (
+          <div key={r}>
+            {NEOFETCH_WORD.map((g, i) => (
+              <span key={i} className={`nf-art ${g.tone}`}>
+                {g.rows[r]}{i < NEOFETCH_WORD.length - 1 ? ' ' : ''}
+              </span>
+            ))}
+          </div>
+        ))
+        return say([{
+          cls: 'nf-block-line',
+          block: (
+            <div className="nf-block">
+              <div className="nf-art-col">{artLines}</div>
+              <div className="nf-fact-col">
+                {NEOFETCH_FACTS.map((f, i) => <div key={i}>{f}</div>)}
+              </div>
+            </div>
+          ),
+        }])
       }
 
       case 'man': {
@@ -645,9 +648,11 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         <div className="yconsole-body" ref={bodyRef} onClick={() => inputRef.current && inputRef.current.focus()}>
           {lines.map((l, i) => (
             <div key={i} className={`yconsole-line ${l.cls}`}>
-              {l.parts
-                ? l.parts.map((part, j) => <span key={j} className={part.cls}>{part.text}</span>)
-                : (l.text || '\u00A0')}
+              {l.block
+                ? l.block
+                : l.parts
+                  ? l.parts.map((part, j) => <span key={j} className={part.cls}>{part.text}</span>)
+                  : (l.text || '\u00A0')}
             </div>
           ))}
           <div className="yconsole-prompt">
