@@ -664,7 +664,7 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
               value={input}
               spellCheck="false"
               autoComplete="off"
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => setInput(e.target.value.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f]/g, ''))}
               onKeyDown={onKeyDown}
               aria-label="Console command"
             />

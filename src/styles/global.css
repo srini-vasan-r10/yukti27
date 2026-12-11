@@ -2867,19 +2867,23 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   flex:1;overflow-y:auto;overflow-x:hidden;padding:26px clamp(16px,3vw,30px) 30px;
   font-family:'JetBrains Mono',monospace;font-size:.82rem;line-height:1.75;
   color:#c9d4e6;cursor:text;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
 }
 .yconsole-line{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
-.yconsole-line.nf-block-line{white-space:normal;padding:2px 0}
-.nf-block{display:flex;align-items:flex-start;gap:clamp(14px,2vw,30px)}
-.nf-art-col{font-family:'JetBrains Mono',monospace;font-size:.98rem;line-height:.92;letter-spacing:-.05em;white-space:pre;flex:0 0 auto}
+.yconsole-line.nf-block-line{white-space:normal;padding:0}
+.nf-block{display:flex;align-items:flex-start;gap:clamp(12px,1.8vw,26px);margin:18px 0 16px;max-width:100%}
+.nf-art-col{
+  flex:0 0 auto;min-width:0;
+  font-family:'JetBrains Mono',monospace;
+  font-size:min(.98rem,3vw);   /* sized to the console's inner width, never wider */
+  line-height:1;letter-spacing:-.05em;white-space:pre;
+}
 .nf-art-col .nf-art{font-family:inherit;letter-spacing:inherit}
 .nf-art-col .nf-white{color:#f6f1ff;text-shadow:0 0 6px rgba(246,241,255,.55),0 0 14px rgba(198,160,255,.35)}
 .nf-art-col .nf-gold{color:var(--gold-figure);text-shadow:0 0 6px rgba(245,215,127,.6),0 0 16px rgba(197,155,60,.4)}
-.nf-fact-col{font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:.86rem;line-height:1.5;color:#cfc4e4;letter-spacing:.01em;padding-top:2px}
+.nf-fact-col{flex:1 1 auto;min-width:0;font-family:inherit;font-size:inherit;line-height:1.55;color:#cfc4e4;overflow-wrap:anywhere}
 @media(max-width:640px){
-  .nf-block{flex-direction:column;gap:10px}
-  .nf-art-col{font-size:.62rem;line-height:.94}
-  .nf-fact-col{font-size:.8rem;line-height:1.45}
+  .nf-block{flex-direction:column;gap:14px;margin:16px 0 14px}
 }
 .yconsole-line.out-gold{color:var(--gold-figure)}
 .yconsole-line.out-dim{color:#8d81a8}
@@ -2929,6 +2933,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 
 body.yconsole-open .topbar{display:none}
 .yconsole-input{flex:0 1 auto;min-width:1ch;caret-color:transparent}
+.yconsole-input::selection{background:rgba(245,215,127,.25)}
 
 /* ── Hero prize pool highlight ── */
 .hero-prize{
