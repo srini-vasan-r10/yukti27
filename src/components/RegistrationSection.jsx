@@ -341,7 +341,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
           <span className="reg-event-title">{event.title}</span>
           <span className="reg-event-meta">{event.teamSize}</span>
         </span>
-        <span className="reg-event-fee mono">{event.fee}</span>
+        <span className="reg-event-fee mono">{formatRupees(eventFee(event))}</span>
       </label>
     )
   }
