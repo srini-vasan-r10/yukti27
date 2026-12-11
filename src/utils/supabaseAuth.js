@@ -136,6 +136,37 @@ export async function signOut(session) {
   clearStoredSession()
 }
 
+/**
+ * The docket this signed-in delegate booked earlier, in this or any session.
+ * Row level security on the two tables decides what comes back: the JWT's own
+ * email only, so this call can never reach anyone else's registration.
+ */
+export async function fetchMyDocket(session) {
+  if (!session || !session.access_token) return []
+  const headers = authHeaders(session.access_token)
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/registrations?select=reg_id,event_title,event_count,total_amount,payable_amount,status,created_at,team_name,participants&order=created_at.desc`,
+    { headers },
+  )
+  if (!res.ok) return []
+  const rows = await res.json()
+  if (!Array.isArray(rows) || rows.length === 0) return []
+  const ids = rows.map((r) => r.reg_id).filter(Boolean)
+  let items = []
+  if (ids.length) {
+    const list = ids.map((id) => `"${String(id).replace(/"/g, '')}"`).join(',')
+    const res2 = await fetch(
+      `${SUPABASE_URL}/rest/v1/registration_items?select=reg_id,event_id,event_title,fee_amount,quantity&reg_id=in.(${list})`,
+      { headers },
+    )
+    if (res2.ok) {
+      const data = await res2.json()
+      if (Array.isArray(data)) items = data
+    }
+  }
+  return rows.map((row) => ({ ...row, items: items.filter((i) => i.reg_id === row.reg_id) }))
+}
+
 export async function requestPasswordReset(email) {
   const redirectTo = `${window.location.origin}${adminConsolePath()}`
   const res = await fetch(`${AUTH}/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {

@@ -9,7 +9,7 @@
  */
 import React, { useEffect, useState } from 'react'
 import RegistrationSection from '../components/RegistrationSection'
-import { signIn, signUp, signOut, loadSession, requestPasswordReset } from '../utils/supabaseAuth'
+import { signIn, signUp, signOut, loadSession, requestPasswordReset, fetchMyDocket } from '../utils/supabaseAuth'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
 
 const fieldStyle = {
@@ -35,6 +35,7 @@ const labelStyle = {
 export default function DelegateLoginPage({ onReceiptModalToggle }) {
   const [tab, setTab] = useState('signin') // 'signin' | 'signup'
   const [session, setSession] = useState(() => loadSession())
+  const [docket, setDocket] = useState(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
@@ -49,6 +50,16 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
   }, [])
 
   const reset = () => { setError(''); setNotice('') }
+
+  // A delegate who signs back in later sees the docket they already booked,
+  // keyed to their own signed-in email. RLS does the filtering; if the read
+  // fails the section simply stays out of the way.
+  useEffect(() => {
+    let cancelled = false
+    if (!session) { setDocket(null); return undefined }
+    fetchMyDocket(session).then((rows) => { if (!cancelled) setDocket(rows) })
+    return () => { cancelled = true }
+  }, [session])
 
   const handleSignIn = async (e) => {
     e.preventDefault()
@@ -120,6 +131,38 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
             </div>
             <button type="button" className="btn ghost" onClick={handleSignOut}>Sign out</button>
           </div>
+          {Array.isArray(docket) && docket.length > 0 && (
+            <div className="about-frosted-container" style={{ marginBottom: '26px', padding: '26px 28px' }}>
+              <span className="mono gold">Your docket</span>
+              <p style={{ color: '#cbd5e1', fontSize: '0.85rem', margin: '6px 0 18px' }}>
+                What you have already registered for, on this account.
+              </p>
+              {docket.map((row) => (
+                <div key={row.reg_id} style={{ borderTop: '1px solid rgba(197,155,60,0.22)', padding: '14px 0' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                    <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.72rem', letterSpacing: '0.1em', color: '#F5D77F' }}>
+                      {row.reg_id}
+                    </span>
+                    <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.62rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#cbb9a0' }}>
+                      {row.status || 'Pending Payment'}
+                    </span>
+                  </div>
+                  <div style={{ color: '#f8fafc', fontSize: '0.9rem', marginTop: '6px' }}>
+                    {(row.items && row.items.length ? row.items : [{ event_title: row.event_title, quantity: 1 }])
+                      .map((i) => (i.quantity > 1 ? `${i.event_title} x${i.quantity}` : i.event_title))
+                      .filter(Boolean)
+                      .join(' · ') || 'No arena recorded'}
+                  </div>
+                  <div style={{ color: '#cbd5e1', fontSize: '0.78rem', marginTop: '4px' }}>
+                    {row.team_name ? `${row.team_name} · ` : ''}
+                    ₹{Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')}
+                    {row.participants ? ` · ${row.participants} participant${row.participants > 1 ? 's' : ''}` : ''}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {REGISTRATION_OPEN ? (
             <RegistrationSection
               delegate={session}
