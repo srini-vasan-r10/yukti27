@@ -144,15 +144,15 @@ const TREE_TEXT = [
 // The wordmark, spelled out in block letters. Row by row so the console can
 // alternate white and gold down the letters instead of one flat colour.
 const NEOFETCH_WORD = [
-  { tone: 'nf-white', rows: ['\u2588  \u2588', '\u2588  \u2588', ' \u2588\u2588 ', ' \u2588\u2588 ', ' \u2588\u2588 '] },   // Y
-  { tone: 'nf-gold',  rows: ['\u2588  \u2588', '\u2588  \u2588', '\u2588  \u2588', '\u2588  \u2588', '\u2588\u2588\u2588\u2588'] },   // U
-  { tone: 'nf-white', rows: ['\u2588  \u2588', '\u2588 \u2588 ', '\u2588\u2588  ', '\u2588 \u2588 ', '\u2588  \u2588'] },   // K
-  { tone: 'nf-gold',  rows: ['\u2588\u2588\u2588\u2588', ' \u2588\u2588 ', ' \u2588\u2588 ', ' \u2588\u2588 ', ' \u2588\u2588 '] },   // T
-  { tone: 'nf-white', rows: ['\u2588\u2588\u2588\u2588', ' \u2588\u2588 ', ' \u2588\u2588 ', ' \u2588\u2588 ', '\u2588\u2588\u2588\u2588'] },   // I
-  { tone: '',         rows: ['  ', '  ', '  ', '  ', '  '] },   // word gap
-  { tone: 'nf-gold',  rows: [' \u2588\u2588 ', ' \u2588\u2588 ', '    ', '    ', '    '] },   // '
-  { tone: 'nf-white', rows: ['\u2588\u2588\u2588\u2588', '   \u2588', '\u2588\u2588\u2588\u2588', '\u2588   ', '\u2588\u2588\u2588\u2588'] },   // 2
-  { tone: 'nf-gold',  rows: ['\u2588\u2588\u2588\u2588', '   \u2588', '  \u2588 ', ' \u2588  ', '\u2588   '] },   // 7
+  { tone: 'nf-white', rows: ['█   █', '█   █', ' █ █ ', '  █  ', '  █  '] },
+  { tone: 'nf-gold', rows: ['█   █', '█   █', '█   █', '█   █', ' ███ '] },
+  { tone: 'nf-white', rows: ['█   █', '█  █ ', '███  ', '█  █ ', '█   █'] },
+  { tone: 'nf-gold', rows: ['█████', '  █  ', '  █  ', '  █  ', '  █  '] },
+  { tone: 'nf-white', rows: ['█████', '  █  ', '  █  ', '  █  ', '█████'] },
+  { tone: '', rows: ['  ', '  ', '  ', '  ', '  '] },
+  { tone: 'nf-gold', rows: [' ██  ', ' ██  ', '     ', '     ', '     '] },
+  { tone: 'nf-white', rows: ['█████', '    █', '█████', '█    ', '█████'] },
+  { tone: 'nf-gold', rows: ['█████', '    █', '   █ ', '  █  ', '  █  '] },
 ]
 
 // One row of the wordmark: each letter is its own span, so the glow alternates
@@ -485,7 +485,7 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         for (let i = 0; i < rows; i += 1) {
           out.push({
             cls: 'nf-row',
-            parts: [...(artRows[i] || [{ text: ' '.repeat(40), cls: 'nf-art' }]), facts[i] || { text: '', cls: 'nf-fact' }],
+            parts: [...(artRows[i] || [{ text: ' '.repeat(52), cls: 'nf-art' }]), facts[i] || { text: '', cls: 'nf-fact' }],
           })
         }
         return say(out)
