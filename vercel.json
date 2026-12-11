@@ -15,6 +15,14 @@
   ],
   "rewrites": [
     {
+      "source": "/yk27-admin-6d4f21c9",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/yk27-admin-6d4f21c9/(.*)",
+      "destination": "/index.html"
+    },
+    {
       "source": "/register",
       "destination": "/register/index.html"
     },
