@@ -85,7 +85,7 @@ export function buildEventSchema({ siteUrl, events }) {
     "offers": {
       "@type": "Offer",
       "url": OFFER_URL,
-      "description": "Register on the YUKTI ’27 website: choose one or more arenas, see the total, and pay once. ₹350 per participant for each management or cultural arena, ₹500 per participant for the hackathon.",
+      "description": "Register on the YUKTI ’27 website: choose one or more arenas, see the total, and pay once. ₹350 per participant for each management arena, the cultural arenas carry their own fee from ₹150 to ₹300 per participant, and ₹500 per participant for the hackathon.",
       "price": "350",
       "priceCurrency": "INR",
       "availability": "https://schema.org/InStock",
