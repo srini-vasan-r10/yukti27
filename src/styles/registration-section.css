@@ -665,3 +665,5 @@
 }
 .reg-done-code span { font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold-border); }
 .reg-done-code strong { font-size: 1.05rem; letter-spacing: 0.14em; color: var(--gold-figure); }
+
+.upi-handle { text-transform: none; letter-spacing: 0.04em; }
