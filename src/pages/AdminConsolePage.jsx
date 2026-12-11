@@ -6,6 +6,7 @@ import {
   signOut,
   fetchMyRole,
   fetchRegistrations,
+  fetchRegistrationItems,
   fetchRoles,
   requestPasswordReset,
   setNewPassword,
@@ -96,6 +97,7 @@ export default function AdminConsolePage() {
   const [session, setSession] = useState(() => loadSession())
   const [role, setRole] = useState(null)
   const [registrations, setRegistrations] = useState([])
+  const [itemsByDocket, setItemsByDocket] = useState({})
   const [roles, setRoles] = useState([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -137,6 +139,11 @@ export default function AdminConsolePage() {
       setRole(myRole)
       const rows = await fetchRegistrations(fresh.access_token)
       setRegistrations(rows)
+      try {
+        setItemsByDocket(await fetchRegistrationItems(fresh.access_token, rows.map((row) => row.reg_id)))
+      } catch {
+        setItemsByDocket({})
+      }
       if (myRole.role === 'super_admin') {
         setRoles(await fetchRoles(fresh.access_token))
       }
@@ -176,6 +183,7 @@ export default function AdminConsolePage() {
     setSession(null)
     setRole(null)
     setRegistrations([])
+    setItemsByDocket({})
     setRoles([])
     setNotice('Signed out.')
   }
@@ -347,6 +355,23 @@ export default function AdminConsolePage() {
     )
   }
 
+  // Every arena the delegate picked, one line each. Older dockets carry a
+  // single event_title and fall back to it.
+  const eventCell = (row) => {
+    const items = itemsByDocket[row.reg_id]
+    if (!Array.isArray(items) || !items.length) return row.event_title
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        {items.map((item, index) => (
+          <span key={`${item.event_id}-${index}`} style={{ fontSize: '0.82rem' }}>
+            {item.event_title}
+            {Number(item.quantity) > 1 ? ` \u00d7 ${item.quantity}` : ''}
+          </span>
+        ))}
+      </div>
+    )
+  }
+
   const dataColumns = () => {
     const base = [
       { key: 'reg_id', label: 'Docket', render: (row) => <strong>{row.reg_id}</strong> },
@@ -356,7 +381,7 @@ export default function AdminConsolePage() {
     if (view === 'operations') {
       return [
         ...base,
-        { key: 'event_title', label: 'Event', render: (row) => row.event_title },
+        { key: 'event_title', label: 'Events', render: eventCell },
         { key: 'team_name', label: 'Team', render: (row) => row.team_name || '\u2014' },
         { key: 'team_members', label: 'Members', render: (row) => row.team_members || '\u2014' },
         { key: 'phone', label: 'Phone', render: (row) => row.phone },
@@ -366,7 +391,7 @@ export default function AdminConsolePage() {
     if (view === 'finance') {
       return [
         ...base,
-        { key: 'event_title', label: 'Event', render: (row) => row.event_title },
+        { key: 'event_title', label: 'Events', render: eventCell },
         { key: 'participants', label: 'People', render: (row) => row.participants },
         { key: 'payable_amount', label: 'Amount', render: (row) => money(row.payable_amount) },
         { key: 'payment_method', label: 'Method', render: (row) => row.payment_method || '\u2014' },
@@ -376,7 +401,7 @@ export default function AdminConsolePage() {
     }
     return [
       ...base,
-      { key: 'event_title', label: 'Event', render: (row) => row.event_title },
+      { key: 'event_title', label: 'Events', render: eventCell },
       { key: 'team_name', label: 'Team', render: (row) => row.team_name || '\u2014' },
       { key: 'participants', label: 'People', render: (row) => row.participants },
       { key: 'payable_amount', label: 'Amount', render: (row) => money(row.payable_amount) },

@@ -169,6 +169,31 @@ export async function fetchRegistrations(accessToken) {
   return Array.isArray(rows) ? rows : []
 }
 
+/**
+ * Line items of the given dockets, grouped by reg_id. A docket without rows
+ * (one written before the multi-event flow) comes back missing, and the
+ * console falls back to the docket's own event_title.
+ */
+export async function fetchRegistrationItems(accessToken, regIds) {
+  const ids = (Array.isArray(regIds) ? regIds : [])
+    .map((id) => String(id || '').replace(/[^A-Za-z0-9_-]/g, ''))
+    .filter(Boolean)
+  if (!ids.length) return {}
+  const filter = ids.map((id) => `"${id}"`).join(',')
+  const res = await fetch(
+    `${REST}/registration_items?select=reg_id,event_id,event_title,fee_amount,quantity&reg_id=in.(${filter})`,
+    { headers: authHeaders(accessToken) },
+  )
+  if (!res.ok) return {}
+  const rows = await res.json()
+  const grouped = {}
+  ;(Array.isArray(rows) ? rows : []).forEach((row) => {
+    if (!grouped[row.reg_id]) grouped[row.reg_id] = []
+    grouped[row.reg_id].push(row)
+  })
+  return grouped
+}
+
 export async function fetchRoles(accessToken) {
   const res = await fetch(`${REST}/roles?select=email,display_name,role,is_active,created_at&order=role`, {
     headers: authHeaders(accessToken),

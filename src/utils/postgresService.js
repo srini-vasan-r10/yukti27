@@ -2,10 +2,9 @@
  * YUKTI '27 — registration writer for Supabase.
  *
  * Every registration is written through the public.submit_registration() RPC.
- * That function is the only thing the public key is allowed to run: it inserts a
- * new docket, or updates the same docket when the delegate comes back with a UPI
- * reference, and it decides the status itself so a browser cannot mark its own
- * payment as verified.
+ * That function is the only thing the public key is allowed to run: it writes
+ * the docket and its event line items in one transaction, and it decides the
+ * status itself so a browser cannot mark its own payment as verified.
  */
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
 
@@ -34,8 +33,34 @@ const memberList = (dossier) => {
 }
 
 /**
- * Writes one registration docket. Safe to call twice with the same regId: the
- * second call fills in the payment reference instead of creating a duplicate.
+ * The line items of a docket: one row per selected event, each with the fee
+ * for one unit and how many units that event charges for this roster.
+ */
+const lineItems = (dossier) => {
+  if (Array.isArray(dossier.items) && dossier.items.length) {
+    return dossier.items.map((item) => ({
+      event_id: item.eventId || item.event_id || '',
+      event_title: item.eventTitle || item.event_title || '',
+      fee_amount: Number(item.feeAmount ?? item.fee_amount ?? 0) || 0,
+      quantity: Number(item.quantity ?? 1) || 1,
+    }))
+  }
+  if (dossier.eventId) {
+    return [
+      {
+        event_id: dossier.eventId,
+        event_title: dossier.event || '',
+        fee_amount: digitsOnly(dossier.fee) || 0,
+        quantity: 1,
+      },
+    ]
+  }
+  return []
+}
+
+/**
+ * Writes one registration docket with its events. Safe to call twice with the
+ * same regId: the second call rewrites the docket instead of duplicating it.
  */
 export const submitToPostgres = async (dossier) => {
   if (!isPostgresConfigured()) {
@@ -45,12 +70,15 @@ export const submitToPostgres = async (dossier) => {
     return { success: false, reason: 'missing_reg_id' }
   }
 
+  const items = lineItems(dossier)
+  const total = items.reduce((sum, item) => sum + item.fee_amount * item.quantity, 0)
+
   const payload = {
     reg_id: dossier.regId,
-    event_id: dossier.eventId || null,
-    event_title: dossier.event || '',
-    fee_amount: digitsOnly(dossier.fee),
-    payable_amount: digitsOnly(dossier.payableAmount),
+    event_id: items[0]?.event_id || null,
+    event_title: dossier.event || items.map((item) => item.event_title).join(' \u00b7 '),
+    fee_amount: total,
+    payable_amount: total,
     participants: Number(dossier.participants) || 1,
     lead_name: dossier.name || '',
     email: dossier.email || '',
@@ -61,9 +89,10 @@ export const submitToPostgres = async (dossier) => {
     team_name: dossier.teamName || null,
     team_members: memberList(dossier).join(', '),
     special_requirements: dossier.specialRequirements || null,
-    payment_method: dossier.paymentMethod || 'UPI QR',
+    payment_method: dossier.paymentMethod || 'Pending',
     transaction_ref: dossier.utr || dossier.razorpayPaymentId || '',
     status: dossier.status || 'Pending Payment',
+    items,
   }
 
   try {
@@ -82,7 +111,8 @@ export const submitToPostgres = async (dossier) => {
       throw new Error(`Database error: ${res.status} - ${detail}`)
     }
 
-    return { success: true }
+    const result = await res.json().catch(() => null)
+    return { success: true, result }
   } catch (err) {
     console.error('Error posting registration to Supabase:', err)
     return { success: false, error: err }

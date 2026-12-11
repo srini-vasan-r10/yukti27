@@ -1,0 +1,566 @@
+import React, { useEffect, useMemo, useState } from 'react'
+import ReceiptModal from './ReceiptModal'
+import { generateRandomTeamName } from '../utils/teamNameGenerator'
+import { submitToGoogleSheets } from '../utils/googleSheetsService'
+import { submitToPostgres } from '../utils/postgresService'
+import {
+  isRazorpayConfigured,
+  createOrder,
+  verifyPayment,
+  openRazorpayCheckout,
+} from '../utils/razorpayService'
+import {
+  MANAGEMENT_REGISTRATION_EVENTS,
+  CULTURAL_REGISTRATION_EVENTS,
+  eventById,
+  eventFee,
+  lineQuantity,
+  lineTotal,
+  docketTotal,
+  formatRupees,
+  feeBreakdown,
+  rosterRule,
+} from '../utils/registrationEvents'
+import '../styles/registration-section.css'
+
+/**
+ * YUKTI '27 — registration, inside the homepage.
+ *
+ * One delegate, one docket, any number of arenas. The docket is written to
+ * Supabase through submit_registration() and paid for in one Razorpay
+ * transaction; the committee console reads the same rows.
+ */
+
+const ACADEMIC_YEARS = [
+  'UG \u2014 1st / 2nd Year',
+  'UG \u2014 3rd / 4th Year',
+  'PG / MBA \u2014 1st Year',
+  'PG / MBA \u2014 2nd Year',
+  'Corporate Observer',
+]
+
+const newDocketId = () => {
+  const chunk = () => Math.random().toString(36).slice(2, 6).toUpperCase()
+  return `YK27-${chunk()}-${chunk()}`
+}
+
+const emptyMember = (index) => ({ name: '', role: '', label: `Member ${index + 2}` })
+
+export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }) {
+  const [selectedIds, setSelectedIds] = useState([])
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    college: '',
+    year: ACADEMIC_YEARS[2],
+    teamName: '',
+    requirements: '',
+  })
+  const [members, setMembers] = useState([])
+  const [phase, setPhase] = useState('form') // 'form' | 'paying' | 'done'
+  const [error, setError] = useState('')
+  const [result, setResult] = useState(null)
+  const [showReceipt, setShowReceipt] = useState(false)
+
+  useEffect(() => {
+    if (onReceiptModalToggle) onReceiptModalToggle(showReceipt)
+  }, [showReceipt, onReceiptModalToggle])
+
+  // A "Join this event" click elsewhere on the site lands here with one arena
+  // already ticked.
+  useEffect(() => {
+    try {
+      const preselect = localStorage.getItem('yukti_preselected_event')
+      if (preselect && eventById(preselect)) {
+        setSelectedIds([preselect])
+        localStorage.removeItem('yukti_preselected_event')
+      }
+    } catch {
+      /* private mode: nothing to preselect */
+    }
+  }, [])
+
+  const selectedEvents = useMemo(
+    () => selectedIds.map((id) => eventById(id)).filter(Boolean),
+    [selectedIds],
+  )
+
+  const rosterSize = 1 + members.filter((m) => m.name.trim()).length
+  const rule = useMemo(() => rosterRule(selectedEvents), [selectedEvents])
+  const total = useMemo(() => docketTotal(selectedEvents, rosterSize), [selectedEvents, rosterSize])
+  const razorpayReady = isRazorpayConfigured()
+
+  // Keep at least the smallest allowed roster on screen for the team events
+  // that are ticked, so nobody has to guess how many slots to add.
+  useEffect(() => {
+    if (!rule || rule.conflicts) return
+    const needed = Math.max(0, rule.min - 1)
+    setMembers((prev) => {
+      if (prev.length >= needed) return prev
+      const next = [...prev]
+      while (next.length < needed) next.push(emptyMember(next.length))
+      return next
+    })
+  }, [rule])
+
+  const toggleEvent = (id) => {
+    setError('')
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
+  const handleField = (event) => {
+    const { name, value } = event.target
+    setForm((prev) => ({ ...prev, [name]: value }))
+  }
+
+  const handleMember = (index, field, value) => {
+    setMembers((prev) => {
+      const next = [...prev]
+      next[index] = { ...next[index], [field]: value }
+      return next
+    })
+  }
+
+  const addMember = () => {
+    if (rule && rule.max && rosterSize >= rule.max) return
+    setMembers((prev) => [...prev, emptyMember(prev.length)])
+  }
+
+  const removeMember = (index) => {
+    setMembers((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const resetForm = () => {
+    setSelectedIds([])
+    setMembers([])
+    setForm({ name: '', email: '', phone: '', college: '', year: ACADEMIC_YEARS[2], teamName: '', requirements: '' })
+    setResult(null)
+    setPhase('form')
+    setError('')
+  }
+
+  const buildDossier = (regId) => {
+    const items = selectedEvents.map((event) => ({
+      eventId: event.id,
+      eventTitle: event.title,
+      feeAmount: eventFee(event),
+      quantity: lineQuantity(event, rosterSize),
+    }))
+    return {
+      regId,
+      items,
+      event: selectedEvents.map((event) => event.title).join(' \u00b7 '),
+      name: form.name.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim(),
+      college: form.college.trim(),
+      year: form.year,
+      teamName: form.teamName.trim() || generateRandomTeamName(),
+      members: members.map((m) => m.name.trim()).filter(Boolean),
+      participants: rosterSize,
+      payableAmount: total,
+      specialRequirements: form.requirements.trim(),
+      delegationType: rule ? 'Team Entry' : 'Individual Contender',
+    }
+  }
+
+  const rememberLocally = (record) => {
+    try {
+      const list = JSON.parse(localStorage.getItem('yukti_local_registrations') || '[]')
+      list.unshift(record)
+      localStorage.setItem('yukti_local_registrations', JSON.stringify(list.slice(0, 40)))
+    } catch {
+      /* private mode: the database is the record that matters */
+    }
+  }
+
+  const validate = () => {
+    if (!selectedEvents.length) return 'Pick at least one arena to register for.'
+    if (!form.name.trim()) return 'Enter the delegate name.'
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return 'Enter a valid email address.'
+    if (form.phone.replace(/[^0-9]/g, '').length < 10) return 'Enter a phone number we can reach you on.'
+    if (!form.college.trim()) return 'Enter your college or institution.'
+    if (rule?.conflicts) {
+      const names = rule.events.map((r) => `${r.event.title} (${r.min}\u2013${r.max})`).join(', ')
+      return `These arenas need different team sizes: ${names}. Register them as separate dockets.`
+    }
+    if (rule && rosterSize < rule.min) return `This selection needs at least ${rule.min} members in the team.`
+    if (rule && rosterSize > rule.max) return `This selection allows at most ${rule.max} members in the team.`
+    if (members.some((m) => !m.name.trim())) return 'Fill every team member name, or remove the empty slot.'
+    return ''
+  }
+
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    const problem = validate()
+    if (problem) {
+      setError(problem)
+      return
+    }
+    setError('')
+    setPhase('paying')
+
+    const regId = newDocketId()
+    const dossier = buildDossier(regId)
+    const pending = {
+      ...dossier,
+      status: 'Pending Payment',
+      paymentMethod: razorpayReady ? 'Razorpay' : 'Pay at the campus desk',
+    }
+
+    const saved = await submitToPostgres(pending)
+    if (!saved.success) {
+      setPhase('form')
+      setError('We could not reach the registration server. Check the connection and press the button again.')
+      return
+    }
+
+    rememberLocally(pending)
+    submitToGoogleSheets(pending)
+
+    if (!razorpayReady) {
+      setResult(pending)
+      setPhase('done')
+      return
+    }
+
+    try {
+      const order = await createOrder(regId)
+      const payment = await openRazorpayCheckout({
+        order,
+        description: `${dossier.items.length} ${dossier.items.length === 1 ? 'arena' : 'arenas'} \u00b7 ${regId}`,
+      })
+
+      if (!payment) {
+        // The delegate closed the checkout. The docket stays as Pending Payment.
+        setResult(pending)
+        setPhase('done')
+        return
+      }
+
+      const verified = await verifyPayment({
+        regId,
+        orderId: payment.razorpay_order_id,
+        paymentId: payment.razorpay_payment_id,
+        signature: payment.razorpay_signature,
+      })
+
+      const paid = {
+        ...pending,
+        status: verified.status || 'Payment Verified & Confirmed',
+        paymentMethod: 'Razorpay',
+        razorpayPaymentId: payment.razorpay_payment_id,
+        razorpayOrderId: payment.razorpay_order_id,
+        utr: payment.razorpay_payment_id,
+      }
+      rememberLocally(paid)
+      submitToGoogleSheets(paid)
+      setResult(paid)
+      setPhase('done')
+    } catch (err) {
+      setResult(pending)
+      setPhase('done')
+      setError(
+        `${err.message || 'The payment did not complete.'} Your docket ${regId} is saved as Pending Payment, so nothing is lost.`,
+      )
+    }
+  }
+
+  const receiptDossier = result
+    ? {
+        regId: result.regId,
+        name: result.name,
+        college: result.college,
+        event: result.event,
+        fee: formatRupees(result.payableAmount),
+        txRef: result.utr || 'PENDING',
+        status: result.status,
+        date: new Date().toLocaleDateString('en-IN'),
+        time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+      }
+    : null
+
+  const renderEventCard = (event) => {
+    const checked = selectedIds.includes(event.id)
+    return (
+      <label key={event.id} className={`reg-event${checked ? ' is-on' : ''}`}>
+        <input type="checkbox" checked={checked} onChange={() => toggleEvent(event.id)} />
+        <span className="reg-event-mark" aria-hidden="true" />
+        <span className="reg-event-body">
+          <span className="reg-event-title">{event.title}</span>
+          <span className="reg-event-meta">{event.teamSize}</span>
+        </span>
+        <span className="reg-event-fee mono">{event.fee}</span>
+      </label>
+    )
+  }
+
+  if (phase === 'done' && result) {
+    const paid = String(result.status || '').toLowerCase().includes('verified')
+    return (
+      <section className="section reg-section" id="register">
+        <div className="reg-wrap">
+          <div className="reg-done">
+            <span className="mono gold">{paid ? 'Payment received' : 'Docket reserved'}</span>
+            <h2>{paid ? 'You are in.' : 'Your docket is open.'}</h2>
+            <div className="reg-done-docket mono">{result.regId}</div>
+            <p className="reg-done-lead">
+              {paid
+                ? 'Your seats are confirmed. Keep this docket number for the delegate pass desk.'
+                : 'We have your details. The fee is still pending, so the seats are held for you at the campus desk.'}
+            </p>
+
+            <ul className="reg-done-list">
+              {result.items.map((item) => (
+                <li key={item.eventId}>
+                  <span>{item.eventTitle}</span>
+                  <span className="mono">{formatRupees(item.feeAmount * item.quantity)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="reg-done-total">
+              <span>Total</span>
+              <strong>{formatRupees(result.payableAmount)}</strong>
+            </div>
+
+            {error && <p className="reg-error">{error}</p>}
+
+            <div className="reg-done-actions">
+              <button type="button" className="btn" onClick={() => setShowReceipt(true)}>
+                View receipt
+              </button>
+              {onOpenPass && (
+                <button type="button" className="btn ghost" onClick={onOpenPass}>
+                  Open my delegate pass
+                </button>
+              )}
+              <button type="button" className="btn ghost" onClick={resetForm}>
+                Register another delegate
+              </button>
+            </div>
+          </div>
+        </div>
+        {showReceipt && receiptDossier && (
+          <ReceiptModal
+            dossier={receiptDossier}
+            passUrl="/pass"
+            onOpenPass={onOpenPass}
+            onClose={() => setShowReceipt(false)}
+          />
+        )}
+      </section>
+    )
+  }
+
+  return (
+    <section className="section reg-section" id="register">
+      <div className="reg-wrap">
+        <header className="reg-head">
+          <div className="mono">Delegate registration</div>
+          <h2>
+            Claim your <span className="gold">arena.</span>
+          </h2>
+          <p className="reg-lead">
+            Pick every arena you want to compete in, from one to all twenty-two. One docket, one fee,
+            one delegate pass. Team arenas collect your roster here as well.
+          </p>
+        </header>
+
+        <form className="reg-grid" onSubmit={handleSubmit}>
+          <div className="reg-main">
+            <div className="reg-block">
+              <div className="reg-block-head">
+                <div>
+                  <span className="mono gold">Step 01</span>
+                  <h3>Choose your arenas</h3>
+                </div>
+                <span className="reg-pill mono">
+                  {selectedEvents.length} selected
+                </span>
+              </div>
+
+              <div className="reg-track mono">Management arenas &middot; 12</div>
+              <div className="reg-event-grid">
+                {MANAGEMENT_REGISTRATION_EVENTS.map(renderEventCard)}
+              </div>
+
+              <div className="reg-track mono">Cultural confluence &middot; 10</div>
+              <div className="reg-event-grid">
+                {CULTURAL_REGISTRATION_EVENTS.map(renderEventCard)}
+              </div>
+            </div>
+
+            <div className="reg-block">
+              <div className="reg-block-head">
+                <div>
+                  <span className="mono gold">Step 02</span>
+                  <h3>Delegate details</h3>
+                </div>
+              </div>
+
+              <div className="fields-row-2">
+                <div className="field-group">
+                  <label className="mono">Full name *</label>
+                  <input className="portal-input" name="name" value={form.name} onChange={handleField} placeholder="As printed on your college ID" required />
+                </div>
+                <div className="field-group">
+                  <label className="mono">Email *</label>
+                  <input className="portal-input" type="email" name="email" value={form.email} onChange={handleField} placeholder="delegate@institution.edu" required />
+                </div>
+              </div>
+
+              <div className="fields-row-2">
+                <div className="field-group">
+                  <label className="mono">College / institution *</label>
+                  <input className="portal-input" name="college" value={form.college} onChange={handleField} placeholder="e.g. TSM Madurai" required />
+                </div>
+                <div className="field-group">
+                  <label className="mono">WhatsApp number *</label>
+                  <input className="portal-input" type="tel" name="phone" value={form.phone} onChange={handleField} placeholder="+91 98765 43210" required />
+                </div>
+              </div>
+
+              <div className="fields-row-2">
+                <div className="field-group">
+                  <label className="mono">Year of study</label>
+                  <select className="portal-input" name="year" value={form.year} onChange={handleField}>
+                    {ACADEMIC_YEARS.map((year) => (
+                      <option key={year} value={year}>{year}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field-group">
+                  <label className="mono">Team name (optional)</label>
+                  <div className="reg-name-row">
+                    <input className="portal-input" name="teamName" value={form.teamName} onChange={handleField} placeholder="Leave blank and we will name you" />
+                    <button
+                      type="button"
+                      className="reg-dice"
+                      title="Generate a team name"
+                      onClick={() => setForm((prev) => ({ ...prev, teamName: generateRandomTeamName() }))}
+                    >
+                      &#9889;
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="field-group">
+                <label className="mono">Anything we should know (optional)</label>
+                <textarea
+                  className="portal-input reg-textarea"
+                  name="requirements"
+                  value={form.requirements}
+                  onChange={handleField}
+                  rows={3}
+                  placeholder="Accessibility needs, dietary notes for the food coupon, instrument requirements"
+                />
+              </div>
+            </div>
+
+            {rule && (
+              <div className="reg-block">
+                <div className="reg-block-head">
+                  <div>
+                    <span className="mono gold">Step 03</span>
+                    <h3>Team roster</h3>
+                  </div>
+                  <span className="reg-pill mono">
+                    {rosterSize} {rosterSize === 1 ? 'member' : 'members'}
+                  </span>
+                </div>
+
+                <p className="reg-note">
+                  {rule.conflicts
+                    ? 'These arenas need different team sizes. Register them as separate dockets.'
+                    : rule.min === rule.max
+                      ? `This selection needs exactly ${rule.min} members, you included.`
+                      : `This selection needs ${rule.min} to ${rule.max} members, you included.`}
+                </p>
+
+                <div className="reg-member reg-member-lead">
+                  <span className="mono gold">Lead</span>
+                  <strong>{form.name.trim() || 'The delegate above'}</strong>
+                </div>
+
+                {members.map((member, index) => (
+                  <div className="reg-member" key={index}>
+                    <input
+                      className="portal-input"
+                      value={member.name}
+                      onChange={(e) => handleMember(index, 'name', e.target.value)}
+                      placeholder={`Member ${index + 2} name`}
+                    />
+                    <input
+                      className="portal-input"
+                      value={member.role}
+                      onChange={(e) => handleMember(index, 'role', e.target.value)}
+                      placeholder="Role (optional)"
+                    />
+                    {rosterSize > (rule.min || 1) && (
+                      <button type="button" className="reg-remove" onClick={() => removeMember(index)} title="Remove member">
+                        &#10005;
+                      </button>
+                    )}
+                  </div>
+                ))}
+
+                {(!rule.max || rosterSize < rule.max) && !rule.conflicts && (
+                  <button type="button" className="reg-add" onClick={addMember}>
+                    + Add team member
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <aside className="reg-summary">
+            <div className="reg-summary-card">
+              <span className="mono gold">Your docket</span>
+              {selectedEvents.length === 0 ? (
+                <p className="reg-empty">No arena picked yet. Tick the ones you want to enter.</p>
+              ) : (
+                <ul className="reg-lines">
+                  {selectedEvents.map((event) => (
+                    <li key={event.id}>
+                      <div>
+                        <strong>{event.title}</strong>
+                        <span className="reg-line-note">{feeBreakdown(event, rosterSize)}</span>
+                      </div>
+                      <span className="mono">{formatRupees(lineTotal(event, rosterSize))}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="reg-total">
+                <span>Total payable</span>
+                <strong>{formatRupees(total)}</strong>
+              </div>
+
+              <button type="submit" className="btn reg-submit" disabled={phase === 'paying'}>
+                {phase === 'paying'
+                  ? 'Opening the payment window'
+                  : razorpayReady
+                    ? `Pay ${formatRupees(total)}`
+                    : `Reserve my docket`}
+              </button>
+
+              {error && <p className="reg-error">{error}</p>}
+
+              <p className="reg-fineprint">
+                {razorpayReady
+                  ? 'Payment runs through Razorpay. Your docket is saved first, so a dropped payment never loses your seats.'
+                  : 'Online payment is not switched on yet. Your docket is saved as Pending Payment and the fee is collected at the campus registration desk.'}
+              </p>
+              <p className="reg-fineprint">
+                Every registered participant gets the delegate pass, the event briefs and a &#8377;50 food coupon.
+              </p>
+            </div>
+          </aside>
+        </form>
+      </div>
+    </section>
+  )
+}

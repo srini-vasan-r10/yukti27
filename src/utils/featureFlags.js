@@ -1,8 +1,10 @@
 /**
  * Site-wide switches.
  *
- * REGISTRATION_OPEN — the delegate registration portal (/register) is live and
- * writes every docket to Supabase (public.registrations).
+ * REGISTRATION_OPEN — delegate registration is live and writes every docket,
+ * with its event line items, to Supabase (public.registrations and
+ * public.registration_items). The form lives inside the home page at
+ * #register, and /register resolves to it.
  *
  * While false the page never renders, every CTA that used to open it does
  * nothing, /register sends the visitor back to the home page, and the route is

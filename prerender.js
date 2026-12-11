@@ -125,15 +125,15 @@ const routes = [
   {
     path: 'register',
     outputPath: 'register/index.html',
-    title: "Priority Registration Portal | YUKTI ’27 · TSM Madurai",
-    description: "Stake your institution's claim in the national arenas. Register your delegation and complete your registration fee for YUKTI '27 at TSM Madurai.",
+    title: "Delegate Registration | YUKTI ’27 · TSM Madurai",
+    description: "Register for YUKTI '27 at TSM Madurai: pick any number of arenas, one docket, one fee. 12 management events including the hackathon, and 10 cultural events.",
     canonical: `${siteUrl}/register`,
-    heading: "Official Delegate Registration Gateway — YUKTI ’27",
+    heading: "Delegate Registration — YUKTI ’27",
     content: `
-      <p>Register online for the 22 events of YUKTI '27: 11 management events, 10 cultural events and the hackathon, each priced per event and per participant as printed in the committee brochures. Open to students and MBA candidates nationwide.</p>
-      <p>Every registered participant gets a complimentary ₹50 food coupon (single use only).</p>
-      <p>Registration includes verified candidate credentials, preliminary problem brief, and delegate kit.</p>
-      <p><a href="/">Return to Home Confluence</a></p>
+      <p>Registration is part of the YUKTI '27 home page. Pick every arena you want to enter, from one to all twenty-two, and pay once for the total: 12 management events including the hackathon, and 10 cultural events. Fees are charged per event, and per participant for the cultural events, exactly as printed in the committee brochures.</p>
+      <p>One docket covers every arena a delegate picks. Team arenas collect the roster in the same form, and every registered participant gets a complimentary ₹50 food coupon (single use only).</p>
+      <p>Registration includes the delegate pass, the preliminary problem brief and the delegate kit.</p>
+      <p><a href="/#register">Go to the registration section</a> or <a href="/">return to the home confluence</a>.</p>
     `
   },
   {

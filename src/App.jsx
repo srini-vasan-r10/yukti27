@@ -6,12 +6,12 @@ import SEOHead from './utils/SEOHead'
 import { REGISTRATION_OPEN } from './utils/featureFlags'
 const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
 const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
-const RegistrationPortalPage = lazy(() => import('./pages/RegistrationPortalPage'))
 const Yukti26SponsorsPage = lazy(() => import('./pages/Yukti26SponsorsPage'))
 const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
 const OperationsPortalPage = lazy(() => import('./pages/OperationsPortalPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
+import RegistrationSection from './components/RegistrationSection'
 import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
@@ -45,6 +45,23 @@ export default function App() {
   }, [])
 
   // Sync clean browser URL without full reload (preserves SEO navigation & direct sharing)
+  // Registration lives inside the homepage now. /register and every
+  // Register button scroll to the #register section instead of loading a
+  // separate gateway page.
+  const scrollToRegistration = () => {
+    const land = () => {
+      const el = document.getElementById('register')
+      if (!el) return false
+      const top = el.getBoundingClientRect().top + window.scrollY - 76
+      window.scrollTo({ top, behavior: 'smooth' })
+      return true
+    }
+    if (land()) return
+    requestAnimationFrame(() => {
+      if (!land()) setTimeout(land, 160)
+    })
+  }
+
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname.toLowerCase()
@@ -52,9 +69,9 @@ export default function App() {
       else if (path.includes('management')) setCurrentPage('management')
       else if (path.includes('cultural')) setCurrentPage('cultural')
       else if (path.includes('register') || path.includes('portal')) {
-        // Registration is closed until the backend is wired: a direct hit on
-        // /register lands on the home page and the address bar follows it.
-        if (REGISTRATION_OPEN) setCurrentPage('portal')
+        // /register is the homepage with the registration section in view.
+        // While the flag is off the address bar follows the visitor home.
+        if (REGISTRATION_OPEN) setCurrentPage('home')
         else {
           if (window.location.pathname !== '/') window.history.replaceState({ pageId: 'home' }, '', '/')
           setCurrentPage('home')
@@ -74,6 +91,9 @@ export default function App() {
 
     // Initial check from URL
     handlePopState()
+    if (window.location.pathname.toLowerCase().includes('register')) {
+      setTimeout(scrollToRegistration, 240)
+    }
     // A shared link can carry a #target; land on it once the page has mounted.
     if (window.location.hash) scrollToHash(window.location.hash.slice(1))
     window.addEventListener('popstate', handlePopState)
@@ -81,12 +101,14 @@ export default function App() {
   }, [])
 
   const navigateTo = (pageId) => {
-    // Every route into the registration portal goes through here. While the flag
-    // is off the click is inert: no page change, no URL change, no scroll.
+    // Every route into registration goes through here. While the flag is off
+    // the click is inert: no page change, no URL change, no scroll.
     if (pageId === 'portal' && !REGISTRATION_OPEN) return
-    setCurrentPage(pageId)
+    const targetPage = pageId === 'portal' ? 'home' : pageId
+    setCurrentPage(targetPage)
     setMenuOpen(false)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (pageId === 'portal') scrollToRegistration()
+    else window.scrollTo({ top: 0, behavior: 'smooth' })
 
     const pathMap = {
       home: '/',
@@ -655,21 +677,6 @@ export default function App() {
         </>
       )}
 
-      {currentPage === 'portal' && REGISTRATION_OPEN && (
-        <>
-          <SEOHead
-            title="Registration Portal — Delegate Passes & Arena Entry"
-            description="Register your delegation and team for YUKTI '27 at Thiagarajar School of Management (TSM), Madurai."
-            path="/register"
-          />
-          <RegistrationPortalPage
-            onBackToHome={() => navigateTo('home')}
-            onOpenPass={() => navigateTo('pass')}
-            onReceiptModalToggle={(open) => setHideGlobalFooter(open)}
-          />
-        </>
-      )}
-
       {currentPage === 'pass' && (
         <DelegatePassPage
           onBackToHome={() => navigateTo('home')}
@@ -1003,6 +1010,14 @@ export default function App() {
               </div>
             </div>
           </section>
+
+          {/* ═══ REGISTRATION (the /register destination) ═══ */}
+          {REGISTRATION_OPEN && (
+            <RegistrationSection
+              onOpenPass={() => navigateTo('pass')}
+              onReceiptModalToggle={setHideGlobalFooter}
+            />
+          )}
 
           {/* ═══ NEW: WHY ATTEND SECTION ═══ */}
           <section className="section why-attend-section">
