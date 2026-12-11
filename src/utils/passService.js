@@ -93,11 +93,14 @@ export const checkInPass = (code, token) => rpc('check_in_pass', { p_code: code 
  * reason to the operator.
  */
 /** The configured provider, or null. Read before the send is claimed. */
-async function mailProvider() {
-  const endpoint = (await readSiteValue('pass_mail_endpoint') || '').trim()
-  const key = (await readSiteValue('pass_mail_key') || '').trim()
+async function mailProvider(token) {
+  // The key is hidden from anyone who is not signed in to the console, so the
+  // operator's own token has to travel with the read.
+  const endpoint = ((await readSiteValue('pass_mail_endpoint', token)) || '').trim()
+  const key = ((await readSiteValue('pass_mail_key', token)) || '').trim()
   if (!endpoint || !key) return null
-  return { endpoint, key }
+  const from = ((await readSiteValue('pass_mail_from', token)) || '').trim() || DEFAULT_MAIL_FROM
+  return { endpoint, key, from }
 }
 
 export async function sendPassEmail(pass, provider, pdf) {
@@ -111,7 +114,7 @@ export async function sendPassEmail(pass, provider, pdf) {
   const { endpoint, key } = conf
   // One config value holds the sender, so swapping to a college address later
   // is a single row change, not a code change.
-  const from = ((await readSiteValue('pass_mail_from')) || '').trim() || DEFAULT_MAIL_FROM
+  const from = conf.from || DEFAULT_MAIL_FROM
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -164,7 +167,7 @@ export async function sendPassEmail(pass, provider, pdf) {
 export async function sendPass(regId, token, email) {
   // Check the provider before the claim: a send that cannot happen must not
   // leave the docket marked as mailed, even if the operator closes the tab.
-  const provider = await mailProvider()
+  const provider = await mailProvider(token)
   const pass = await issuePass(regId, token)
   if (!provider) {
     return { sent: false, already: false, pass, reason: 'no_mail_provider' }
