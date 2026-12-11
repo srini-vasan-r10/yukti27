@@ -51,3 +51,42 @@ export async function loadAdminConsolePath() {
 export function adminConsolePath() {
   return cachedAdminConsolePath() || window.location.pathname
 }
+
+const VOLUNTEER_CACHE = 'yk27.volunteer_path'
+
+export function cachedVolunteerPath() {
+  try {
+    const value = sessionStorage.getItem(VOLUNTEER_CACHE)
+    return value && value.startsWith('/') ? value : null
+  } catch {
+    return null
+  }
+}
+
+export async function loadVolunteerPath() {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_config`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ config_key: 'volunteer_path' }),
+    })
+    if (res.ok) {
+      const value = await res.json()
+      if (typeof value === 'string' && value.startsWith('/')) {
+        try {
+          sessionStorage.setItem(VOLUNTEER_CACHE, value)
+        } catch {
+          /* private mode: the value still works for this page */
+        }
+        return value
+      }
+    }
+  } catch {
+    /* offline or blocked: fall through to the session copy */
+  }
+  return cachedVolunteerPath()
+}

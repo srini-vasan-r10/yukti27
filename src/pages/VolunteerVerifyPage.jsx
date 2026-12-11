@@ -1,0 +1,400 @@
+import React, { useCallback, useEffect, useState } from 'react'
+import { loadSession, ensureFreshSession, signIn, signOut, fetchMyRole } from '../utils/supabaseAuth'
+import {
+  listPendingPayments,
+  approvePayment,
+  rejectPayment,
+  proofUrlFor,
+  usernameToEmail,
+} from '../utils/volunteerService'
+
+/**
+ * YUKTI '27 — the volunteer payment desk.
+ *
+ * Not the committee console. A volunteer signs in with a username and sees a
+ * queue of payments waiting for a check: the values the delegate submitted on
+ * one side, the screenshot they uploaded on the other. Approving runs the same
+ * chain the console runs. Nothing else about the fest is on this page.
+ */
+
+const money = (value) => {
+  const n = Number(value)
+  return Number.isFinite(n) && n > 0 ? `\u20b9${n.toLocaleString('en-IN')}` : '\u2014'
+}
+
+const when = (iso) => {
+  if (!iso) return '\u2014'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '\u2014'
+  return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
+const GOLD = '#F5D77F'
+const LINE = 'rgba(197,155,60,0.35)'
+const CARD = { background: 'linear-gradient(160deg, #1F0E2C 0%, #150A21 100%)', border: `1px solid ${LINE}`, borderRadius: '16px' }
+
+const label = {
+  fontFamily: "'Space Grotesk', 'Helvetica Neue', Arial, sans-serif",
+  fontSize: '0.68rem',
+  letterSpacing: '0.14em',
+  textTransform: 'uppercase',
+  color: '#C59B3C',
+}
+
+export default function VolunteerVerifyPage() {
+  const [session, setSession] = useState(null)
+  const [role, setRole] = useState(null)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [queue, setQueue] = useState([])
+  const [openId, setOpenId] = useState('')
+  const [note, setNote] = useState('')
+  const [shot, setShot] = useState({})
+  const [loading, setLoading] = useState(false)
+
+  // The desk is its own page: the marketing header and footer would only get in
+  // the way of a volunteer working through a queue.
+  useEffect(() => {
+    document.body.classList.add('volunteer-desk')
+    const style = document.createElement('style')
+    style.id = 'volunteer-desk-style'
+    style.textContent = '.volunteer-desk .topbar, .volunteer-desk footer, .volunteer-desk .site-footer, .volunteer-desk canvas { display: none !important; }'
+    document.head.appendChild(style)
+    return () => {
+      document.body.classList.remove('volunteer-desk')
+      const existing = document.getElementById('volunteer-desk-style')
+      if (existing) existing.remove()
+    }
+  }, [])
+
+  const refresh = useCallback(async (active) => {
+    const fresh = (await ensureFreshSession(active)) || active
+    if (!fresh) return []
+    setLoading(true)
+    try {
+      const rows = await listPendingPayments(fresh.access_token)
+      setQueue(rows)
+      return rows
+    } catch (err) {
+      setError(err.message || 'Could not load the queue.')
+      return []
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const saved = loadSession()
+    if (!saved) return
+    setSession(saved)
+    ;(async () => {
+      try {
+        const fresh = (await ensureFreshSession(saved)) || saved
+        const row = await fetchMyRole(fresh.access_token)
+        setRole(row?.role || null)
+        if (row?.role) await refresh(fresh)
+      } catch {
+        setRole(null)
+      }
+    })()
+  }, [refresh])
+
+  const doSignIn = async (event) => {
+    event.preventDefault()
+    setError('')
+    setNotice('')
+    setBusy('signin')
+    try {
+      const next = await signIn(usernameToEmail(username), password)
+      setSession(next)
+      const row = await fetchMyRole(next.access_token)
+      if (!row || !['volunteer', 'super_admin', 'finance'].includes(row.role)) {
+        await signOut(next)
+        setSession(null)
+        throw new Error('This account is not a volunteer account.')
+      }
+      setRole(row.role)
+      setPassword('')
+      await refresh(next)
+    } catch (err) {
+      setError(err.message || 'Could not sign in.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const openDocket = async (docket) => {
+    setError('')
+    setNotice('')
+    setNote('')
+    setOpenId(openId === docket.reg_id ? '' : docket.reg_id)
+    if (shot[docket.reg_id] || !docket.proof_path || !session) return
+    try {
+      const url = await proofUrlFor(docket.proof_path, session.access_token)
+      setShot((prev) => ({ ...prev, [docket.reg_id]: url }))
+    } catch {
+      setShot((prev) => ({ ...prev, [docket.reg_id]: '' }))
+    }
+  }
+
+  const approve = async (docket) => {
+    setError('')
+    setNotice('')
+    setBusy(`approve:${docket.reg_id}`)
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      const result = await approvePayment(docket, note, fresh.access_token)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      const mailed = result.mail && result.mail.sent
+      setNotice(
+        mailed
+          ? `${docket.code || docket.reg_id} approved. The pass is on its way to ${docket.email}.`
+          : `${docket.code || docket.reg_id} approved. The pass was not mailed: ${result.mail?.reason || 'no mail provider'}.`,
+      )
+      setOpenId('')
+      await refresh(fresh)
+    } catch (err) {
+      setError(err.message || 'The approval did not go through.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const reject = async (docket) => {
+    if (!note.trim()) {
+      setError('Say what is wrong before rejecting, so the delegate can fix it.')
+      return
+    }
+    setError('')
+    setNotice('')
+    setBusy(`reject:${docket.reg_id}`)
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      await rejectPayment(docket.reg_id, note.trim(), fresh.access_token)
+      setNotice(`${docket.code || docket.reg_id} rejected. The delegate will be told what to fix.`)
+      setOpenId('')
+      await refresh(fresh)
+    } catch (err) {
+      setError(err.message || 'The rejection did not go through.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  /* ── signed out ─────────────────────────────────────────────── */
+
+  if (!session || !role) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#0b0514', color: '#EDE6F5', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        <form onSubmit={doSignIn} style={{ ...CARD, padding: '28px', width: '100%', maxWidth: '380px' }}>
+          <div style={label}>YUKTI &rsquo;27 &middot; TSM Madurai</div>
+          <h1 style={{ fontSize: '1.5rem', margin: '6px 0 4px', color: GOLD }}>Payment desk</h1>
+          <p style={{ color: '#b9aecb', fontSize: '0.86rem', margin: '0 0 20px' }}>
+            Volunteer sign-in. Approve the payments you have checked.
+          </p>
+          <input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="Username"
+            autoComplete="username"
+            style={inputStyle}
+          />
+          <input
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password"
+            type="password"
+            autoComplete="current-password"
+            style={{ ...inputStyle, marginTop: '10px' }}
+          />
+          {error && <div style={{ color: '#ffb4a2', fontSize: '0.8rem', marginTop: '12px' }}>{error}</div>}
+          <button type="submit" disabled={busy === 'signin'} style={buttonStyle}>
+            {busy === 'signin' ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+      </div>
+    )
+  }
+
+  /* ── signed in ──────────────────────────────────────────────── */
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#0b0514', color: '#EDE6F5', padding: '28px 18px 60px' }}>
+      <div style={{ maxWidth: '1080px', margin: '0 auto' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px', flexWrap: 'wrap' }}>
+          <div>
+            <div style={label}>YUKTI &rsquo;27 &middot; TSM Madurai</div>
+            <h1 style={{ fontSize: '1.6rem', margin: '6px 0 2px', color: GOLD }}>Payments to check</h1>
+            <div style={{ color: '#b9aecb', fontSize: '0.84rem' }}>
+              {queue.length} waiting &middot; signed in as {role === 'volunteer' ? 'volunteer' : role}
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button type="button" onClick={() => refresh(session)} style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '10px 16px', background: 'transparent', border: `1px solid ${LINE}`, color: GOLD }}>
+              {loading ? 'Refreshing…' : 'Refresh'}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await signOut(session)
+                setSession(null)
+                setRole(null)
+                setQueue([])
+              }}
+              style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '10px 16px', background: 'transparent', border: `1px solid ${LINE}`, color: '#b9aecb' }}
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+
+        {error && <div style={{ ...CARD, padding: '14px 16px', marginTop: '18px', borderColor: 'rgba(255,120,100,0.5)', color: '#ffb4a2', fontSize: '0.86rem' }}>{error}</div>}
+        {notice && <div style={{ ...CARD, padding: '14px 16px', marginTop: '18px', borderColor: 'rgba(155,227,168,0.5)', color: '#9be3a8', fontSize: '0.86rem' }}>{notice}</div>}
+
+        {queue.length === 0 && !loading && (
+          <div style={{ ...CARD, padding: '22px', marginTop: '20px', color: '#b9aecb' }}>
+            Nothing is waiting for a check right now. New payments appear here as delegates submit them.
+          </div>
+        )}
+
+        <div style={{ display: 'grid', gap: '14px', marginTop: '20px' }}>
+          {queue.map((docket) => {
+            const open = openId === docket.reg_id
+            const working = busy.endsWith(docket.reg_id)
+            return (
+              <div key={docket.reg_id} style={{ ...CARD, padding: '18px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
+                  <div>
+                    <div style={{ ...label, color: GOLD, letterSpacing: '0.1em' }}>{docket.code || docket.reg_id}</div>
+                    <div style={{ fontSize: '1.15rem', fontWeight: 600, marginTop: '4px' }}>{docket.name}</div>
+                    <div style={{ color: '#b9aecb', fontSize: '0.84rem', marginTop: '2px' }}>
+                      {[docket.team_name, docket.college].filter(Boolean).join(' \u00b7 ') || '\u2014'}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ color: GOLD, fontSize: '1.15rem', fontWeight: 700 }}>{money(docket.amount)}</div>
+                    <div style={{ color: '#b9aecb', fontSize: '0.78rem' }}>submitted {when(docket.submitted_at)}</div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '10px', marginTop: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <button type="button" onClick={() => openDocket(docket)} style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '9px 16px', background: open ? 'transparent' : GOLD, color: open ? GOLD : '#0b0514', border: `1px solid ${GOLD}` }}>
+                    {open ? 'Hide the check' : 'Check this payment'}
+                  </button>
+                  <span style={{ color: '#b9aecb', fontSize: '0.8rem' }}>UTR {docket.utr || '\u2014'}</span>
+                </div>
+
+                {open && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginTop: '16px' }}>
+                    <div>
+                      <div style={{ ...label, marginBottom: '8px' }}>What the delegate submitted</div>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+                        <tbody>
+                          {[
+                            ['Code', docket.code],
+                            ['Name', docket.name],
+                            ['Team', docket.team_name],
+                            ['College', docket.college],
+                            ['Arena', (docket.arenas || []).map((a) => a.title).join(', ') || docket.event_title],
+                            ['Participants', docket.participants],
+                            ['Amount', money(docket.amount)],
+                            ['UTR', docket.utr],
+                          ].map(([k, v]) => (
+                            <tr key={k}>
+                              <td style={{ padding: '6px 0', color: '#b9aecb', width: '42%' }}>{k}</td>
+                              <td style={{ padding: '6px 0', color: '#EDE6F5', fontWeight: k === 'Code' || k === 'Amount' ? 700 : 400 }}>{v || '\u2014'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div>
+                      <div style={{ ...label, marginBottom: '8px' }}>What the screenshot shows</div>
+                      {shot[docket.reg_id] ? (
+                        <a href={shot[docket.reg_id]} target="_blank" rel="noreferrer">
+                          <img
+                            src={shot[docket.reg_id]}
+                            alt="Payment screenshot"
+                            style={{ width: '100%', maxHeight: '540px', objectFit: 'contain', borderRadius: '12px', border: `1px solid ${LINE}`, background: '#0b0514' }}
+                          />
+                        </a>
+                      ) : (
+                        <div style={{ color: '#b9aecb', fontSize: '0.84rem', border: `1px dashed ${LINE}`, borderRadius: '12px', padding: '18px', textAlign: 'center' }}>
+                          {docket.proof_path ? 'Loading the screenshot…' : 'No screenshot was attached to this payment.'}
+                        </div>
+                      )}
+                      <div style={{ color: '#b9aecb', fontSize: '0.76rem', marginTop: '6px' }}>Tap the image to open it full size.</div>
+                    </div>
+                  </div>
+                )}
+
+                {open && (
+                  <div style={{ marginTop: '16px', borderTop: `1px solid ${LINE}`, paddingTop: '14px' }}>
+                    <div style={{ ...label, marginBottom: '8px' }}>Note (required to reject)</div>
+                    <textarea
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      rows={2}
+                      placeholder="What you saw, or what is wrong with this payment"
+                      style={{ ...inputStyle, resize: 'vertical', minHeight: '58px' }}
+                    />
+                    <div style={{ display: 'flex', gap: '10px', marginTop: '12px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        disabled={working}
+                        onClick={() => approve(docket)}
+                        style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '11px 22px', background: '#9be3a8', color: '#0b0514' }}
+                      >
+                        {busy === `approve:${docket.reg_id}` ? 'Approving…' : 'Approve and send the pass'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={working}
+                        onClick={() => reject(docket)}
+                        style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '11px 22px', background: 'transparent', border: '1px solid rgba(255,120,100,0.6)', color: '#ffb4a2' }}
+                      >
+                        {busy === `reject:${docket.reg_id}` ? 'Rejecting…' : 'Reject'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const inputStyle = {
+  width: '100%',
+  padding: '12px 14px',
+  borderRadius: '10px',
+  border: '1px solid rgba(197,155,60,0.35)',
+  background: 'rgba(255,255,255,0.04)',
+  color: '#EDE6F5',
+  fontSize: '0.92rem',
+  outline: 'none',
+  boxSizing: 'border-box',
+}
+
+const buttonStyle = {
+  width: '100%',
+  marginTop: '16px',
+  padding: '12px 18px',
+  borderRadius: '10px',
+  border: 'none',
+  background: GOLD,
+  color: '#0b0514',
+  fontWeight: 700,
+  fontSize: '0.92rem',
+  cursor: 'pointer',
+}

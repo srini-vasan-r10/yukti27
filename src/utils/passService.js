@@ -184,6 +184,7 @@ export async function sendPass(regId, token, email) {
   if (!claim || claim.sent !== true) {
     return { sent: false, already: true, pass, reason: 'already_sent' }
   }
+  const passSentAt = claim.sent_at || ''
   const mail = await sendPassEmail(pass, provider, pdf)
   if (!mail.sent) {
     try {
@@ -193,5 +194,5 @@ export async function sendPass(regId, token, email) {
     }
     return { sent: false, already: false, pass, reason: mail.reason }
   }
-  return { sent: true, pass }
+  return { sent: true, pass, passSentAt }
 }

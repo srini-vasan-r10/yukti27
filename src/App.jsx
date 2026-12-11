@@ -11,12 +11,14 @@ const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
 const OperationsPortalPage = lazy(() => import('./pages/OperationsPortalPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
+const VolunteerVerifyPage = lazy(() => import('./pages/VolunteerVerifyPage'))
 const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
 const PassViewPage = lazy(() => import('./pages/PassViewPage'))
 import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath } from './utils/siteConfig'
+import { loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 
 export default function App() {
   const canvasRef = useRef(null)
@@ -87,6 +89,7 @@ export default function App() {
       else if (path.includes('volunteer')) setCurrentPage('volunteer')
       else if (path.includes('supervisor')) setCurrentPage('supervisor')
       else if (path.includes('finance')) setCurrentPage('finance')
+      else if (cachedVolunteerPath() && path === cachedVolunteerPath()) setCurrentPage('volunteerverify')
       else if (cachedAdminConsolePath() && path === cachedAdminConsolePath()) setCurrentPage('console')
       else if (path.includes('admin')) setCurrentPage('admin')
       else if (path.includes('spot')) setCurrentPage('spot')
@@ -110,6 +113,11 @@ export default function App() {
       if (cancelled || !consolePath) return
       const here = (window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
       if (here === consolePath) setCurrentPage('console')
+    })
+    loadVolunteerPath().then((volPath) => {
+      if (cancelled || !volPath) return
+      const here = (window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
+      if (here === volPath) setCurrentPage('volunteerverify')
     })
     return () => { cancelled = true }
   }, [])
@@ -711,6 +719,7 @@ export default function App() {
         </Suspense>
       )}
       {currentPage === 'console' && <AdminConsolePage />}
+      {currentPage === 'volunteerverify' && <VolunteerVerifyPage />}
 
       {currentPage === 'sponsors' && (
         <>
