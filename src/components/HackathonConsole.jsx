@@ -154,6 +154,15 @@ const NEOFETCH_WORD = [
   { tone: 'nf-gold', rows: ['█████', '    █', '   █ ', '  █  ', '  █  '] },
 ]
 
+// The facts beside the wordmark: the track's own, in the console's mono face.
+const NEOFETCH_FACTS = [
+  'yukti27@tsm',
+  'HACKATHON \u2014 AI for Business Reinvention',
+  'Open to engineering students, UG & PG',
+  'Team build, 2 to 3 members \u00b7 \u20b9500 entry',
+  'Prize pool \u20b950,000 \u00b7 POC Gabriah or Preethi Rathna',
+]
+
 // The wordmark is measured, never guessed. Whatever the device does to font
 // sizes, the art is rendered, its natural width read against the terminal's own
 // content width, and scaled down to fit. The wrapper clips, so nothing can ever
