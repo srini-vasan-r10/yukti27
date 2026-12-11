@@ -3081,3 +3081,27 @@ body.yconsole-open .topbar{display:none}
   .yconsole-bar{flex-wrap:nowrap;min-width:0}
   .yconsole-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   }
+
+/* ─── Delegate Login (/register) ─────────────────────────────── */
+.delegate-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:16px 20px;margin-bottom:26px;border-radius:14px;
+  border:1px solid rgba(197,155,60,0.28);background:rgba(31,14,44,0.55);
+}
+.delegate-bar-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1rem;color:#fff;margin-top:4px}
+.delegate-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}
+.delegate-tab{
+  padding:12px 10px;border-radius:10px;cursor:pointer;font-weight:700;font-size:.82rem;
+  border:1px solid rgba(197,155,60,0.30);background:transparent;color:#cbd5e1;
+  font-family:'Plus Jakarta Sans',sans-serif;transition:color .2s,border-color .2s,background .2s;
+}
+.delegate-tab:hover{color:#F5D77F;border-color:rgba(197,155,60,0.55)}
+.delegate-tab.is-on{
+  color:#1F0E2C;border-color:#F5D77F;
+  background:linear-gradient(135deg,#F5D77F,#C59B3C);
+}
+.delegate-msg{margin:0 0 16px;padding:10px 14px;border-radius:9px;font-size:.84rem;line-height:1.5}
+.delegate-msg.is-error{background:rgba(220,80,80,0.12);border:1px solid rgba(220,80,80,0.35);color:#f0b4b4}
+.delegate-msg.is-ok{background:rgba(197,155,60,0.12);border:1px solid rgba(197,155,60,0.35);color:#F5D77F}
+.delegate-link{background:none;border:0;padding:0;cursor:pointer;color:#A69CB4;font-size:.78rem;text-decoration:underline}
+.delegate-link:hover{color:#F5D77F}

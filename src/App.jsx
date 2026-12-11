@@ -11,7 +11,7 @@ const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
 const OperationsPortalPage = lazy(() => import('./pages/OperationsPortalPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
-import RegistrationSection from './components/RegistrationSection'
+const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
 import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
@@ -75,13 +75,9 @@ export default function App() {
       else if (path.includes('management')) setCurrentPage('management')
       else if (path.includes('cultural')) setCurrentPage('cultural')
       else if (path.includes('register') || path.includes('portal')) {
-        // /register is the homepage with the registration section in view.
-        // While the flag is off the address bar follows the visitor home.
-        if (REGISTRATION_OPEN) setCurrentPage('home')
-        else {
-          if (window.location.pathname !== '/') window.history.replaceState({ pageId: 'home' }, '', '/')
-          setCurrentPage('home')
-        }
+        // /register is the delegate's own page. Nothing about a delegate shows
+        // anywhere else on the site.
+        setCurrentPage(REGISTRATION_OPEN ? 'portal' : 'home')
       }
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
       else if (path.includes('pass')) setCurrentPage('pass')
@@ -97,9 +93,6 @@ export default function App() {
 
     // Initial check from URL
     handlePopState()
-    if (window.location.pathname.toLowerCase().includes('register')) {
-      setTimeout(() => scrollToRegistration(0), 200)
-    }
     // A shared link can carry a #target; land on it once the page has mounted.
     if (window.location.hash) scrollToHash(window.location.hash.slice(1))
     window.addEventListener('popstate', handlePopState)
@@ -110,11 +103,9 @@ export default function App() {
     // Every route into registration goes through here. While the flag is off
     // the click is inert: no page change, no URL change, no scroll.
     if (pageId === 'portal' && !REGISTRATION_OPEN) return
-    const targetPage = pageId === 'portal' ? 'home' : pageId
-    setCurrentPage(targetPage)
+    setCurrentPage(pageId)
     setMenuOpen(false)
-    if (pageId === 'portal') scrollToRegistration()
-    else window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
 
     const pathMap = {
       home: '/',
@@ -481,7 +472,7 @@ export default function App() {
             className={currentPage === 'home' ? 'active-nav-link' : ''}
             onClick={(e) => { e.preventDefault(); navigateTo('home') }}
           >
-            Home Confluence
+            Home
           </a>
           <a
             href="#management"
@@ -514,7 +505,7 @@ export default function App() {
               style={{ marginTop: '14px', width: '100%' }}
               onClick={() => navigateTo('portal')}
             >
-              Join Confluence
+              Login
             </button>
           )}
         </nav>
@@ -629,7 +620,7 @@ export default function App() {
           </div>
 
           <button className="btn topbar-cta-btn" onClick={() => navigateTo('portal')}>
-            Join Confluence
+            Login
           </button>
 
           {/* Mobile Burger Button */}
@@ -697,6 +688,11 @@ export default function App() {
         <LoginPage navigateTo={navigateTo} onAuthChange={setUserSession} />
       )}
 
+      {currentPage === 'portal' && (
+        <Suspense fallback={null}>
+          <DelegateLoginPage onReceiptModalToggle={setHideGlobalFooter} />
+        </Suspense>
+      )}
       {currentPage === 'console' && <AdminConsolePage />}
 
       {currentPage === 'sponsors' && (
@@ -1017,13 +1013,6 @@ export default function App() {
             </div>
           </section>
 
-          {/* ═══ REGISTRATION (the /register destination) ═══ */}
-          {REGISTRATION_OPEN && (
-            <RegistrationSection
-              onOpenPass={() => navigateTo('pass')}
-              onReceiptModalToggle={setHideGlobalFooter}
-            />
-          )}
 
           {/* ═══ NEW: WHY ATTEND SECTION ═══ */}
           <section className="section why-attend-section">

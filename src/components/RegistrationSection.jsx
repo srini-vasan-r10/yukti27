@@ -63,11 +63,11 @@ const emptyTeams = (ids, previous = {}) => {
   return next
 }
 
-export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }) {
+export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, delegate = null }) {
   const [selectedIds, setSelectedIds] = useState([])
   const [form, setForm] = useState({
-    name: '',
-    email: '',
+    name: delegate?.fullName || '',
+    email: delegate?.email || '',
     phone: '',
     college: '',
     year: ACADEMIC_YEARS[2],

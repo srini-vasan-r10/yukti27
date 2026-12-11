@@ -99,6 +99,25 @@ async function refreshSession(session) {
 }
 
 /** Returns a session with a usable token, refreshing it when it is close to expiry. */
+export async function signUp({ email, password, fullName, phone, college }) {
+  const res = await fetch(`${AUTH}/signup`, {
+    method: 'POST',
+    headers: baseHeaders(),
+    body: JSON.stringify({
+      email: String(email || '').trim().toLowerCase(),
+      password,
+      data: { full_name: fullName || '', phone: phone || '', college: college || '' },
+    }),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not create the account'))
+  const data = await res.json()
+  // A project with email confirmation on returns the user but no token yet.
+  if (!data.access_token) return null
+  const session = toSession(data, email)
+  saveSession(session)
+  return session
+}
+
 export async function ensureFreshSession(session) {
   if (!session) return null
   if (Number(session.expires_at || 0) - 60000 > Date.now()) return session
