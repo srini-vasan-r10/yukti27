@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 const line = (text = '', cls = '') => ({ text, cls })
 
@@ -141,17 +141,22 @@ const TREE_TEXT = [
   ...DIRS[HACK].map((f, i) => `${i === DIRS[HACK].length - 1 ? '    └──' : '    ├──'} ${f}`),
 ]
 
-// The wordmark, spelled out in block letters. Row by row so the console can
-// alternate white and gold down the letters instead of one flat colour.
+// The wordmark, drawn on a 5x7 pixel grid: five cells per letter, one empty
+// cell between letters. Each letter is one SVG path, so the browser can size it
+// to any width and the strokes stay solid - no seams between cells, no clipped
+// rows, nothing to measure or scale in JavaScript.
+const WORD_COLS = 5
+const WORD_ROWS = 7
+const WORD_GAP = 1
 const NEOFETCH_WORD = [
-  { tone: 'nf-white', rows: ['█   █', '█   █', ' █ █ ', '  █  ', '  █  '] },
-  { tone: 'nf-gold', rows: ['█   █', '█   █', '█   █', '█   █', ' ███ '] },
-  { tone: 'nf-white', rows: ['█   █', '█  █ ', '███  ', '█  █ ', '█   █'] },
-  { tone: 'nf-gold', rows: ['█████', '  █  ', '  █  ', '  █  ', '  █  '] },
-  { tone: 'nf-white', rows: ['█████', '  █  ', '  █  ', '  █  ', '█████'] },
-  { tone: 'nf-gold', rows: [' ██  ', ' ██  ', '     ', '     ', '     '] },
-  { tone: 'nf-white', rows: ['█████', '    █', '█████', '█    ', '█████'] },
-  { tone: 'nf-gold', rows: ['█████', '    █', '   █ ', '  █  ', '  █  '] },
+  { tone: 'white', rows: ['#   #', '#   #', ' # # ', '  #  ', '  #  ', '  #  ', '  #  '] },
+  { tone: 'gold',  rows: ['#   #', '#   #', '#   #', '#   #', '#   #', '#   #', ' ### '] },
+  { tone: 'white', rows: ['#   #', '#  # ', '# #  ', '##   ', '# #  ', '#  # ', '#   #'] },
+  { tone: 'gold',  rows: ['#####', '  #  ', '  #  ', '  #  ', '  #  ', '  #  ', '  #  '] },
+  { tone: 'white', rows: ['#####', '  #  ', '  #  ', '  #  ', '  #  ', '  #  ', '#####'] },
+  { tone: 'gold',  rows: ['  #  ', '  #  ', '     ', '     ', '     ', '     ', '     '] },
+  { tone: 'white', rows: ['#####', '    #', '    #', '#####', '#    ', '#    ', '#####'] },
+  { tone: 'gold',  rows: ['#####', '    #', '   # ', '  #  ', '  #  ', '  #  ', '  #  '] },
 ]
 
 // The facts beside the wordmark: the track's own, in the console's mono face.
@@ -163,65 +168,38 @@ const NEOFETCH_FACTS = [
   'Prize pool \u20b950,000 \u00b7 POC Gabriah or Preethi Rathna',
 ]
 
-// The wordmark is measured, never guessed. Whatever the device does to font
-// sizes, the art is rendered, its natural width read against the terminal's own
-// content width, and scaled down to fit. The wrapper clips, so nothing can ever
-// paint outside the frame, and the left edge is pinned to the frame's edge.
-function NeofetchBlock({ word, facts }) {
-  const wrapRef = useRef(null)
-  const artRef = useRef(null)
-  const [fit, setFit] = useState({ scale: 1, height: 0 })
-
-  const measure = () => {
-    const wrap = wrapRef.current
-    const art = artRef.current
-    if (!wrap || !art) return
-    const inner = wrap.clientWidth
-    const natural = art.scrollWidth
-    const scale = natural > 0 && inner > 0 && natural > inner ? inner / natural : 1
-    const height = Math.round(art.scrollHeight * scale)
-    setFit((prev) => (Math.abs(prev.scale - scale) < 0.001 && prev.height === height ? prev : { scale, height }))
-  }
-
-  useLayoutEffect(() => { measure() })
-  useEffect(() => {
-    const wrap = wrapRef.current
-    const ro = wrap && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
-    if (ro && wrap) ro.observe(wrap)
-    window.addEventListener('resize', measure)
-    window.addEventListener('orientationchange', measure)
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure).catch(() => {})
-    const settle = setTimeout(measure, 150)
-    return () => {
-      if (ro) ro.disconnect()
-      window.removeEventListener('resize', measure)
-      window.removeEventListener('orientationchange', measure)
-      clearTimeout(settle)
+// One path per letter: every lit cell is a unit square in the same subpath
+// direction, so the squares union into a single solid shape.
+function glyphPath(rows, offsetX) {
+  let d = ''
+  rows.forEach((row, r) => {
+    for (let c = 0; c < WORD_COLS; c += 1) {
+      if (row[c] === '#') d += `M${offsetX + c} ${r}h1v1h-1z`
     }
-  }, [])
+  })
+  return d
+}
 
+function NeofetchBlock({ word, facts }) {
+  const cols = word.length * (WORD_COLS + WORD_GAP) - WORD_GAP
   return (
     <div className="nf-frame">
-      <div
-        className="nf-art-wrap"
-        ref={wrapRef}
-        style={fit.height ? { height: `${fit.height}px` } : undefined}
-      >
-        <div
-          className="nf-art-col"
-          ref={artRef}
-          style={{ transform: `scale(${fit.scale})`, transformOrigin: 'left top' }}
+      <div className="nf-art-wrap">
+        <svg
+          className="nf-art-svg"
+          viewBox={`0 0 ${cols} ${WORD_ROWS}`}
+          preserveAspectRatio="xMinYMid meet"
+          role="img"
+          aria-label="YUKTI '27"
         >
-          {word[0].rows.map((_, r) => (
-            <div key={r}>
-              {word.map((g, i) => (
-                <span key={i} className={g.tone ? `nf-art ${g.tone}` : 'nf-art'}>
-                  {g.rows[r]}{i < word.length - 1 ? ' ' : ''}
-                </span>
-              ))}
-            </div>
+          {word.map((g, i) => (
+            <path
+              key={i}
+              className={`nf-px-${g.tone}`}
+              d={glyphPath(g.rows, i * (WORD_COLS + WORD_GAP))}
+            />
           ))}
-        </div>
+        </svg>
       </div>
       <div className="nf-fact-col">
         {facts.map((f, i) => <div key={i}>{f}</div>)}
@@ -699,10 +677,12 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
             <input
               ref={inputRef}
               className="yconsole-input"
-              style={{ width: `${Math.max(1, input.length)}ch` }}
+              style={{ width: `calc(${Math.max(1, input.length)}ch + 1px)` }}
               value={input}
               spellCheck="false"
               autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
               onChange={(e) => setInput(e.target.value.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f]/g, ''))}
               onKeyDown={onKeyDown}
               aria-label="Console command"
