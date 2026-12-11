@@ -253,7 +253,13 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight
   }, [lines, viewport])
-  useEffect(() => { inputRef.current && inputRef.current.focus() }, [])
+  // Focus the prompt on a desktop keyboard. On a phone, focusing would raise the
+  // keyboard over the console the moment it opens, and any stray tap lands in the
+  // field, so there the prompt waits for a tap.
+  useEffect(() => {
+    const touch = window.matchMedia('(hover: none) and (pointer: coarse)').matches
+    if (!touch && window.innerWidth > 640) inputRef.current && inputRef.current.focus()
+  }, [])
 
   // Mobile: follow the visual viewport so the soft keyboard never covers the
   // prompt, and lock the page behind the console.
