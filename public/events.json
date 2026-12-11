@@ -1198,14 +1198,14 @@
     "rounds": [],
     "teamSize": "Team of 2 to 3",
     "prizes": "₹50,000",
-    "fee": "₹500",
+    "fee": "₹500 (per participant)",
     "participationType": "team",
-    "paymentModel": "team",
+    "paymentModel": "individual",
     "feeStructure": {
       "amount": 500,
       "currency": "INR",
-      "displayFee": "₹500",
-      "chargedPer": "team",
+      "displayFee": "₹500 (per participant)",
+      "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
     },

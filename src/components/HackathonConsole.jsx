@@ -159,7 +159,7 @@ const NEOFETCH_FACTS = [
   'yukti27@tsm',
   'HACKATHON \u2014 AI for Business Reinvention',
   'Open to engineering students, UG & PG',
-  'Team build, 2 to 3 members \u00b7 \u20b9500 entry',
+  'Team build, 2 to 3 members \u00b7 \u20b9500 per participant',
   'Prize pool \u20b950,000 \u00b7 POC Gabriah or Preethi Rathna',
 ]
 
