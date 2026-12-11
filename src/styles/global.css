@@ -2871,19 +2871,20 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 }
 .yconsole-line{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
 .yconsole-line.nf-block-line{white-space:normal;padding:0}
-.nf-block{display:flex;align-items:flex-start;gap:clamp(12px,1.8vw,26px);margin:18px 0 16px;max-width:100%}
+.nf-frame{display:flex;align-items:flex-start;gap:clamp(12px,1.8vw,26px);margin:18px 0 16px;max-width:100%}
+.nf-art-wrap{flex:0 0 auto;min-width:0;max-width:100%;overflow:hidden}
 .nf-art-col{
-  flex:0 0 auto;min-width:0;
   font-family:'JetBrains Mono',monospace;
-  font-size:min(.98rem,3vw);   /* sized to the console's inner width, never wider */
-  line-height:1;letter-spacing:-.05em;white-space:pre;
+  font-size:min(.98rem,3vw);   /* a starting size; the measured scale is what guarantees the fit */
+  line-height:1;letter-spacing:-.05em;white-space:pre;transform-origin:left top;
 }
 .nf-art-col .nf-art{font-family:inherit;letter-spacing:inherit}
 .nf-art-col .nf-white{color:#f6f1ff;text-shadow:0 0 6px rgba(246,241,255,.55),0 0 14px rgba(198,160,255,.35)}
 .nf-art-col .nf-gold{color:var(--gold-figure);text-shadow:0 0 6px rgba(245,215,127,.6),0 0 16px rgba(197,155,60,.4)}
 .nf-fact-col{flex:1 1 auto;min-width:0;font-family:inherit;font-size:inherit;line-height:1.55;color:#cfc4e4;overflow-wrap:anywhere}
 @media(max-width:640px){
-  .nf-block{flex-direction:column;gap:14px;margin:16px 0 14px}
+  .nf-frame{flex-direction:column;align-items:stretch;gap:14px;margin:16px 0 14px}
+  .nf-art-wrap{width:auto}
 }
 .yconsole-line.out-gold{color:var(--gold-figure)}
 .yconsole-line.out-dim{color:#8d81a8}

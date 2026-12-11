@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const line = (text = '', cls = '') => ({ text, cls })
 
@@ -154,25 +154,72 @@ const NEOFETCH_WORD = [
   { tone: 'nf-gold', rows: ['█████', '    █', '   █ ', '  █  ', '  █  '] },
 ]
 
-// One row of the wordmark: each letter is its own span, so the glow alternates
-// white, gold, white down the word. Every letter keeps its cell, mono-spaced.
-const NEOFETCH_ART = NEOFETCH_WORD[0].rows.map((_, r) =>
-  NEOFETCH_WORD.map((g, i) => ({
-    text: g.rows[r] + (i < NEOFETCH_WORD.length - 1 ? ' ' : ''),
-    cls: g.tone ? `nf-art ${g.tone}` : 'nf-art',
-  })),
-)
+// The wordmark is measured, never guessed. Whatever the device does to font
+// sizes, the art is rendered, its natural width read against the terminal's own
+// content width, and scaled down to fit. The wrapper clips, so nothing can ever
+// paint outside the frame, and the left edge is pinned to the frame's edge.
+function NeofetchBlock({ word, facts }) {
+  const wrapRef = useRef(null)
+  const artRef = useRef(null)
+  const [fit, setFit] = useState({ scale: 1, height: 0 })
 
+  const measure = () => {
+    const wrap = wrapRef.current
+    const art = artRef.current
+    if (!wrap || !art) return
+    const inner = wrap.clientWidth
+    const natural = art.scrollWidth
+    const scale = natural > 0 && inner > 0 && natural > inner ? inner / natural : 1
+    const height = Math.round(art.scrollHeight * scale)
+    setFit((prev) => (Math.abs(prev.scale - scale) < 0.001 && prev.height === height ? prev : { scale, height }))
+  }
 
-// The facts beside the wordmark: the track's own, in a normal face.
-const NEOFETCH_FACTS = [
-  'yukti27@tsm',
-  'HACKATHON \u2014 AI for Business Reinvention',
-  'Open to engineering students, UG & PG',
-  'Team build, 2 to 3 members \u00b7 \u20b9500 entry',
-  'Prize pool \u20b950,000 \u00b7 POC Gabriah or Preethi Rathna',
-]
+  useLayoutEffect(() => { measure() })
+  useEffect(() => {
+    const wrap = wrapRef.current
+    const ro = wrap && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    if (ro && wrap) ro.observe(wrap)
+    window.addEventListener('resize', measure)
+    window.addEventListener('orientationchange', measure)
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure).catch(() => {})
+    const settle = setTimeout(measure, 150)
+    return () => {
+      if (ro) ro.disconnect()
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('orientationchange', measure)
+      clearTimeout(settle)
+    }
+  }, [])
 
+  return (
+    <div className="nf-frame">
+      <div
+        className="nf-art-wrap"
+        ref={wrapRef}
+        style={fit.height ? { height: `${fit.height}px` } : undefined}
+      >
+        <div
+          className="nf-art-col"
+          ref={artRef}
+          style={{ transform: `scale(${fit.scale})`, transformOrigin: 'left top' }}
+        >
+          {word[0].rows.map((_, r) => (
+            <div key={r}>
+              {word.map((g, i) => (
+                <span key={i} className={g.tone ? `nf-art ${g.tone}` : 'nf-art'}>
+                  {g.rows[r]}{i < word.length - 1 ? ' ' : ''}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="nf-fact-col">
+        {facts.map((f, i) => <div key={i}>{f}</div>)}
+      </div>
+    </div>
+  )
+}
 
 // ── Local fallback: understand a question without any network ──────────────
 // Everything here reads from the hackathon's own facts. Nothing is invented,
@@ -474,30 +521,7 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         ])
 
       case 'neofetch': {
-        // One block font for the whole wordmark: every letter the same height,
-        // the same one-cell stroke, on a shared baseline, single-space tracking.
-        // The glow alternates letter by letter, white then gold. The facts sit
-        // beside it in the body face, not the terminal's mono.
-        const artLines = NEOFETCH_WORD[0].rows.map((_, r) => (
-          <div key={r}>
-            {NEOFETCH_WORD.map((g, i) => (
-              <span key={i} className={`nf-art ${g.tone}`}>
-                {g.rows[r]}{i < NEOFETCH_WORD.length - 1 ? ' ' : ''}
-              </span>
-            ))}
-          </div>
-        ))
-        return say([{
-          cls: 'nf-block-line',
-          block: (
-            <div className="nf-block">
-              <div className="nf-art-col">{artLines}</div>
-              <div className="nf-fact-col">
-                {NEOFETCH_FACTS.map((f, i) => <div key={i}>{f}</div>)}
-              </div>
-            </div>
-          ),
-        }])
+        return say([{ cls: 'nf-block-line', block: <NeofetchBlock word={NEOFETCH_WORD} facts={NEOFETCH_FACTS} /> }])
       }
 
       case 'man': {
