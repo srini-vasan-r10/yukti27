@@ -116,6 +116,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 <div className="hack-cell"><span>Theme</span><strong>AI for business reinvention</strong></div>
                 <div className="hack-cell"><span>Format</span><strong>Team build</strong></div>
                 <div className="hack-cell"><span>How to enter</span><strong>YUKTI ’27 portal</strong></div>
+                <div className="hack-cell"><span>POC</span><strong>Gabriah 75581 87784 · Preethi Rathna 98658 84480</strong></div>
               </div>
 
               <div className="hack-actions">
