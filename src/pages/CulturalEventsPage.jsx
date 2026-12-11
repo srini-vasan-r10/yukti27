@@ -114,6 +114,13 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
                   </button>
                 </div>
               </div>
+
+              {cult.poc && (
+                <div className="mgmt-card-poc">
+                  <span className="mono">Event POC</span>
+                  <strong>{cult.poc}</strong>
+                </div>
+              )}
             </div>
           ))}
         </div>

@@ -1640,6 +1640,27 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   gap:16px;
   flex-wrap:wrap;
 }
+.mgmt-card-poc{
+  display:flex;
+  align-items:baseline;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px solid var(--line);
+  font-size:.8rem;
+  color:#b9aecb;
+}
+.mgmt-card-poc .mono{
+  font-size:.68rem;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--gold-border);
+}
+.mgmt-card-poc strong{
+  font-weight:600;
+  color:#f3ecff;
+}
 .meta-col{
   display:flex;
   flex-direction:column;
