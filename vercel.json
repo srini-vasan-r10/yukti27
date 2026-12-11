@@ -15,6 +15,14 @@
   ],
   "rewrites": [
     {
+      "source": "/p/(.*)",
+      "destination": "/"
+    },
+    {
+      "source": "/p",
+      "destination": "/"
+    },
+    {
       "source": "/yk27-admin-6d4f21c9",
       "destination": "/"
     },
