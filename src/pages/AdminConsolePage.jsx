@@ -14,7 +14,7 @@ import {
   clearRecoveryHash,
 } from '../utils/supabaseAuth'
 import DelegatePassCard from '../components/DelegatePassCard'
-import { verifyPaymentRpc, proofSignedUrl, recordPayment } from '../utils/paymentProofService'
+import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive } from '../utils/paymentProofService'
 import { fetchPassByCode, passUrl, sendPass, checkInPass } from '../utils/passService'
 
 /**
@@ -109,6 +109,7 @@ export default function AdminConsolePage() {
   const [proofUrl, setProofUrl] = useState('')
   const [passPreview, setPassPreview] = useState(null)
   const [passLink, setPassLink] = useState('')
+  const [driveLink, setDriveLink] = useState('')
   const [actionBusy, setActionBusy] = useState('')
   const [actionError, setActionError] = useState('')
   const [actionNotice, setActionNotice] = useState('')
@@ -419,7 +420,7 @@ export default function AdminConsolePage() {
         code: next.payment_code,
         name: next.lead_name,
         arenas: items.map((i) => i.event_title).join(' | ') || next.event_title,
-      }).catch(() => {})
+      }, session?.access_token).catch(() => {})
     }
     return next
   }
@@ -430,6 +431,24 @@ export default function AdminConsolePage() {
     setActionBusy('verify')
     try {
       const fresh = (await ensureFreshSession(session)) || session
+      // The screenshot goes to the committee's Drive first: verifying deletes
+      // it from storage, and a failed Drive copy must not lose the evidence.
+      if (row.payment_proof_path) {
+        const items = itemsByDocket[row.reg_id] || []
+        const folder = [row.team_name || row.lead_name, items[0]?.event_title || row.event_title]
+          .filter(Boolean)
+          .join(' - ')
+        const moved = await forwardProofToDrive({
+          path: row.payment_proof_path,
+          token: fresh.access_token,
+          folder,
+        }).catch(() => ({ ok: false }))
+        if (!moved || moved.ok !== true) {
+          setActionError('The screenshot could not be copied to Drive, so nothing was verified. Try again.')
+          return false
+        }
+        setDriveLink(moved.url || '')
+      }
       await verifyPaymentRpc(row.reg_id, fresh.access_token)
       return true
     } catch (err) {
@@ -906,6 +925,13 @@ export default function AdminConsolePage() {
                 <div style={{ marginTop: '10px' }}>
                   <a href={`/p/${encodeURIComponent(detail.payment_code)}`} target="_blank" rel="noreferrer" style={{ color: '#F5D77F', fontSize: '0.84rem' }}>
                     Open the pass page
+                  </a>
+                </div>
+              )}
+              {driveLink && (
+                <div style={{ marginTop: '8px' }}>
+                  <a href={driveLink} target="_blank" rel="noreferrer" style={{ color: '#9be3a8', fontSize: '0.8rem' }}>
+                    Screenshot filed in Drive
                   </a>
                 </div>
               )}

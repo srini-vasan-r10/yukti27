@@ -41,11 +41,11 @@ async function failMessage(res, fallback) {
 /* ── runtime config ─────────────────────────────────────────── */
 
 /** One named value from site_config, or '' when it is missing. */
-export async function readSiteValue(key) {
+export async function readSiteValue(key, token) {
   try {
     const res = await fetch(`${REST}/rpc/get_config`, {
       method: 'POST',
-      headers: authHeaders(null),
+      headers: authHeaders(token),
       body: JSON.stringify({ config_key: key }),
     })
     if (!res.ok) return ''
@@ -115,7 +115,7 @@ export async function uploadProof({ file, regId, email, token }) {
     throw new Error('Send a PNG, JPG, WEBP or PDF file.')
   }
 
-  const drive = await googleWebhook()
+  const drive = null // the console forwards to Drive on verify; see forwardProofToDrive
   if (drive) {
     const base64 = await fileToBase64(file)
     const out = await postToGoogle(drive, {
@@ -219,24 +219,26 @@ const fileToBase64 = (file) =>
   })
 
 /** The one Google Apps Script deployment, when the committee has set it up. */
-async function googleWebhook() {
+async function googleWebhook(token) {
   const url = (await readSiteValue('google_webhook_url')).trim()
-  const key = (await readSiteValue('google_webhook_key')).trim()
+  const key = (await readSiteValue('google_webhook_key', token)).trim()
   if (!url || !key) return null
   return { url, key }
 }
 
 async function postToGoogle(webhook, payload) {
   try {
-    // text/plain keeps Apps Script from answering a CORS preflight.
+    // text/plain, never application/json: Apps Script does not answer the
+    // preflight that application/json triggers. It always answers HTTP 200,
+    // so success is ok:true in the body.
     const res = await fetch(webhook.url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ ...payload, key: webhook.key, sheet_id: await readSiteValue('payments_sheet_id') }),
+      body: JSON.stringify({ ...payload, secret: webhook.key }),
     })
-    if (!res.ok) return { ok: false, message: `Google answered ${res.status}` }
     const body = await res.json().catch(() => ({}))
-    return { ok: body.ok !== false, ...body }
+    if (body && body.ok === true) return body
+    return { ok: false, message: body && (body.error || body.message) ? body.error || body.message : `Google answered ${res.status}` }
   } catch {
     return { ok: false, message: 'Could not reach the Google script.' }
   }
@@ -246,27 +248,55 @@ async function postToGoogle(webhook, payload) {
  * The sheet row: one row per docket, updated on every verify and every send,
  * never appended twice. The script finds the row by the code in column A.
  */
-export async function recordPayment(row) {
-  const webhook = await googleWebhook()
+export async function recordPayment(row, token) {
+  const webhook = await googleWebhook(token)
   if (!webhook) return { ok: false, reason: 'no_google_webhook' }
+  // Keys match the sheet's header row; the script ignores case and punctuation.
   return postToGoogle(webhook, {
-    kind: 'registration',
-    row: [
-      row.code || '',
-      row.name || '',
-      row.email || '',
-      row.phone || '',
-      row.college || '',
-      row.team_name || '',
-      row.arenas || '',
-      Number(row.participants) || 1,
-      Number(row.amount) || 0,
-      row.method || '',
-      row.utr || '',
-      row.status || '',
-      row.verified_by || '',
-      row.verified_at || '',
-      row.pass_sent_at || '',
-    ],
+    kind: 'row',
+    row: {
+      code: row.code || '',
+      'delegate name': row.name || '',
+      email: row.email || '',
+      phone: row.phone || '',
+      college: row.college || '',
+      team: row.team_name || '',
+      arenas: row.arenas || '',
+      participants: Number(row.participants) || 1,
+      amount: Number(row.amount) || 0,
+      method: row.method || '',
+      UTR: row.utr || '',
+      status: row.status || '',
+      'verified by': row.verified_by || '',
+      'verified at': row.verified_at || '',
+      'pass sent at': row.pass_sent_at || '',
+    },
+  })
+}
+
+/**
+ * The console sends the stored screenshot to Drive before it verifies, so the
+ * file lands in the committee's Drive without the delegate's browser ever
+ * holding the Drive secret.
+ */
+export async function forwardProofToDrive({ path, token, folder, filename, mime }) {
+  if (!path) return { ok: false, reason: 'no_path' }
+  const webhook = await googleWebhook(token)
+  if (!webhook) return { ok: false, reason: 'no_google_webhook' }
+  const signed = await proofSignedUrl(path, token)
+  if (!signed) return { ok: false, reason: 'no_signed_url' }
+  const blob = await (await fetch(signed)).blob()
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || '').slice(String(reader.result || '').indexOf(',') + 1))
+    reader.onerror = () => reject(new Error('Could not read the screenshot.'))
+    reader.readAsDataURL(blob)
+  })
+  return postToGoogle(webhook, {
+    kind: 'file',
+    folder: folder || 'YUKTI 27 Payment Proofs',
+    filename: filename || path.split('/').pop(),
+    mime: mime || blob.type || 'image/jpeg',
+    base64,
   })
 }
