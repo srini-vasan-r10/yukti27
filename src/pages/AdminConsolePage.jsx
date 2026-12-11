@@ -13,6 +13,9 @@ import {
   readRecoveryToken,
   clearRecoveryHash,
 } from '../utils/supabaseAuth'
+import DelegatePassCard from '../components/DelegatePassCard'
+import { verifyPaymentRpc, proofSignedUrl } from '../utils/paymentProofService'
+import { fetchPassByCode, passUrl, sendPass, checkInPass } from '../utils/passService'
 
 /**
  * YUKTI '27 — hidden committee console.
@@ -32,20 +35,18 @@ const ROLE_LABELS = {
   finance: 'Finance Team',
 }
 
-const VIEW_BY_ROLE = {
-  super_admin: 'all',
-  president: 'all',
-  vice_president: 'all',
-  events: 'events',
-  operations: 'operations',
-  finance: 'finance',
-}
+// Who may do what. The database enforces the same split; these lists only
+// decide which buttons a role is shown.
+const CAN_VERIFY = ['super_admin', 'finance']
+const CAN_SEND = ['super_admin', 'president', 'vice_president', 'finance', 'events', 'operations']
+const CAN_MONEY = ['super_admin', 'finance']
+const CAN_CHECK_IN = ['super_admin', 'president', 'vice_president', 'events', 'operations']
 
-const VIEW_TITLE = {
-  all: 'All registrations',
-  events: 'Event sign-ups',
-  operations: 'Participant roster',
-  finance: 'Payments and dues',
+const TAB_TITLES = {
+  registrations: 'Registrations',
+  events: 'Events',
+  money: 'Money',
+  accounts: 'Accounts',
 }
 
 const money = (value) => {
@@ -103,7 +104,14 @@ export default function AdminConsolePage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [query, setQuery] = useState('')
-  const [tab, setTab] = useState('data')
+  const [tab, setTab] = useState('registrations')
+  const [detail, setDetail] = useState(null)
+  const [proofUrl, setProofUrl] = useState('')
+  const [passPreview, setPassPreview] = useState(null)
+  const [passLink, setPassLink] = useState('')
+  const [actionBusy, setActionBusy] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [actionNotice, setActionNotice] = useState('')
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -229,7 +237,6 @@ export default function AdminConsolePage() {
     }
   }
 
-  const view = role ? VIEW_BY_ROLE[role.role] || 'all' : 'all'
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -355,6 +362,187 @@ export default function AdminConsolePage() {
     )
   }
 
+  /* ── one docket, opened ─────────────────────────────────────── */
+
+  const isVerified = (row) => {
+    const status = String(row?.status || '').toLowerCase()
+    return status.includes('verified') || status.includes('confirmed') || Boolean(row?.paid_at)
+  }
+
+  const openRow = async (row) => {
+    setDetail(row)
+    setProofUrl('')
+    setPassPreview(null)
+    setPassLink('')
+    setActionError('')
+    setActionNotice('')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      if (row.payment_proof_path) {
+        setProofUrl(await proofSignedUrl(row.payment_proof_path, fresh.access_token))
+      }
+      if (row.payment_code) {
+        setPassPreview(await fetchPassByCode(row.payment_code))
+        setPassLink(await passUrl(row.payment_code))
+      }
+    } catch {
+      /* the panel still shows everything the row carries */
+    }
+  }
+
+  const refresh = async () => {
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      const rows = await fetchRegistrations(fresh.access_token)
+      setRegistrations(rows)
+      try {
+        setItemsByDocket(await fetchRegistrationItems(fresh.access_token, rows.map((r) => r.reg_id)))
+      } catch {
+        /* keep the rosters already loaded */
+      }
+      return rows
+    } catch (err) {
+      setActionError(err.message || 'Could not reload the registrations.')
+      return null
+    }
+  }
+
+  const reloadDetail = async (regId) => {
+    const rows = await refresh()
+    const next = (rows || []).find((row) => row.reg_id === regId)
+    if (next) await openRow(next)
+    return next
+  }
+
+  const runVerify = async (row) => {
+    setActionError('')
+    setActionNotice('')
+    setActionBusy('verify')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      await verifyPaymentRpc(row.reg_id, fresh.access_token)
+      return true
+    } catch (err) {
+      setActionError(err.message || 'Could not verify the payment.')
+      return false
+    } finally {
+      setActionBusy('')
+    }
+  }
+
+  const runSend = async (row) => {
+    setActionError('')
+    setActionNotice('')
+    setActionBusy('send')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      const result = await sendPass(row.reg_id, fresh.access_token, row.email)
+      if (result.sent) {
+        setActionNotice(`Pass mailed to ${row.email}.`)
+      } else if (result.reason === 'already_sent') {
+        setActionNotice('A pass was already sent for this docket, so nothing was mailed again.')
+      } else if (result.reason === 'no_mail_provider') {
+        setActionNotice('Pass generated. Not sent yet: no mail provider is configured, so nothing left the building.')
+      } else {
+        setActionNotice(`Pass generated, but the mail did not go (${result.reason}). The send is released, so the button works again.`)
+      }
+      return result
+    } catch (err) {
+      setActionError(err.message || 'Could not send the pass.')
+      return null
+    } finally {
+      setActionBusy('')
+    }
+  }
+
+  const verifyAndSend = async (row) => {
+    if (!isVerified(row)) {
+      const ok = await runVerify(row)
+      if (!ok) return
+    }
+    await runSend(row)
+    await reloadDetail(row.reg_id)
+  }
+
+  const verifyOnly = async (row) => {
+    const ok = await runVerify(row)
+    if (!ok) return
+    setActionNotice('Payment verified. The pass is ready to send.')
+    await reloadDetail(row.reg_id)
+  }
+
+  const sendOnly = async (row) => {
+    await runSend(row)
+    await reloadDetail(row.reg_id)
+  }
+
+  const doCheckIn = async (row) => {
+    if (!row.payment_code) {
+      setActionError('This docket has no pass code yet.')
+      return
+    }
+    setActionError('')
+    setActionBusy('checkin')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      const result = await checkInPass(row.payment_code, fresh.access_token)
+      setActionNotice(result?.already ? 'This delegate was already checked in.' : `Checked in: ${result?.name || row.lead_name}.`)
+      await reloadDetail(row.reg_id)
+    } catch (err) {
+      setActionError(err.message || 'Could not check this pass in.')
+    } finally {
+      setActionBusy('')
+    }
+  }
+
+  /* ── per-arena numbers ──────────────────────────────────────── */
+
+  const arenaLines = (() => {
+    const map = new Map()
+    visible.forEach((row) => {
+      const items = itemsByDocket[row.reg_id] || []
+      const list = items.length
+        ? items
+        : [{ event_id: row.event_id, event_title: row.event_title, quantity: 1, fee_amount: Number(row.payable_amount) || 0, team_members: row.team_members }]
+      list.forEach((item) => {
+        const key = item.event_title || 'Unassigned'
+        const entry = map.get(key) || { event: key, dockets: 0, people: 0, collected: 0, dues: 0, rosters: [] }
+        entry.dockets += 1
+        entry.people += Number(item.quantity) || 1
+        const value = (Number(item.fee_amount) || 0) * (Number(item.quantity) || 1)
+        if (isVerified(row)) entry.collected += value
+        else entry.dues += value
+        if (item.team_members) entry.rosters.push(`${row.lead_name}: ${item.team_members}`)
+        map.set(key, entry)
+      })
+    })
+    return Array.from(map.values()).sort((a, b) => b.dockets - a.dockets)
+  })()
+
+  const awaiting = visible.filter((row) => String(row.status || '').toLowerCase().includes('submitted'))
+
+  const pendingAmount = visible
+    .filter((row) => !isVerified(row))
+    .reduce((sum, row) => sum + (Number(row.payable_amount) || 0), 0)
+
+  const statusChip = (row) => {
+    const verified = isVerified(row)
+    const submitted = String(row.status || '').toLowerCase().includes('submitted')
+    const color = verified ? '#9be3a8' : submitted ? '#F5D77F' : '#ffb4a2'
+    return <span style={{ color, fontSize: '0.78rem' }}>{row.status || 'Pending Payment'}</span>
+  }
+
+  const rolesWith = (list) => (role && list.includes(role.role) ? true : false)
+  const tabs = [
+    { id: 'registrations', show: true },
+    { id: 'events', show: true },
+    { id: 'money', show: rolesWith(CAN_MONEY) },
+    { id: 'accounts', show: role?.role === 'super_admin' },
+  ].filter((t) => t.show)
+
+  const showTotals = rolesWith(['super_admin', 'president', 'vice_president', 'finance'])
+  const showMoneyColumns = rolesWith(CAN_MONEY)
+
   // Every arena the delegate picked, one line each. Older dockets carry a
   // single event_title and fall back to it.
   const eventCell = (row) => {
@@ -372,49 +560,393 @@ export default function AdminConsolePage() {
     )
   }
 
-  const dataColumns = () => {
-    const base = [
-      { key: 'reg_id', label: 'Docket', render: (row) => <strong>{row.reg_id}</strong> },
-      { key: 'created_at', label: 'Received', render: (row) => when(row.created_at) },
-      { key: 'lead_name', label: 'Lead', render: (row) => <><div>{row.lead_name}</div><div style={{ color: '#a99cbb', fontSize: '0.78rem' }}>{row.college}</div></> },
-    ]
-    if (view === 'operations') {
-      return [
-        ...base,
-        { key: 'event_title', label: 'Events', render: eventCell },
-        { key: 'team_name', label: 'Team', render: (row) => row.team_name || '\u2014' },
-        { key: 'team_members', label: 'Members', render: (row) => row.team_members || '\u2014' },
-        { key: 'phone', label: 'Phone', render: (row) => row.phone },
-        { key: 'status', label: 'Status', render: (row) => row.status },
-      ]
-    }
-    if (view === 'finance') {
-      return [
-        ...base,
-        { key: 'event_title', label: 'Events', render: eventCell },
-        { key: 'participants', label: 'People', render: (row) => row.participants },
-        { key: 'payable_amount', label: 'Amount', render: (row) => money(row.payable_amount) },
-        { key: 'payment_method', label: 'Method', render: (row) => row.payment_method || '\u2014' },
-        { key: 'transaction_ref', label: 'Reference', render: (row) => row.transaction_ref || '\u2014' },
-        { key: 'status', label: 'Status', render: (row) => row.status },
-      ]
-    }
-    return [
-      ...base,
-      { key: 'event_title', label: 'Events', render: eventCell },
-      { key: 'team_name', label: 'Team', render: (row) => row.team_name || '\u2014' },
-      { key: 'participants', label: 'People', render: (row) => row.participants },
-      { key: 'payable_amount', label: 'Amount', render: (row) => money(row.payable_amount) },
-      { key: 'status', label: 'Status', render: (row) => row.status },
-    ]
-  }
+  const baseColumns = [
+    { key: 'reg_id', label: 'Docket', render: (row) => <strong>{row.reg_id}</strong> },
+    { key: 'created_at', label: 'Received', render: (row) => when(row.created_at) },
+    { key: 'lead_name', label: 'Lead', render: (row) => <><div>{row.lead_name}</div><div style={{ color: '#a99cbb', fontSize: '0.78rem' }}>{row.college}</div></> },
+    { key: 'event_title', label: 'Events', render: eventCell },
+    { key: 'team_name', label: 'Team', render: (row) => row.team_name || '\u2014' },
+    { key: 'participants', label: 'People', render: (row) => row.participants },
+  ]
+
+  const registrationColumns = [
+    ...baseColumns,
+    ...(showMoneyColumns
+      ? [{ key: 'payable_amount', label: 'Amount', render: (row) => money(row.payable_amount) }]
+      : []),
+    { key: 'status', label: 'Payment', render: statusChip },
+    {
+      key: 'pass',
+      label: 'Pass',
+      render: (row) => (row.pass_sent_at
+        ? <span style={{ color: '#9be3a8', fontSize: '0.78rem' }}>sent</span>
+        : row.pass_issued_at
+          ? <span style={{ color: '#F5D77F', fontSize: '0.78rem' }}>issued</span>
+          : <span style={{ color: '#8d81a0', fontSize: '0.78rem' }}>{'\u2014'}</span>),
+    },
+    {
+      key: 'open',
+      label: '',
+      render: (row) => (
+        <button type="button" style={{ ...ghostButton, padding: '6px 12px', fontSize: '0.78rem' }} onClick={() => openRow(row)}>
+          Open
+        </button>
+      ),
+    },
+  ]
+
+  const summaryCards = (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+      <div style={{ ...card, padding: '14px 18px', minWidth: '130px' }}>
+        <div style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#C59B3C' }}>Dockets</div>
+        <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{totals.count}</div>
+      </div>
+      <div style={{ ...card, padding: '14px 18px', minWidth: '130px' }}>
+        <div style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#C59B3C' }}>Awaiting payment</div>
+        <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{totals.pending}</div>
+      </div>
+      {showTotals && (
+        <div style={{ ...card, padding: '14px 18px', minWidth: '130px' }}>
+          <div style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#C59B3C' }}>Collected</div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{money(totals.collected)}</div>
+        </div>
+      )}
+      <div style={{ flex: 1, minWidth: '220px' }}>
+        <input style={{ ...input, height: '100%' }} placeholder="Search name, docket, event, college, reference" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
+    </div>
+  )
+
+  const registrationTable = (
+    <div style={{ ...card, overflowX: 'auto' }}>
+      {visible.length === 0 ? (
+        <p style={{ color: '#b9aecb' }}>
+          {busy ? 'Loading\u2026' : 'No registrations yet. Dockets appear here the moment a delegate saves one.'}
+        </p>
+      ) : (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
+          <thead>
+            <tr>{registrationColumns.map((col) => <th key={col.key} style={headCell}>{col.label}</th>)}</tr>
+          </thead>
+          <tbody>
+            {visible.map((row) => (
+              <tr key={row.id || row.reg_id}>
+                {registrationColumns.map((col) => <td key={col.key} style={cell}>{col.render(row)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  )
+
+  const eventsView = (
+    <>
+      {arenaLines.length === 0 ? (
+        <div style={card}>
+          <p style={{ color: '#b9aecb' }}>{busy ? 'Loading\u2026' : 'No event sign-ups yet.'}</p>
+        </div>
+      ) : (
+        <>
+          <div style={{ ...card, marginBottom: '16px', overflowX: 'auto' }}>
+            <h2 style={{ fontSize: '1rem', marginBottom: '12px' }}>Sign-ups per arena</h2>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+              <thead>
+                <tr>
+                  <th style={headCell}>Arena</th>
+                  <th style={headCell}>Dockets</th>
+                  <th style={headCell}>People</th>
+                  {showMoneyColumns && <th style={headCell}>Collected</th>}
+                  {showMoneyColumns && <th style={headCell}>Dues</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {arenaLines.map((row) => (
+                  <tr key={row.event}>
+                    <td style={cell}>{row.event}</td>
+                    <td style={cell}>{row.dockets}</td>
+                    <td style={cell}>{row.people}</td>
+                    {showMoneyColumns && <td style={cell}>{money(row.collected)}</td>}
+                    {showMoneyColumns && <td style={cell}>{money(row.dues)}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div style={card}>
+            <h2 style={{ fontSize: '1rem', marginBottom: '12px' }}>Rosters</h2>
+            {arenaLines.map((row) => (
+              <div key={`roster-${row.event}`} style={{ borderTop: '1px solid rgba(197,155,60,0.18)', padding: '12px 0' }}>
+                <div style={{ color: '#F5D77F', fontSize: '0.9rem', marginBottom: '4px' }}>{row.event}</div>
+                {row.rosters.length === 0 ? (
+                  <div style={{ color: '#8d81a0', fontSize: '0.8rem' }}>Solo entries only.</div>
+                ) : (
+                  row.rosters.map((line, index) => (
+                    <div key={index} style={{ color: '#cbb9a0', fontSize: '0.82rem', lineHeight: 1.6 }}>{line}</div>
+                  ))
+                )}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  )
+
+  const moneyView = (
+    <>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+        <div style={{ ...card, padding: '14px 18px', minWidth: '140px' }}>
+          <div style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#C59B3C' }}>Collected</div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{money(totals.collected)}</div>
+        </div>
+        <div style={{ ...card, padding: '14px 18px', minWidth: '140px' }}>
+          <div style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#C59B3C' }}>Outstanding</div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{money(pendingAmount)}</div>
+        </div>
+        <div style={{ ...card, padding: '14px 18px', minWidth: '140px' }}>
+          <div style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#C59B3C' }}>Awaiting verification</div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{awaiting.length}</div>
+        </div>
+      </div>
+
+      <div style={{ ...card, marginBottom: '16px' }}>
+        <h2 style={{ fontSize: '1rem', marginBottom: '4px' }}>Proofs to verify</h2>
+        <p style={{ color: '#b9aecb', fontSize: '0.84rem', marginBottom: '14px' }}>
+          A docket sits here until someone looks at the screenshot and the UTR. Verifying is what marks it paid and deletes the screenshot.
+        </p>
+        {awaiting.length === 0 ? (
+          <p style={{ color: '#b9aecb' }}>Nothing waiting. Payments that arrive by UPI show up here.</p>
+        ) : (
+          awaiting.map((row) => (
+            <div key={row.reg_id} style={{ borderTop: '1px solid rgba(197,155,60,0.18)', padding: '12px 0', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ fontSize: '0.9rem' }}>{row.lead_name} &middot; <span style={{ color: '#a99cbb' }}>{row.reg_id}</span></div>
+                <div style={{ color: '#cbb9a0', fontSize: '0.8rem' }}>
+                  {money(row.payable_amount)} &middot; UTR {row.utr || 'not given'} &middot; code {row.payment_code || '\u2014'}
+                </div>
+              </div>
+              <button type="button" style={button} onClick={() => openRow(row)}>Open the proof</button>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div style={{ ...card, overflowX: 'auto' }}>
+        <h2 style={{ fontSize: '1rem', marginBottom: '12px' }}>Revenue per arena</h2>
+        {arenaLines.length === 0 ? (
+          <p style={{ color: '#b9aecb' }}>No revenue yet.</p>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+            <thead>
+              <tr>
+                <th style={headCell}>Arena</th>
+                <th style={headCell}>Dockets</th>
+                <th style={headCell}>People</th>
+                <th style={headCell}>Collected</th>
+                <th style={headCell}>Dues</th>
+              </tr>
+            </thead>
+            <tbody>
+              {arenaLines.map((row) => (
+                <tr key={`money-${row.event}`}>
+                  <td style={cell}>{row.event}</td>
+                  <td style={cell}>{row.dockets}</td>
+                  <td style={cell}>{row.people}</td>
+                  <td style={cell}>{money(row.collected)}</td>
+                  <td style={cell}>{money(row.dues)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  )
+
+  const accountsView = (
+    <div style={card}>
+      <h2 style={{ fontSize: '1.05rem', marginBottom: '4px' }}>Console accounts</h2>
+      <p style={{ color: '#b9aecb', fontSize: '0.85rem', marginBottom: '16px' }}>
+        These are the accounts that can open this page. To add one, create the auth user in Supabase and give it a row here.
+      </p>
+      {roles.length === 0 ? (
+        <p style={{ color: '#b9aecb' }}>No roles yet.</p>
+      ) : (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+          <thead>
+            <tr>
+              <th style={headCell}>Email</th>
+              <th style={headCell}>Name</th>
+              <th style={headCell}>Role</th>
+              <th style={headCell}>Active</th>
+            </tr>
+          </thead>
+          <tbody>
+            {roles.map((row) => (
+              <tr key={row.email}>
+                <td style={cell}>{row.email}</td>
+                <td style={cell}>{row.display_name || '\u2014'}</td>
+                <td style={cell}>{ROLE_LABELS[row.role] || row.role}</td>
+                <td style={cell}>{row.is_active === false ? 'No' : 'Yes'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  )
+
+  const detailItems = detail ? (itemsByDocket[detail.reg_id] || []) : []
+
+  const drawer = detail && (
+    <div
+      role="dialog"
+      aria-label="Docket detail"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(6,3,14,0.72)',
+        zIndex: 40,
+        display: 'flex',
+        justifyContent: 'flex-end',
+      }}
+      onClick={(e) => { if (e.target === e.currentTarget) setDetail(null) }}
+    >
+      <div style={{ width: 'min(520px, 100%)', height: '100%', overflowY: 'auto', background: '#120a1e', borderLeft: '1px solid rgba(197,155,60,0.35)', padding: '22px 20px 40px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '14px' }}>
+          <div>
+            <div style={{ fontSize: '0.68rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#C59B3C' }}>Docket</div>
+            <div style={{ fontSize: '1.05rem', fontWeight: 700 }}>{detail.reg_id}</div>
+          </div>
+          <button type="button" style={{ ...ghostButton, padding: '8px 14px' }} onClick={() => setDetail(null)}>Close</button>
+        </div>
+
+        <div style={{ ...card, padding: '16px 16px', marginBottom: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontSize: '1rem' }}>{detail.lead_name}</div>
+              <div style={{ color: '#cbb9a0', fontSize: '0.82rem' }}>{detail.college}{detail.academic_year ? ` \u00b7 ${detail.academic_year}` : ''}</div>
+            </div>
+            {statusChip(detail)}
+          </div>
+          <div style={{ color: '#b9aecb', fontSize: '0.82rem', marginTop: '8px', lineHeight: 1.7 }}>
+            <div>{detail.email}</div>
+            <div>{detail.phone || 'No phone given'}</div>
+            <div>{detail.participants} participant{Number(detail.participants) === 1 ? '' : 's'}{detail.team_name ? ` \u00b7 team ${detail.team_name}` : ''}</div>
+          </div>
+        </div>
+
+        <div style={{ ...card, padding: '16px', marginBottom: '12px' }}>
+          <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '8px' }}>Arenas</div>
+          {detailItems.length === 0 ? (
+            <div style={{ color: '#b9aecb', fontSize: '0.86rem' }}>{detail.event_title || 'No arena recorded'}</div>
+          ) : (
+            detailItems.map((item, index) => (
+              <div key={`${item.event_id}-${index}`} style={{ borderTop: index ? '1px solid rgba(197,155,60,0.16)' : 'none', paddingTop: index ? '8px' : 0, marginTop: index ? '8px' : 0 }}>
+                <div style={{ fontSize: '0.9rem' }}>{item.event_title}{Number(item.quantity) > 1 ? ` \u00d7 ${item.quantity}` : ''}</div>
+                {item.team_members ? <div style={{ color: '#cbb9a0', fontSize: '0.8rem' }}>{item.team_members}</div> : null}
+              </div>
+            ))
+          )}
+        </div>
+
+        <div style={{ ...card, padding: '16px', marginBottom: '12px' }}>
+          <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '8px' }}>Money</div>
+          <div style={{ display: 'grid', gap: '4px', fontSize: '0.85rem', color: '#cbb9a0' }}>
+            <div>Amount <strong style={{ color: '#f4eefc' }}>{money(detail.payable_amount)}</strong></div>
+            <div>Method {detail.payment_method || '\u2014'}</div>
+            <div>Code <span style={{ fontFamily: "'JetBrains Mono',monospace", color: '#F5D77F' }}>{detail.payment_code || '\u2014'}</span></div>
+            <div>UTR {detail.utr || '\u2014'}</div>
+            {detail.verified_at && <div>Verified {when(detail.verified_at)} by {detail.verified_by || '\u2014'}</div>}
+          </div>
+
+          <div style={{ marginTop: '12px' }}>
+            {proofUrl ? (
+              <a href={proofUrl} target="_blank" rel="noreferrer">
+                <img src={proofUrl} alt="Payment screenshot" style={{ width: '100%', borderRadius: '12px', border: '1px solid rgba(197,155,60,0.35)' }} />
+              </a>
+            ) : (
+              <div style={{ color: '#8d81a0', fontSize: '0.8rem' }}>
+                {detail.payment_proof_path
+                  ? 'Screenshot on file but the link could not be signed. Reload the console.'
+                  : isVerified(detail)
+                    ? 'Screenshot deleted when the payment was verified.'
+                    : 'No screenshot attached yet.'}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div style={{ ...card, padding: '16px', marginBottom: '12px' }}>
+          <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '8px' }}>Pass</div>
+          {isVerified(detail) ? (
+            <>
+              <div style={{ color: '#cbb9a0', fontSize: '0.84rem', marginBottom: '10px' }}>
+                {detail.pass_sent_at
+                  ? `Mailed ${when(detail.pass_sent_at)} to ${detail.pass_sent_to || detail.email}`
+                  : detail.pass_issued_at
+                    ? 'Generated. Not sent yet.'
+                    : 'Not generated yet.'}
+                {detail.checked_in_at ? ` \u00b7 checked in ${when(detail.checked_in_at)}` : ''}
+              </div>
+              {passPreview && <DelegatePassCard pass={passPreview} passUrl={passLink} compact />}
+              {detail.payment_code && (
+                <div style={{ marginTop: '10px' }}>
+                  <a href={`/p/${encodeURIComponent(detail.payment_code)}`} target="_blank" rel="noreferrer" style={{ color: '#F5D77F', fontSize: '0.84rem' }}>
+                    Open the pass page
+                  </a>
+                </div>
+              )}
+            </>
+          ) : (
+            <div style={{ color: '#b9aecb', fontSize: '0.84rem' }}>
+              The pass is generated the moment the payment is verified.
+            </div>
+          )}
+        </div>
+
+        {actionError && <p style={{ color: '#ff9b9b', fontSize: '0.84rem', marginBottom: '10px' }}>{actionError}</p>}
+        {actionNotice && <p style={{ color: '#9be3a8', fontSize: '0.84rem', marginBottom: '10px' }}>{actionNotice}</p>}
+
+        <div style={{ display: 'grid', gap: '10px' }}>
+          {!isVerified(detail) && rolesWith(CAN_VERIFY) && (
+            <>
+              <button type="button" style={button} disabled={actionBusy !== ''} onClick={() => verifyAndSend(detail)}>
+                {actionBusy === 'verify' || actionBusy === 'send' ? 'Working\u2026' : 'Verified, send pass'}
+              </button>
+              <button type="button" style={ghostButton} disabled={actionBusy !== ''} onClick={() => verifyOnly(detail)}>
+                Verify without sending
+              </button>
+            </>
+          )}
+          {isVerified(detail) && !detail.pass_sent_at && rolesWith(CAN_SEND) && (
+            <button type="button" style={button} disabled={actionBusy !== ''} onClick={() => sendOnly(detail)}>
+              {actionBusy === 'send' ? 'Sending\u2026' : 'Send pass'}
+            </button>
+          )}
+          {isVerified(detail) && detail.pass_sent_at && rolesWith(CAN_SEND) && (
+            <div style={{ color: '#8d81a0', fontSize: '0.78rem', textAlign: 'center' }}>
+              Already sent. A pass is never mailed twice for the same docket.
+            </div>
+          )}
+          {isVerified(detail) && rolesWith(CAN_CHECK_IN) && (
+            <button type="button" style={ghostButton} disabled={actionBusy !== ''} onClick={() => doCheckIn(detail)}>
+              {detail.checked_in_at ? 'Checked in already' : 'Mark checked in at the desk'}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
 
   return pageShell(
     <>
       <header style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: '22px' }}>
         <div>
           <div style={{ fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#C59B3C' }}>{"YUKTI '27 \u00b7 Committee console"}</div>
-          <h1 style={{ fontSize: '1.6rem', margin: '4px 0 2px' }}>{VIEW_TITLE[view]}</h1>
+          <h1 style={{ fontSize: '1.6rem', margin: '4px 0 2px' }}>{TAB_TITLES[tab]}</h1>
           <div style={{ color: '#b9aecb', fontSize: '0.85rem' }}>
             {role.display_name || session.email}{' \u00b7 '}{ROLE_LABELS[role.role] || role.role}
           </div>
@@ -425,113 +957,25 @@ export default function AdminConsolePage() {
         </div>
       </header>
 
-      {role.role === 'super_admin' && (
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
-          <button style={tab === 'data' ? button : ghostButton} type="button" onClick={() => setTab('data')}>Registrations</button>
-          <button style={tab === 'accounts' ? button : ghostButton} type="button" onClick={() => setTab('accounts')}>Accounts</button>
-        </div>
-      )}
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        {tabs.map((t) => (
+          <button key={t.id} type="button" style={tab === t.id ? button : ghostButton} onClick={() => setTab(t.id)}>
+            {TAB_TITLES[t.id]}
+          </button>
+        ))}
+      </div>
 
       {error && <p style={{ color: '#ff9b9b', fontSize: '0.88rem', marginBottom: '12px' }}>{error}</p>}
       {notice && <p style={{ color: '#9be3a8', fontSize: '0.88rem', marginBottom: '12px' }}>{notice}</p>}
 
-      {tab === 'accounts' && role.role === 'super_admin' ? (
-        <div style={card}>
-          <h2 style={{ fontSize: '1.05rem', marginBottom: '4px' }}>Console accounts</h2>
-          <p style={{ color: '#b9aecb', fontSize: '0.85rem', marginBottom: '16px' }}>
-            These are the accounts that can open this page. To add one, create the auth user in Supabase and give it a row here.
-          </p>
-          {roles.length === 0 ? (
-            <p style={{ color: '#b9aecb' }}>No roles yet.</p>
-          ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
-              <thead>
-                <tr>
-                  <th style={headCell}>Email</th>
-                  <th style={headCell}>Name</th>
-                  <th style={headCell}>Role</th>
-                  <th style={headCell}>Active</th>
-                </tr>
-              </thead>
-              <tbody>
-                {roles.map((row) => (
-                  <tr key={row.email}>
-                    <td style={cell}>{row.email}</td>
-                    <td style={cell}>{row.display_name || '\u2014'}</td>
-                    <td style={cell}>{ROLE_LABELS[row.role] || row.role}</td>
-                    <td style={cell}>{row.is_active === false ? 'No' : 'Yes'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      ) : (
-        <>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
-            <div style={{ ...card, padding: '14px 18px', minWidth: '140px' }}>
-              <div style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#C59B3C' }}>Dockets</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{totals.count}</div>
-            </div>
-            <div style={{ ...card, padding: '14px 18px', minWidth: '140px' }}>
-              <div style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#C59B3C' }}>Awaiting payment</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{totals.pending}</div>
-            </div>
-            <div style={{ ...card, padding: '14px 18px', minWidth: '140px' }}>
-              <div style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#C59B3C' }}>Collected</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{money(totals.collected)}</div>
-            </div>
-            <div style={{ flex: 1, minWidth: '220px' }}>
-              <input style={{ ...input, height: '100%' }} placeholder="Search name, docket, event, college, reference" value={query} onChange={(e) => setQuery(e.target.value)} />
-            </div>
-          </div>
+      {tab !== 'accounts' && summaryCards}
 
-          {view === 'events' && eventSummary.length > 0 && (
-            <div style={{ ...card, marginBottom: '16px' }}>
-              <h2 style={{ fontSize: '1rem', marginBottom: '12px' }}>Sign-ups per event</h2>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
-                <thead>
-                  <tr>
-                    <th style={headCell}>Event</th>
-                    <th style={headCell}>Teams</th>
-                    <th style={headCell}>People</th>
-                    <th style={headCell}>Dues pending</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {eventSummary.map((row) => (
-                    <tr key={row.event}>
-                      <td style={cell}>{row.event}</td>
-                      <td style={cell}>{row.teams}</td>
-                      <td style={cell}>{row.people}</td>
-                      <td style={cell}>{money(row.dues)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+      {tab === 'registrations' && registrationTable}
+      {tab === 'events' && eventsView}
+      {tab === 'money' && moneyView}
+      {tab === 'accounts' && accountsView}
 
-          <div style={{ ...card, overflowX: 'auto' }}>
-            {visible.length === 0 ? (
-              <p style={{ color: '#b9aecb' }}>{busy ? 'Loading\u2026' : 'No registrations yet.'}</p>
-            ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
-                <thead>
-                  <tr>{dataColumns().map((col) => <th key={col.key} style={headCell}>{col.label}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {visible.map((row) => (
-                    <tr key={row.id || row.reg_id}>
-                      {dataColumns().map((col) => <td key={col.key} style={cell}>{col.render(row)}</td>)}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </>
-      )}
+      {drawer}
 
       <p style={{ color: '#6f6480', fontSize: '0.72rem', marginTop: '26px', textAlign: 'center' }}>
         Private committee page. Not indexed, not linked.

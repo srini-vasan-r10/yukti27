@@ -12,6 +12,7 @@ const OperationsPortalPage = lazy(() => import('./pages/OperationsPortalPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
 const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
+const PassViewPage = lazy(() => import('./pages/PassViewPage'))
 import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
@@ -81,6 +82,7 @@ export default function App() {
         setCurrentPage(REGISTRATION_OPEN ? 'portal' : 'home')
       }
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
+      else if (path.startsWith('/p/')) setCurrentPage('passview')
       else if (path.includes('pass')) setCurrentPage('pass')
       else if (path.includes('volunteer')) setCurrentPage('volunteer')
       else if (path.includes('supervisor')) setCurrentPage('supervisor')
@@ -692,6 +694,8 @@ export default function App() {
           onBackToHome={() => navigateTo('home')}
         />
       )}
+
+      {currentPage === 'passview' && <PassViewPage />}
 
       {['volunteer', 'supervisor', 'finance', 'admin', 'spot'].includes(currentPage) && (
         <OperationsPortalPage mode={currentPage} navigateTo={navigateTo} />

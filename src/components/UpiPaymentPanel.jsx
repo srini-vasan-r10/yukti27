@@ -1,0 +1,237 @@
+import React, { useEffect, useMemo, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
+import {
+  readUpiHandle,
+  ensurePaymentCode,
+  buildUpiUri,
+  uploadProof,
+  attachProof,
+  PROOF_ACCEPT_ATTR,
+} from '../utils/paymentProofService'
+import { ensureFreshSession } from '../utils/supabaseAuth'
+
+const rupees = (value) => `\u20b9${Number(value || 0).toLocaleString('en-IN')}`
+
+/**
+ * YUKTI '27 — the payment step of a docket.
+ *
+ * Two ways to pay sit side by side. Online is not switched on until the gateway
+ * keys arrive, so UPI is the live one: pay to the committee handle with the
+ * docket code in the note, then send the screenshot and the UTR. Nothing here
+ * marks anything paid. A committee member does that after looking at the proof.
+ */
+export default function UpiPaymentPanel({ regId, amount, email, session, onDone, onBack }) {
+  const [choice, setChoice] = useState('upi')
+  const [upiHandle, setUpiHandle] = useState(null)
+  const [code, setCode] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [file, setFile] = useState(null)
+  const [utr, setUtr] = useState('')
+  const [codeEcho, setCodeEcho] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const handle = await readUpiHandle()
+      if (cancelled) return
+      setUpiHandle(handle || '')
+      if (handle) {
+        try {
+          const fresh = (await ensureFreshSession(session)) || session
+          const issued = await ensurePaymentCode(regId, fresh?.access_token)
+          if (!cancelled) setCode(issued)
+        } catch (err) {
+          if (!cancelled) setError(err.message || 'Could not issue your payment code.')
+        }
+      }
+      if (!cancelled) setLoading(false)
+    })()
+    return () => { cancelled = true }
+  }, [regId, session])
+
+  const upiUri = useMemo(() => {
+    if (!upiHandle || !code) return ''
+    return buildUpiUri({ vpa: upiHandle, amount, code })
+  }, [upiHandle, code, amount])
+
+  const pickFile = (event) => {
+    const picked = event.target.files && event.target.files[0]
+    setError('')
+    if (!picked) {
+      setFile(null)
+      return
+    }
+    if (picked.size > 5 * 1024 * 1024) {
+      setError('That file is larger than 5 MB. Send a smaller screenshot.')
+      setFile(null)
+      return
+    }
+    setFile(picked)
+  }
+
+  const submit = async (event) => {
+    event.preventDefault()
+    setError('')
+    if (!file) { setError('Attach the screenshot of your payment first.'); return }
+    if (utr.trim().length < 6) { setError('Type the UTR or reference number from your UPI app.'); return }
+    if (code && codeEcho.trim().toUpperCase() !== code.toUpperCase()) {
+      setError(`Type the code exactly as shown above: ${code}`)
+      return
+    }
+
+    setBusy(true)
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      const token = fresh?.access_token
+      if (!token) throw new Error('Your session expired. Sign in again and open this docket.')
+      const path = await uploadProof({ file, regId, email: email || fresh.email, token })
+      await attachProof({ regId, path, utr: utr.trim(), token })
+      if (onDone) onDone({ status: 'Payment Submitted', utr: utr.trim(), code })
+    } catch (err) {
+      setError(err.message || 'Could not send the payment proof.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="upi-panel">
+      <div className="upi-head">
+        <span className="mono gold">Payment</span>
+        <h3>Pay {rupees(amount)}</h3>
+        <p className="upi-sub">
+          Docket <span className="mono">{regId}</span>
+        </p>
+      </div>
+
+      <div className="upi-choice">
+        <button
+          type="button"
+          className={`upi-choice-btn${choice === 'upi' ? ' is-on' : ''}`}
+          onClick={() => setChoice('upi')}
+        >
+          <span className="mono">Pay by UPI QR</span>
+          <em>Any UPI app &middot; instant</em>
+        </button>
+        <button
+          type="button"
+          className={`upi-choice-btn${choice === 'online' ? ' is-on' : ''}`}
+          onClick={() => setChoice('online')}
+        >
+          <span className="mono">Pay online</span>
+          <em>Card, netbanking &middot; being switched on</em>
+        </button>
+      </div>
+
+      {choice === 'online' && (
+        <div className="upi-note">
+          Card and netbanking open once the payment gateway keys are in place. Until then, pay by UPI
+          below, or at the campus registration desk. Your docket is already saved.
+        </div>
+      )}
+
+      {choice === 'upi' && loading && <div className="upi-note">Preparing your payment code&hellip;</div>}
+
+      {choice === 'upi' && !loading && !upiHandle && (
+        <div className="upi-note">
+          UPI collection is not switched on yet. Your docket is saved as Pending Payment, and the fee
+          is collected at the campus registration desk.
+        </div>
+      )}
+
+      {choice === 'upi' && !loading && upiHandle && (
+        <>
+          <div className="upi-code-block">
+            <div className="upi-code-label mono">Your payment code</div>
+            <div className="upi-code">{code || '\u2014'}</div>
+            <div className="upi-code-line">
+              This code is already in the UPI note. Type it back below with the payment screenshot.
+            </div>
+          </div>
+
+          <div className="upi-pay">
+            <div className="upi-qr">
+              {upiUri ? (
+                <QRCodeSVG value={upiUri} size={172} bgColor="#ffffff" fgColor="#0b0514" level="M" />
+              ) : (
+                <div className="upi-qr-empty mono">QR pending</div>
+              )}
+            </div>
+            <div className="upi-pay-side">
+              <div className="upi-amount">{rupees(amount)}</div>
+              <div className="upi-handle mono">{upiHandle}</div>
+              <a className="btn upi-open" href={upiUri || '#'}>Open my UPI app</a>
+              <p className="upi-fineprint">
+                The link carries the amount and the code. If your app asks, confirm the payee name
+                before paying.
+              </p>
+            </div>
+          </div>
+
+          <ol className="upi-steps">
+            <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app, with <span className="mono">{code}</span> in the note.</li>
+            <li><strong>Take a screenshot</strong> of the payment confirmation.</li>
+            <li><strong>Upload the screenshot below</strong> and type the UTR / reference number and your code.</li>
+            <li>A committee member checks it and marks it verified. <strong>That</strong> is what makes it paid.</li>
+          </ol>
+
+          <form className="upi-form" onSubmit={submit}>
+            <div className="upi-form-head">
+              <span className="mono gold">Send the payment for verification</span>
+            </div>
+
+            <label className="upi-file">
+              <input type="file" accept={PROOF_ACCEPT_ATTR} onChange={pickFile} />
+              <span className="upi-file-btn">Choose screenshot</span>
+              <span className="upi-file-name">
+                {file ? `${file.name} \u00b7 ${Math.round(file.size / 1024)} KB` : 'PNG, JPG or PDF, up to 5 MB'}
+              </span>
+            </label>
+
+            <div className="fields-row-2">
+              <div className="field-group">
+                <label className="mono">UTR / reference number *</label>
+                <input
+                  className="portal-input"
+                  value={utr}
+                  onChange={(e) => setUtr(e.target.value)}
+                  placeholder="The 12-digit UTR from your UPI app"
+                  inputMode="numeric"
+                />
+              </div>
+              <div className="field-group">
+                <label className="mono">Your payment code *</label>
+                <input
+                  className="portal-input mono"
+                  value={codeEcho}
+                  onChange={(e) => setCodeEcho(e.target.value)}
+                  placeholder={code || 'YKT-XXXXXX'}
+                />
+              </div>
+            </div>
+
+            {error && <p className="reg-error">{error}</p>}
+
+            <button type="submit" className="btn upi-submit" disabled={busy}>
+              {busy ? 'Sending the proof\u2026' : 'Send for verification'}
+            </button>
+
+            <p className="upi-fineprint">
+              Nothing confirms automatically. Your docket stays <strong>Payment Submitted</strong> until
+              a committee member opens your screenshot and UTR and marks it verified. The screenshot is
+              deleted the moment it is verified.
+            </p>
+          </form>
+        </>
+      )}
+
+      {onBack && (
+        <button type="button" className="upi-back" onClick={onBack}>
+          Back to the docket
+        </button>
+      )}
+    </div>
+  )
+}

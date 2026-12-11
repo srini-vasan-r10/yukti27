@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import ReceiptModal from './ReceiptModal'
+import UpiPaymentPanel from './UpiPaymentPanel'
 import { generateRandomTeamName } from '../utils/teamNameGenerator'
 import { submitToGoogleSheets } from '../utils/googleSheetsService'
 import { submitToPostgres } from '../utils/postgresService'
@@ -220,6 +221,9 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
     if (!selectedEvents.length) return 'Pick at least one arena to register for.'
     if (!form.name.trim()) return 'Enter the delegate name.'
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return 'Enter a valid email address.'
+    if (delegate?.email && form.email.trim().toLowerCase() !== String(delegate.email).toLowerCase()) {
+      return `Register with the address you signed in with (${delegate.email}). The payment proof is matched to it.`
+    }
     if (form.phone.replace(/[^0-9]/g, '').length < 10) return 'Enter a phone number we can reach you on.'
     if (!form.college.trim()) return 'Enter your college or institution.'
 
@@ -270,8 +274,10 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
     submitToGoogleSheets(pending)
 
     if (!razorpayReady) {
+      // The docket is written. The delegate now pays: UPI QR with their code,
+      // then a screenshot and the UTR, which a human verifies.
       setResult(pending)
-      setPhase('done')
+      setPhase('pay')
       return
     }
 
@@ -406,19 +412,54 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
     )
   }
 
+  if (phase === 'pay' && result) {
+    return (
+      <section className="section reg-section" id="register">
+        <div className="reg-wrap">
+          <UpiPaymentPanel
+            regId={result.regId}
+            amount={result.payableAmount}
+            email={result.email}
+            session={delegate}
+            onDone={(payment) => {
+              const submitted = { ...result, status: payment.status, utr: payment.utr, paymentCode: payment.code }
+              rememberLocally(submitted)
+              submitToGoogleSheets(submitted)
+              setResult(submitted)
+              setPhase('done')
+            }}
+            onBack={resetForm}
+          />
+        </div>
+      </section>
+    )
+  }
+
   if (phase === 'done' && result) {
-    const paid = String(result.status || '').toLowerCase().includes('verified')
+    const statusText = String(result.status || '').toLowerCase()
+    const paid = statusText.includes('verified') || statusText.includes('confirmed')
+    const submitted = !paid && statusText.includes('submitted')
     return (
       <section className="section reg-section" id="register">
         <div className="reg-wrap">
           <div className="reg-done">
-            <span className="mono gold">{paid ? 'Payment received' : 'Docket reserved'}</span>
-            <h2>{paid ? 'You are in.' : 'Your docket is open.'}</h2>
+            <span className="mono gold">
+              {paid ? 'Payment verified' : submitted ? 'Payment sent for verification' : 'Docket reserved'}
+            </span>
+            <h2>{paid ? 'You are in.' : submitted ? 'Proof received.' : 'Your docket is open.'}</h2>
             <div className="reg-done-docket mono">{result.regId}</div>
+            {result.paymentCode && (
+              <div className="reg-done-code">
+                <span className="mono">Payment code</span>
+                <strong className="mono">{result.paymentCode}</strong>
+              </div>
+            )}
             <p className="reg-done-lead">
               {paid
-                ? 'Your seats are confirmed. Keep this docket number for the delegate pass desk.'
-                : 'We have your details. The fee is still pending, so the seats are held for you at the campus desk.'}
+                ? 'Your seats are confirmed. Your delegate pass is on its way to the address you registered with.'
+                : submitted
+                  ? 'Your screenshot and UTR are with the committee. Nothing confirms automatically: a committee member opens your proof and marks it verified, and your delegate pass is mailed the moment they do. Keep this docket number.'
+                  : 'We have your details. The fee is still pending, so the seats are held for you at the campus desk.'}
             </p>
 
             <ul className="reg-done-list">
@@ -613,10 +654,10 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
 
               <button type="submit" className="btn reg-submit" disabled={phase === 'paying'}>
                 {phase === 'paying'
-                  ? 'Opening the payment window'
+                  ? 'Saving your docket'
                   : razorpayReady
                     ? `Pay ${formatRupees(total)}`
-                    : 'Reserve my docket'}
+                    : `Continue to payment \u00b7 ${formatRupees(total)}`}
               </button>
 
               {error && <p className="reg-error">{error}</p>}
@@ -624,7 +665,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
               <p className="reg-fineprint">
                 {razorpayReady
                   ? 'Payment runs through Razorpay. Your docket is saved first, so a dropped payment never loses your seats.'
-                  : 'Online payment is not switched on yet. Your docket is saved as Pending Payment and the fee is collected at the campus registration desk.'}
+                  : 'Your docket is saved first, then you pay by UPI QR with a code we give you. A committee member verifies the payment, and your delegate pass follows by mail.'}
               </p>
               <p className="reg-fineprint">
                 {hackathonOnly

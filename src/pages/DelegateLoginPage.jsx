@@ -9,6 +9,7 @@
  */
 import React, { useEffect, useState } from 'react'
 import RegistrationSection from '../components/RegistrationSection'
+import UpiPaymentPanel from '../components/UpiPaymentPanel'
 import { signIn, signUp, signOut, loadSession, requestPasswordReset, fetchMyDocket } from '../utils/supabaseAuth'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
 
@@ -44,6 +45,8 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [payRow, setPayRow] = useState(null)
+  const [docketTick, setDocketTick] = useState(0)
 
   useEffect(() => {
     document.title = "Delegate Login | YUKTI ’27 · TSM"
@@ -59,7 +62,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
     if (!session) { setDocket(null); return undefined }
     fetchMyDocket(session).then((rows) => { if (!cancelled) setDocket(rows) })
     return () => { cancelled = true }
-  }, [session])
+  }, [session, docketTick])
 
   const handleSignIn = async (e) => {
     e.preventDefault()
@@ -158,6 +161,33 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
                     ₹{Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')}
                     {row.participants ? ` · ${row.participants} participant${row.participants > 1 ? 's' : ''}` : ''}
                   </div>
+                  {!String(row.status || '').toLowerCase().includes('verified') && (
+                    <div style={{ marginTop: '10px' }}>
+                      <button
+                        type="button"
+                        className="btn ghost"
+                        onClick={() => setPayRow(payRow === row.reg_id ? null : row.reg_id)}
+                      >
+                        {payRow === row.reg_id
+                          ? 'Close payment'
+                          : String(row.status || '').toLowerCase().includes('submitted')
+                            ? 'Send the proof again'
+                            : `Pay \u20b9${Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')} and send the proof`}
+                      </button>
+                    </div>
+                  )}
+                  {payRow === row.reg_id && (
+                    <div style={{ marginTop: '14px' }}>
+                      <UpiPaymentPanel
+                        regId={row.reg_id}
+                        amount={Number(row.total_amount ?? row.payable_amount ?? 0)}
+                        email={row.email || session.email}
+                        session={session}
+                        onDone={() => { setPayRow(null); setDocketTick((n) => n + 1) }}
+                        onBack={() => setPayRow(null)}
+                      />
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

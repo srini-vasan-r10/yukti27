@@ -1,0 +1,171 @@
+/* YUKTI '27 — the delegate pass card, and the page the QR opens. */
+
+.pass-page {
+  min-height: 100vh;
+  padding: 120px 18px 80px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(77, 29, 100, 0.5), transparent 62%),
+    var(--bg);
+  position: relative;
+  z-index: 2;
+}
+
+.pass-shell { max-width: 720px; margin: 0 auto; }
+
+.pass-note { color: var(--muted); text-align: center; }
+
+.pass-empty {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg-card);
+  padding: 34px 28px;
+  text-align: center;
+}
+.pass-empty p { color: var(--muted); margin-top: 10px; font-size: 0.9rem; }
+
+/* ── the card ─────────────────────────────────────────────── */
+
+.ypass {
+  border: 1px solid var(--gold-border);
+  border-radius: 22px;
+  background:
+    linear-gradient(160deg, rgba(31, 14, 44, 0.97), rgba(12, 6, 26, 0.98));
+  padding: 26px 26px 22px;
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.ypass-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+
+.ypass-kicker {
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-figure);
+}
+
+.ypass-title {
+  font-family: 'Cinzel', serif;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  margin-top: 4px;
+}
+
+.ypass-state {
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 155, 155, 0.5);
+  color: #ff9b9b;
+  white-space: nowrap;
+}
+.ypass-state.is-ok { border-color: rgba(155, 227, 168, 0.5); color: #9be3a8; }
+
+.ypass-body {
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-top: 18px;
+  flex-wrap: wrap;
+}
+
+.ypass-identity { flex: 1 1 260px; min-width: 0; }
+
+.ypass-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-border);
+}
+
+.ypass-name {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  margin-top: 3px;
+}
+
+.ypass-sub { color: var(--muted); font-size: 0.84rem; margin-top: 4px; }
+
+.ypass-arenas {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ypass-arenas li {
+  font-size: 0.86rem;
+  border-left: 2px solid rgba(197, 155, 60, 0.5);
+  padding-left: 10px;
+}
+.ypass-arenas em {
+  display: block;
+  font-style: normal;
+  color: var(--muted);
+  font-size: 0.74rem;
+  margin-top: 2px;
+}
+
+.ypass-qr {
+  text-align: center;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 12px 12px 10px;
+  flex: 0 0 auto;
+}
+
+.ypass-qr-empty {
+  width: 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  color: #6f6480;
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+}
+
+.ypass-code {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  color: #0b0514;
+  font-weight: 700;
+}
+
+.ypass-code-note {
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #4b4055;
+  margin-top: 2px;
+}
+
+.ypass-warn {
+  margin-top: 18px;
+  border-top: 1px dashed rgba(255, 155, 155, 0.4);
+  padding-top: 12px;
+  color: #ff9b9b;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.ypass-compact { padding: 20px 20px 16px; }
+.ypass-compact .ypass-title { font-size: 1.2rem; }
+.ypass-compact .ypass-name { font-size: 1.1rem; }
+
+@media (max-width: 560px) {
+  .pass-page { padding: 96px 14px 60px; }
+  .ypass-body { gap: 16px; }
+  .ypass-qr { width: 100%; display: flex; flex-direction: column; align-items: center; }
+}

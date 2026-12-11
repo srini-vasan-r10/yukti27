@@ -232,7 +232,7 @@ export async function fetchRegistrationItems(accessToken, regIds) {
   if (!ids.length) return {}
   const filter = ids.map((id) => `"${id}"`).join(',')
   const res = await fetch(
-    `${REST}/registration_items?select=reg_id,event_id,event_title,fee_amount,quantity&reg_id=in.(${filter})`,
+    `${REST}/registration_items?select=reg_id,event_id,event_title,fee_amount,quantity,team_members&reg_id=in.(${filter})`,
     { headers: authHeaders(accessToken) },
   )
   if (!res.ok) return {}
