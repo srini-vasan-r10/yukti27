@@ -15,6 +15,7 @@ import {
 } from '../utils/supabaseAuth'
 import DelegatePassCard from '../components/DelegatePassCard'
 import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive } from '../utils/paymentProofService'
+import { downloadPassPdf } from '../utils/passPdf'
 import { fetchPassByCode, passUrl, sendPass, checkInPass } from '../utils/passService'
 
 /**
@@ -947,6 +948,17 @@ export default function AdminConsolePage() {
                 {detail.checked_in_at ? ` \u00b7 checked in ${when(detail.checked_in_at)}` : ''}
               </div>
               {passPreview && <DelegatePassCard pass={passPreview} passUrl={passLink} compact />}
+              {passPreview && (
+                <div style={{ marginTop: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => downloadPassPdf(passPreview, passLink).catch(() => setActionError('Could not build the pass PDF.'))}
+                    style={{ background: 'none', border: '1px solid rgba(197,155,60,0.45)', color: '#F5D77F', borderRadius: '10px', padding: '6px 12px', fontSize: '0.78rem', cursor: 'pointer' }}
+                  >
+                    Download the pass PDF
+                  </button>
+                </div>
+              )}
               {detail.payment_code && (
                 <div style={{ marginTop: '10px' }}>
                   <a href={`/p/${encodeURIComponent(detail.payment_code)}`} target="_blank" rel="noreferrer" style={{ color: '#F5D77F', fontSize: '0.84rem' }}>

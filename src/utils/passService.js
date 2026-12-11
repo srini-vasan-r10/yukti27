@@ -12,6 +12,7 @@
  */
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
 import { readSiteValue } from './paymentProofService'
+import { renderPassPdf } from './passPdf'
 
 const REST = `${SUPABASE_URL}/rest/v1`
 
@@ -97,31 +98,53 @@ async function mailProvider() {
   return { endpoint, key }
 }
 
-export async function sendPassEmail(pass, provider) {
+export async function sendPassEmail(pass, provider, pdf) {
   const conf = provider || (await mailProvider())
   if (!conf) {
     return { sent: false, reason: 'no_mail_provider' }
+  }
+  if (!pdf || !pdf.base64) {
+    return { sent: false, reason: 'no_pdf' }
   }
   const { endpoint, key } = conf
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      // The mail carries the pass as a PDF attachment, not a link and not a QR.
+      // The Apps Script web app reads text/plain and answers 200 either way, so
+      // the body's ok flag is the result, not the status code.
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
+        secret: key,
+        kind: 'mail',
         to: pass.email,
-        name: pass.name,
-        code: pass.code,
-        reg_id: pass.reg_id,
-        arenas: (pass.arenas || []).map((a) => a.title),
-        team_name: pass.team_name || '',
-        attach: 'pass-pdf',
+        subject: `YUKTI '27 - your delegate pass (${pass.code || pass.reg_id})`,
+        body: [
+          `Hello ${pass.name || 'delegate'},`,
+          '',
+          'Your YUKTI \'27 delegate pass is attached as a PDF. Show it at the desk: they check the code and the name on it.',
+          '',
+          `Code: ${pass.code || pass.reg_id}`,
+          pass.team_name ? `Team: ${pass.team_name}` : '',
+          '',
+          'YUKTI \'27, TSM Madurai',
+        ].filter(Boolean).join('\n'),
+        pdfBase64: pdf.base64,
+        filename: pdf.filename,
       }),
     })
     if (!res.ok) {
       return { sent: false, reason: `provider_error_${res.status}` }
     }
-    return { sent: true }
+    let answer = null
+    try {
+      answer = await res.json()
+    } catch {
+      answer = null
+    }
+    if (!answer || answer.ok !== true) {
+      return { sent: false, reason: answer && answer.error ? `provider_${answer.error}` : 'provider_refused' }
+    }
+    return { sent: true, messageId: answer.messageId || '' }
   } catch {
     return { sent: false, reason: 'network_error' }
   }
@@ -140,11 +163,18 @@ export async function sendPass(regId, token, email) {
     return { sent: false, already: false, pass, reason: 'no_mail_provider' }
   }
   const target = (pass && pass.email) || email || ''
+  // Draw the PDF before the claim: a pass that cannot be attached is not sent.
+  let pdf
+  try {
+    pdf = await renderPassPdf(pass, await passUrl(pass.code || pass.reg_id))
+  } catch {
+    return { sent: false, already: false, pass, reason: 'pdf_failed' }
+  }
   const claim = await claimPassSend(regId, target, token)
   if (!claim || claim.sent !== true) {
     return { sent: false, already: true, pass, reason: 'already_sent' }
   }
-  const mail = await sendPassEmail(pass, provider)
+  const mail = await sendPassEmail(pass, provider, pdf)
   if (!mail.sent) {
     try {
       await releasePassSend(regId, token)
