@@ -48,18 +48,24 @@ export default function App() {
   // Registration lives inside the homepage now. /register and every
   // Register button scroll to the #register section instead of loading a
   // separate gateway page.
-  const scrollToRegistration = () => {
-    const land = () => {
-      const el = document.getElementById('register')
-      if (!el) return false
-      const top = el.getBoundingClientRect().top + window.scrollY - 76
-      window.scrollTo({ top, behavior: 'smooth' })
-      return true
+  // The page above the section keeps growing while the hero art and the event
+  // cards load, so the landing scroll is retried until the section settles
+  // under the fixed header.
+  const scrollToRegistration = (attempt = 0) => {
+    const el = document.getElementById('register')
+    if (!el) {
+      if (attempt < 8) setTimeout(() => scrollToRegistration(attempt + 1), 200)
+      return
     }
-    if (land()) return
-    requestAnimationFrame(() => {
-      if (!land()) setTimeout(land, 160)
-    })
+    const offset = 84
+    const distance = el.getBoundingClientRect().top - offset
+    if (Math.abs(distance) > 40) {
+      window.scrollTo({
+        top: el.getBoundingClientRect().top + window.scrollY - offset,
+        behavior: attempt === 0 ? 'smooth' : 'auto',
+      })
+    }
+    if (attempt < 6) setTimeout(() => scrollToRegistration(attempt + 1), 350)
   }
 
   useEffect(() => {
@@ -92,7 +98,7 @@ export default function App() {
     // Initial check from URL
     handlePopState()
     if (window.location.pathname.toLowerCase().includes('register')) {
-      setTimeout(scrollToRegistration, 240)
+      setTimeout(() => scrollToRegistration(0), 200)
     }
     // A shared link can carry a #target; land on it once the page has mounted.
     if (window.location.hash) scrollToHash(window.location.hash.slice(1))
