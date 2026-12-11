@@ -143,13 +143,27 @@ const TREE_TEXT = [
 
 // The wordmark, spelled out in block letters. Row by row so the console can
 // alternate white and gold down the letters instead of one flat colour.
-const NEOFETCH_ART = [
-  '\u2588  \u2588 \u2588  \u2588 \u2588  \u2588 \u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588    \u2588\u2588  \u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588',
-  '\u2588  \u2588 \u2588  \u2588 \u2588 \u2588   \u2588\u2588   \u2588\u2588     \u2588\u2588     \u2588    \u2588',
-  ' \u2588\u2588  \u2588  \u2588 \u2588\u2588    \u2588\u2588   \u2588\u2588         \u2588\u2588\u2588\u2588   \u2588 ',
-  ' \u2588\u2588  \u2588  \u2588 \u2588 \u2588   \u2588\u2588   \u2588\u2588         \u2588     \u2588  ',
-  ' \u2588\u2588  \u2588\u2588\u2588\u2588 \u2588  \u2588  \u2588\u2588  \u2588\u2588\u2588\u2588        \u2588\u2588\u2588\u2588 \u2588   ',
+const NEOFETCH_WORD = [
+  { tone: 'nf-white', rows: ['\u2588  \u2588', '\u2588  \u2588', ' \u2588\u2588 ', ' \u2588\u2588 ', ' \u2588\u2588 '] },   // Y
+  { tone: 'nf-gold',  rows: ['\u2588  \u2588', '\u2588  \u2588', '\u2588  \u2588', '\u2588  \u2588', '\u2588\u2588\u2588\u2588'] },   // U
+  { tone: 'nf-white', rows: ['\u2588  \u2588', '\u2588 \u2588 ', '\u2588\u2588  ', '\u2588 \u2588 ', '\u2588  \u2588'] },   // K
+  { tone: 'nf-gold',  rows: ['\u2588\u2588\u2588\u2588', ' \u2588\u2588 ', ' \u2588\u2588 ', ' \u2588\u2588 ', ' \u2588\u2588 '] },   // T
+  { tone: 'nf-white', rows: ['\u2588\u2588\u2588\u2588', ' \u2588\u2588 ', ' \u2588\u2588 ', ' \u2588\u2588 ', '\u2588\u2588\u2588\u2588'] },   // I
+  { tone: '',         rows: ['  ', '  ', '  ', '  ', '  '] },   // word gap
+  { tone: 'nf-gold',  rows: [' \u2588\u2588 ', ' \u2588\u2588 ', '    ', '    ', '    '] },   // '
+  { tone: 'nf-white', rows: ['\u2588\u2588\u2588\u2588', '   \u2588', '\u2588\u2588\u2588\u2588', '\u2588   ', '\u2588\u2588\u2588\u2588'] },   // 2
+  { tone: 'nf-gold',  rows: ['\u2588\u2588\u2588\u2588', '   \u2588', '  \u2588 ', ' \u2588  ', '\u2588   '] },   // 7
 ]
+
+// One row of the wordmark: each letter is its own span, so the glow alternates
+// white, gold, white down the word. Every letter keeps its cell, mono-spaced.
+const NEOFETCH_ART = NEOFETCH_WORD[0].rows.map((_, r) =>
+  NEOFETCH_WORD.map((g, i) => ({
+    text: g.rows[r] + (i < NEOFETCH_WORD.length - 1 ? ' ' : ''),
+    cls: g.tone ? `nf-art ${g.tone}` : 'nf-art',
+  })),
+)
+
 
 // The facts beside the wordmark: the track's own, in a normal face.
 const NEOFETCH_FACTS = [
@@ -455,28 +469,23 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         ])
 
       case 'neofetch': {
-        // The wordmark glows down the rows, white then gold. The facts beside
+        // The wordmark glows letter by letter, white then gold. The facts beside
         // it are set in the body face, not the terminal's mono.
-        const art = NEOFETCH_ART.map((text, i) => ({ text, cls: i % 2 === 0 ? 'nf-art nf-white' : 'nf-art nf-gold' }))
         const facts = NEOFETCH_FACTS.map((text) => ({ text, cls: 'nf-fact' }))
+        const artRows = NEOFETCH_ART.map((parts) => [...parts, { text: '  ', cls: 'nf-art' }])
         if (narrow()) {
           return say([
-            ...art.map((a) => ({ parts: [a], cls: 'nf-row' })),
+            ...artRows.map((parts) => ({ parts, cls: 'nf-row' })),
             { text: ' ' },
             ...facts.map((f) => ({ parts: [f], cls: 'nf-row' })),
           ])
         }
-        const rows = Math.max(art.length, facts.length)
+        const rows = Math.max(artRows.length, facts.length)
         const out = []
         for (let i = 0; i < rows; i += 1) {
-          const left = art[i] || { text: ' '.repeat(41), cls: 'nf-art' }
-          const right = facts[i] || { text: '', cls: 'nf-fact' }
           out.push({
             cls: 'nf-row',
-            parts: [
-              { text: left.text.padEnd(43, ' '), cls: left.cls },
-              { text: right.text, cls: right.cls },
-            ],
+            parts: [...(artRows[i] || [{ text: ' '.repeat(40), cls: 'nf-art' }]), facts[i] || { text: '', cls: 'nf-fact' }],
           })
         }
         return say(out)
