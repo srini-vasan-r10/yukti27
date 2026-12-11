@@ -271,6 +271,7 @@ export async function recordPayment(row, token) {
       amount: Number(row.amount) || 0,
       method: row.method || '',
       UTR: row.utr || '',
+      'received at': row.payment_proof_uploaded_at || '',
       'paid to': row.paid_to_handle || '',
       'member name': row.paid_to_member || '',
       status: row.status || '',
