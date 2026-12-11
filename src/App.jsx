@@ -1226,9 +1226,17 @@ export default function App() {
               </div>
             )}
 
+            {modalData.prizeBreakdown && (
+              <div style={{ marginTop: '14px', fontSize: '0.84rem', color: '#b6a8cb' }}>
+                <span className="mono" style={{ fontSize: '0.72rem' }}>Prize Money: </span>
+                <strong className="gold">{modalData.prizes}</strong>
+                <span>{' \u00b7 '}{modalData.prizeBreakdown}</span>
+              </div>
+            )}
+
             <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', marginTop: '22px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '15px' }}>
               <span className="tba">
-                {modalData.prizes ? `${modalData.prizes} · ` : ''}{modalData.fee || 'Fee TBA'}
+                {modalData.prizes ? `${modalData.prizes} \u00b7 ` : ''}{modalData.fee || 'Fee TBA'}
               </span>
             </div>
           </div>

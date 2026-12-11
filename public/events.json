@@ -22,14 +22,14 @@
       }
     ],
     "teamSize": "Individual (1 Member)",
-    "prizes": "",
-    "fee": "₹500",
+    "prizes": "₹20,000",
+    "fee": "₹350 (per participant)",
     "participationType": "individual",
     "paymentModel": "individual",
     "feeStructure": {
-      "amount": 500,
+      "amount": 350,
       "currency": "INR",
-      "displayFee": "₹500",
+      "displayFee": "₹350 (per participant)",
       "chargedPer": "individual",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -51,7 +51,11 @@
       "reportingTime": "08:30 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Mr./Ms. Yukti"
+    "printedDomain": "Mr./Ms. Yukti",
+    "prizeWinner": 20000,
+    "prizeRunner": null,
+    "prizeTotal": 20000,
+    "prizeBreakdown": "Winner ₹20,000"
   },
   {
     "type": "man",
@@ -76,14 +80,14 @@
       }
     ],
     "teamSize": "Team of 2 to 3",
-    "prizes": "",
-    "fee": "₹750",
+    "prizes": "₹24,000",
+    "fee": "₹350",
     "participationType": "team",
     "paymentModel": "team",
     "feeStructure": {
-      "amount": 750,
+      "amount": 350,
       "currency": "INR",
-      "displayFee": "₹750",
+      "displayFee": "₹350",
       "chargedPer": "team",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -105,7 +109,11 @@
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Finance"
+    "printedDomain": "Finance",
+    "prizeWinner": 15000,
+    "prizeRunner": 9000,
+    "prizeTotal": 24000,
+    "prizeBreakdown": "Winner ₹15,000 · Runner ₹9,000"
   },
   {
     "type": "man",
@@ -130,14 +138,14 @@
       }
     ],
     "teamSize": "Team of 3",
-    "prizes": "",
-    "fee": "₹750",
+    "prizes": "₹24,000",
+    "fee": "₹350",
     "participationType": "team",
     "paymentModel": "team",
     "feeStructure": {
-      "amount": 750,
+      "amount": 350,
       "currency": "INR",
-      "displayFee": "₹750",
+      "displayFee": "₹350",
       "chargedPer": "team",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -159,7 +167,11 @@
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Analytics"
+    "printedDomain": "Analytics",
+    "prizeWinner": 15000,
+    "prizeRunner": 9000,
+    "prizeTotal": 24000,
+    "prizeBreakdown": "Winner ₹15,000 · Runner ₹9,000"
   },
   {
     "type": "man",
@@ -184,14 +196,14 @@
       }
     ],
     "teamSize": "Max 2 Members",
-    "prizes": "",
-    "fee": "₹600",
+    "prizes": "₹24,000",
+    "fee": "₹350",
     "participationType": "team",
     "paymentModel": "team",
     "feeStructure": {
-      "amount": 600,
+      "amount": 350,
       "currency": "INR",
-      "displayFee": "₹600",
+      "displayFee": "₹350",
       "chargedPer": "team",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -213,7 +225,11 @@
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Marketing | M²UN"
+    "printedDomain": "Marketing | M²UN",
+    "prizeWinner": 15000,
+    "prizeRunner": 9000,
+    "prizeTotal": 24000,
+    "prizeBreakdown": "Winner ₹15,000 · Runner ₹9,000"
   },
   {
     "type": "man",
@@ -238,14 +254,14 @@
       }
     ],
     "teamSize": "Team of 2 to 3",
-    "prizes": "",
-    "fee": "₹750",
+    "prizes": "₹24,000",
+    "fee": "₹350",
     "participationType": "team",
     "paymentModel": "team",
     "feeStructure": {
-      "amount": 750,
+      "amount": 350,
       "currency": "INR",
-      "displayFee": "₹750",
+      "displayFee": "₹350",
       "chargedPer": "team",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -267,7 +283,11 @@
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Human Resource Challenge"
+    "printedDomain": "Human Resource Challenge",
+    "prizeWinner": 15000,
+    "prizeRunner": 9000,
+    "prizeTotal": 24000,
+    "prizeBreakdown": "Winner ₹15,000 · Runner ₹9,000"
   },
   {
     "type": "man",
@@ -292,14 +312,14 @@
       }
     ],
     "teamSize": "Team of 3 to 4",
-    "prizes": "",
-    "fee": "₹800",
+    "prizes": "₹24,000",
+    "fee": "₹350",
     "participationType": "team",
     "paymentModel": "team",
     "feeStructure": {
-      "amount": 800,
+      "amount": 350,
       "currency": "INR",
-      "displayFee": "₹800",
+      "displayFee": "₹350",
       "chargedPer": "team",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -321,7 +341,11 @@
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Operations"
+    "printedDomain": "Operations",
+    "prizeWinner": 15000,
+    "prizeRunner": 9000,
+    "prizeTotal": 24000,
+    "prizeBreakdown": "Winner ₹15,000 · Runner ₹9,000"
   },
   {
     "type": "man",
@@ -346,14 +370,14 @@
       }
     ],
     "teamSize": "Team of 2",
-    "prizes": "",
-    "fee": "₹500",
+    "prizes": "₹18,000",
+    "fee": "₹350",
     "participationType": "team",
     "paymentModel": "team",
     "feeStructure": {
-      "amount": 500,
+      "amount": 350,
       "currency": "INR",
-      "displayFee": "₹500",
+      "displayFee": "₹350",
       "chargedPer": "team",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -375,7 +399,11 @@
       "reportingTime": "10:00 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Business Quiz"
+    "printedDomain": "Business Quiz",
+    "prizeWinner": 10000,
+    "prizeRunner": 8000,
+    "prizeTotal": 18000,
+    "prizeBreakdown": "Winner ₹10,000 · Runner ₹8,000"
   },
   {
     "type": "man",
@@ -400,14 +428,14 @@
       }
     ],
     "teamSize": "Team of 2 to 4",
-    "prizes": "",
-    "fee": "₹800",
+    "prizes": "₹20,000",
+    "fee": "₹350",
     "participationType": "team",
     "paymentModel": "team",
     "feeStructure": {
-      "amount": 800,
+      "amount": 350,
       "currency": "INR",
-      "displayFee": "₹800",
+      "displayFee": "₹350",
       "chargedPer": "team",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -429,7 +457,11 @@
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Entrepreneurial Challenge"
+    "printedDomain": "Entrepreneurial Challenge",
+    "prizeWinner": 12000,
+    "prizeRunner": 8000,
+    "prizeTotal": 20000,
+    "prizeBreakdown": "Winner ₹12,000 · Runner ₹8,000"
   },
   {
     "type": "man",
@@ -454,14 +486,14 @@
       }
     ],
     "teamSize": "Team of 3",
-    "prizes": "",
-    "fee": "₹750",
+    "prizes": "₹18,000",
+    "fee": "₹350",
     "participationType": "team",
     "paymentModel": "team",
     "feeStructure": {
-      "amount": 750,
+      "amount": 350,
       "currency": "INR",
-      "displayFee": "₹750",
+      "displayFee": "₹350",
       "chargedPer": "team",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -483,7 +515,11 @@
       "reportingTime": "10:00 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Research Challenge"
+    "printedDomain": "Research Challenge",
+    "prizeWinner": 10000,
+    "prizeRunner": 8000,
+    "prizeTotal": 18000,
+    "prizeBreakdown": "Winner ₹10,000 · Runner ₹8,000"
   },
   {
     "type": "man",
@@ -508,14 +544,14 @@
       }
     ],
     "teamSize": "Team of 3 to 5",
-    "prizes": "",
-    "fee": "₹900",
+    "prizes": "₹15,000",
+    "fee": "₹350",
     "participationType": "team",
     "paymentModel": "team",
     "feeStructure": {
-      "amount": 900,
+      "amount": 350,
       "currency": "INR",
-      "displayFee": "₹900",
+      "displayFee": "₹350",
       "chargedPer": "team",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -537,7 +573,11 @@
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-29"
     },
-    "printedDomain": "Bid Smart. Build Champions"
+    "printedDomain": "Bid Smart. Build Champions",
+    "prizeWinner": 9000,
+    "prizeRunner": 6000,
+    "prizeTotal": 15000,
+    "prizeBreakdown": "Winner ₹9,000 · Runner ₹6,000"
   },
   {
     "type": "man",
@@ -562,14 +602,14 @@
       }
     ],
     "teamSize": "Team of 4",
-    "prizes": "",
-    "fee": "₹800",
+    "prizes": "₹18,000",
+    "fee": "₹350",
     "participationType": "team",
     "paymentModel": "team",
     "feeStructure": {
-      "amount": 800,
+      "amount": 350,
       "currency": "INR",
-      "displayFee": "₹800",
+      "displayFee": "₹350",
       "chargedPer": "team",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -591,7 +631,11 @@
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-29"
     },
-    "printedDomain": "Business Challenge"
+    "printedDomain": "Business Challenge",
+    "prizeWinner": 10000,
+    "prizeRunner": 8000,
+    "prizeTotal": 18000,
+    "prizeBreakdown": "Winner ₹10,000 · Runner ₹8,000"
   },
   {
     "type": "cul",
@@ -612,7 +656,7 @@
       }
     ],
     "teamSize": "Solo (1 Member)",
-    "prizes": "₹7,000",
+    "prizes": "₹8,000",
     "fee": "₹250 (per participant)",
     "participationType": "individual",
     "paymentModel": "individual",
@@ -649,7 +693,11 @@
       "Round 1 (online submission): 90-120 seconds (MP4); songs from any Indian genre; no background music, auto-tune or profanity; no instruments.",
       "Profanity and explicit content are not permitted."
     ],
-    "poc": "Jeevithaa · 63851 52409, Harini S · 99403 58999"
+    "poc": "Jeevithaa · 63851 52409, Harini S · 99403 58999",
+    "prizeWinner": 5000,
+    "prizeRunner": 3000,
+    "prizeTotal": 8000,
+    "prizeBreakdown": "Winner ₹5,000 · Runner ₹3,000"
   },
   {
     "type": "cul",
@@ -670,7 +718,7 @@
       }
     ],
     "teamSize": "Team of 5 to 10",
-    "prizes": "₹18,000",
+    "prizes": "₹20,000",
     "fee": "₹300 (per participant)",
     "participationType": "team",
     "paymentModel": "individual",
@@ -711,7 +759,11 @@
       "Bands are responsible for any loss or damage to their instruments or equipment.",
       "Exceeding the allotted time may result in mark deductions."
     ],
-    "poc": "Stephen Kumar · 77085 76565, Rishii Sai · 79040 61030"
+    "poc": "Stephen Kumar · 77085 76565, Rishii Sai · 79040 61030",
+    "prizeWinner": 12000,
+    "prizeRunner": 8000,
+    "prizeTotal": 20000,
+    "prizeBreakdown": "Winner ₹12,000 · Runner ₹8,000"
   },
   {
     "type": "cul",
@@ -728,7 +780,7 @@
       }
     ],
     "teamSize": "Solo (1 Member)",
-    "prizes": "₹7,000",
+    "prizes": "₹8,000",
     "fee": "₹250 (per participant)",
     "participationType": "individual",
     "paymentModel": "individual",
@@ -766,7 +818,11 @@
       "Physical contact, intimidation and unsafe moves directed at another participant are strictly prohibited.",
       "Offensive gestures and discriminatory content are not permitted."
     ],
-    "poc": "Sakthi Shatvika · 73390 25272, Ashwini · 93455 80657"
+    "poc": "Sakthi Shatvika · 73390 25272, Ashwini · 93455 80657",
+    "prizeWinner": 5000,
+    "prizeRunner": 3000,
+    "prizeTotal": 8000,
+    "prizeBreakdown": "Winner ₹5,000 · Runner ₹3,000"
   },
   {
     "type": "cul",
@@ -783,7 +839,7 @@
       }
     ],
     "teamSize": "Team of 5 to 10",
-    "prizes": "₹18,000",
+    "prizes": "₹20,000",
     "fee": "₹300 (per participant)",
     "participationType": "team",
     "paymentModel": "individual",
@@ -820,7 +876,11 @@
       "Participants must maintain discipline and sportsmanship.",
       "Offensive or discriminatory content is strictly prohibited."
     ],
-    "poc": "Shamini · 63811 10470, Mohammed Thameem · 70100 14201"
+    "poc": "Shamini · 63811 10470, Mohammed Thameem · 70100 14201",
+    "prizeWinner": 12000,
+    "prizeRunner": 8000,
+    "prizeTotal": 20000,
+    "prizeBreakdown": "Winner ₹12,000 · Runner ₹8,000"
   },
   {
     "type": "cul",
@@ -841,7 +901,7 @@
       }
     ],
     "teamSize": "Team of 4 to 6",
-    "prizes": "₹15,000",
+    "prizes": "₹20,000",
     "fee": "₹300 (per participant)",
     "participationType": "team",
     "paymentModel": "individual",
@@ -880,7 +940,11 @@
       "Portrayals must be respectful. Stereotyping, mockery and offensive gestures are prohibited.",
       "Sharp objects, fire, liquids, powders, glitter and unsafe props are not permitted."
     ],
-    "poc": "Hema Ishwarya · 88382 91972, Harsha · 88259 99892"
+    "poc": "Hema Ishwarya · 88382 91972, Harsha · 88259 99892",
+    "prizeWinner": 12000,
+    "prizeRunner": 8000,
+    "prizeTotal": 20000,
+    "prizeBreakdown": "Winner ₹12,000 · Runner ₹8,000"
   },
   {
     "type": "cul",
@@ -892,7 +956,7 @@
     "shortDesc": "Big ideas. Bold expressions. Lasting impressions! A stage for imaginative minds who can turn a concept into a pitch people notice, where originality takes centre stage.",
     "rounds": [],
     "teamSize": "Team of 4 to 6",
-    "prizes": "₹15,000",
+    "prizes": "₹12,000",
     "fee": "₹250 (per participant)",
     "participationType": "team",
     "paymentModel": "individual",
@@ -928,7 +992,11 @@
       "Performances must adhere to the content guidelines announced by the organisers.",
       "Participants must respect the time limits and stage instructions."
     ],
-    "poc": "Nishanth · 72001 97649, Vigneshwaran S A · 99418 97707"
+    "poc": "Nishanth · 72001 97649, Vigneshwaran S A · 99418 97707",
+    "prizeWinner": 8000,
+    "prizeRunner": 4000,
+    "prizeTotal": 12000,
+    "prizeBreakdown": "Winner ₹8,000 · Runner ₹4,000"
   },
   {
     "type": "cul",
@@ -953,7 +1021,7 @@
       }
     ],
     "teamSize": "Team of 3",
-    "prizes": "₹8,000",
+    "prizes": "₹10,000",
     "fee": "₹200 (per participant)",
     "participationType": "team",
     "paymentModel": "individual",
@@ -991,7 +1059,11 @@
       "In the auction round, teams must stay within their allocated virtual budget and complete all six roles.",
       "Participants must maintain fair play and follow the organisers' instructions."
     ],
-    "poc": "Arun · 75400 38219, Janane R K · 97903 47531"
+    "poc": "Arun · 75400 38219, Janane R K · 97903 47531",
+    "prizeWinner": 6000,
+    "prizeRunner": 4000,
+    "prizeTotal": 10000,
+    "prizeBreakdown": "Winner ₹6,000 · Runner ₹4,000"
   },
   {
     "type": "cul",
@@ -1054,7 +1126,11 @@
       "Unsafe product demonstrations are strictly prohibited.",
       "Late submissions and rule violations may attract penalties."
     ],
-    "poc": "Anish · 90032 77735, Brindha · 89257 06424"
+    "poc": "Anish · 90032 77735, Brindha · 89257 06424",
+    "prizeWinner": 6000,
+    "prizeRunner": 4000,
+    "prizeTotal": 10000,
+    "prizeBreakdown": "Winner ₹6,000 · Runner ₹4,000"
   },
   {
     "type": "cul",
@@ -1116,7 +1192,11 @@
       "The use of cameras and mobile phones, as well as photo-editing permissions, will follow the organisers' announced guidelines.",
       "Late submissions and rule violations may attract penalties."
     ],
-    "poc": "Sowmya · 93853 89860, Praveen · 93849 91464"
+    "poc": "Sowmya · 93853 89860, Praveen · 93849 91464",
+    "prizeWinner": 5000,
+    "prizeRunner": 3000,
+    "prizeTotal": 8000,
+    "prizeBreakdown": "Winner ₹5,000 · Runner ₹3,000"
   },
   {
     "type": "cul",
@@ -1174,7 +1254,11 @@
       "All characters, incidents and storylines are entirely fictional.",
       "Participants must maintain fair play and discipline throughout the event."
     ],
-    "poc": "Rahul Jebaraj · 82817 48310, Suganya · 63818 03416"
+    "poc": "Rahul Jebaraj · 82817 48310, Suganya · 63818 03416",
+    "prizeWinner": 5000,
+    "prizeRunner": null,
+    "prizeTotal": 5000,
+    "prizeBreakdown": "Winner ₹5,000"
   },
   {
     "type": "man",
@@ -1186,14 +1270,14 @@
     "shortDesc": "Beyond limits, reinvent possibilities.",
     "rounds": [],
     "teamSize": "Team of 2 to 4",
-    "prizes": "",
-    "fee": "₹800",
+    "prizes": "₹50,000",
+    "fee": "₹500",
     "participationType": "team",
     "paymentModel": "team",
     "feeStructure": {
-      "amount": 800,
+      "amount": 500,
       "currency": "INR",
-      "displayFee": "₹800",
+      "displayFee": "₹500",
       "chargedPer": "team",
       "splitPaymentSupported": false,
       "isRefundable": false
@@ -1216,6 +1300,10 @@
       "date": ""
     },
     "printedDomain": "AI for Business Reinvention",
-    "tagline": "Beyond limits, reinvent possibilities"
+    "tagline": "Beyond limits, reinvent possibilities",
+    "prizeWinner": 30000,
+    "prizeRunner": 20000,
+    "prizeTotal": 50000,
+    "prizeBreakdown": "Winner ₹30,000 · Runner ₹20,000"
   }
 ]

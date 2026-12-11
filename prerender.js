@@ -92,7 +92,7 @@ const routes = [
             <h3>${e.title} (${e.domain})</h3>
             <p>${e.shortDesc}</p>
             <p><strong>Format:</strong> ${e.teamSize}</p>
-            <p><strong>Registration:</strong> ${e.fee || 'to be announced'}${e.prizes ? ` · <strong>Prize pool:</strong> ${e.prizes}` : ''}</p>
+            <p><strong>Registration:</strong> ${e.fee || 'to be announced'}${e.prizes ? ` · <strong>Prize pool:</strong> ${e.prizes}${e.prizeBreakdown ? ` (${e.prizeBreakdown})` : ''}` : ''}</p>
           </li>
         `).join('')}
       </ul>
@@ -115,7 +115,7 @@ const routes = [
             <h3>${e.title} (${e.category || e.domain})</h3>
             <p>${e.shortDesc}</p>
             <p><strong>Format:</strong> ${e.format || e.teamSize}</p>
-            <p><strong>Registration:</strong> ${e.fee || 'to be announced'}${e.prizes ? ` · <strong>Prize pool:</strong> ${e.prizes}` : ''}</p>
+            <p><strong>Registration:</strong> ${e.fee || 'to be announced'}${e.prizes ? ` · <strong>Prize pool:</strong> ${e.prizes}${e.prizeBreakdown ? ` (${e.prizeBreakdown})` : ''}` : ''}</p>
           </li>
         `).join('')}
       </ul>
