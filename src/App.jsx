@@ -569,6 +569,860 @@ export default function App() {
                         onKeyDown={primaryLink(n) ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNotification(primaryLink(n)) } } : undefined}
                         role={primaryLink(n) ? 'link' : undefined}
                         tabIndex={primaryLink(n) ? 0 : undefined}
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
+import SEOHead from './utils/SEOHead'
+import { REGISTRATION_OPEN } from './utils/featureFlags'
+const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
+const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
+const RegistrationPortalPage = lazy(() => import('./pages/RegistrationPortalPage'))
+const Yukti26SponsorsPage = lazy(() => import('./pages/Yukti26SponsorsPage'))
+const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
+const OperationsPortalPage = lazy(() => import('./pages/OperationsPortalPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
+import OpenRouterChat from './components/OpenRouterChat'
+import RobotHandWriter from './components/RobotHandWriter'
+import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
+
+export default function App() {
+  const canvasRef = useRef(null)
+  const [currentPage, setCurrentPage] = useState('home') // 'home' | 'management' | 'cultural' | 'portal' | 'sponsors' | '404'
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [modalData, setModalData] = useState(null)
+  const [hideGlobalFooter, setHideGlobalFooter] = useState(false)
+  const [heroUnlocked, setHeroUnlocked] = useState(false)
+  const [userSession, setUserSession] = useState(() => {
+    try {
+      const raw = localStorage.getItem('yukti_user_session')
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })
+  const [notifications, setNotifications] = useState([])
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [quickJoinEvent, setQuickJoinEvent] = useState('')
+
+  useEffect(() => {
+    fetch('/notifications.json')
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) setNotifications(data)
+      })
+      .catch(() => {})
+  }, [])
+
+  // Sync clean browser URL without full reload (preserves SEO navigation & direct sharing)
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname.toLowerCase()
+      if (path === '/' || path === '') setCurrentPage('home')
+      else if (path.includes('management')) setCurrentPage('management')
+      else if (path.includes('cultural')) setCurrentPage('cultural')
+      else if (path.includes('register') || path.includes('portal')) {
+        // Registration is closed until the backend is wired: a direct hit on
+        // /register lands on the home page and the address bar follows it.
+        if (REGISTRATION_OPEN) setCurrentPage('portal')
+        else {
+          if (window.location.pathname !== '/') window.history.replaceState({ pageId: 'home' }, '', '/')
+          setCurrentPage('home')
+        }
+      }
+      else if (path.includes('sponsors')) setCurrentPage('sponsors')
+      else if (path.includes('pass')) setCurrentPage('pass')
+      else if (path.includes('volunteer')) setCurrentPage('volunteer')
+      else if (path.includes('supervisor')) setCurrentPage('supervisor')
+      else if (path.includes('finance')) setCurrentPage('finance')
+      else if (path.startsWith('/yk27-console-9c4e1b7a')) setCurrentPage('console')
+      else if (path.includes('admin')) setCurrentPage('admin')
+      else if (path.includes('spot')) setCurrentPage('spot')
+      else if (path.includes('login')) setCurrentPage('login')
+      else setCurrentPage('404')
+    }
+
+    // Initial check from URL
+    handlePopState()
+    // A shared link can carry a #target; land on it once the page has mounted.
+    if (window.location.hash) scrollToHash(window.location.hash.slice(1))
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  const navigateTo = (pageId) => {
+    // Every route into the registration portal goes through here. While the flag
+    // is off the click is inert: no page change, no URL change, no scroll.
+    if (pageId === 'portal' && !REGISTRATION_OPEN) return
+    setCurrentPage(pageId)
+    setMenuOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+
+    const pathMap = {
+      home: '/',
+      management: '/events/management',
+      cultural: '/events/cultural',
+      portal: '/register',
+      sponsors: '/sponsors',
+      pass: '/pass',
+      volunteer: '/volunteer',
+      supervisor: '/supervisor',
+      finance: '/finance',
+      admin: '/admin',
+      spot: '/spot',
+      login: '/login'
+    }
+    const targetPath = pathMap[pageId] || '/'
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ pageId }, '', targetPath)
+    }
+  }
+
+  // A notification row with links in public/notifications.json opens the page it
+  // is about; the panel closes first, exactly as the bell closes it.
+  const openNotification = (href) => {
+    const target = splitNotificationLink(href)
+    setNotifOpen(false)
+    if (!target) return
+    navigateTo(target.pageId)
+    scrollToHash(target.hash)
+  }
+
+  // ── Three.js Persistent 3D Background Engine ────────────────
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    let renderer, scene, camera, core, group, particles, stars = []
+    let mouseX = 0, mouseY = 0
+    let scrollYCurrent = window.scrollY, lastScrollY = window.scrollY
+    let scrollVelocity = 0, targetVelocity = 0
+
+    const handleScroll = () => {
+      scrollYCurrent = window.scrollY
+      const delta = scrollYCurrent - lastScrollY
+      targetVelocity = delta * 0.04
+      lastScrollY = scrollYCurrent
+
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      const progressBar = document.getElementById('progress-bar')
+      if (progressBar) {
+        progressBar.style.width = (max > 0 ? (scrollYCurrent / max * 100) : 0) + '%'
+      }
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+
+    const handleMouseMove = (e) => {
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 2
+      mouseY = (e.clientY / window.innerHeight - 0.5) * 2
+    }
+    window.addEventListener('pointermove', handleMouseMove, { passive: true })
+
+    // Phones: no 3D engine at all, so the GLB models are never downloaded (data saving)
+    if (window.innerWidth <= 768) {
+      return () => {
+        window.removeEventListener('scroll', handleScroll)
+        window.removeEventListener('pointermove', handleMouseMove)
+      }
+    }
+
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: window.innerWidth > 700,
+        powerPreference: 'high-performance',
+      })
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8))
+      renderer.setSize(window.innerWidth, window.innerHeight, false)
+      renderer.setClearColor(0x000000, 0)
+
+      scene = new THREE.Scene()
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100)
+      const isMobile = window.innerWidth <= 768
+      camera.position.set(0, 0, isMobile ? 14 : 11)
+
+      // Strict Royal Purple & Brilliant Metallic Gold Materials (Zero Blue Tones)
+      const deepGoldMat = new THREE.MeshStandardMaterial({
+        color: 0xC59B3C, // Deep Gold #C59B3C
+        metalness: 0.92,
+        roughness: 0.16,
+        emissive: 0x4D1D64, // Medium Purple Shading #4D1D64
+        emissiveIntensity: 0.4,
+      })
+      const brightGoldMat = new THREE.MeshStandardMaterial({
+        color: 0xF5D77F, // Golden Yellow Highlights #F5D77F
+        metalness: 0.88,
+        roughness: 0.18,
+        emissive: 0xC59B3C,
+        emissiveIntensity: 0.45,
+      })
+      const royalPurpleMat = new THREE.MeshStandardMaterial({
+        color: 0x4D1D64, // Royal Medium Purple #4D1D64
+        metalness: 0.85,
+        roughness: 0.25,
+        emissive: 0x1F0E2C, // Deep Purple #1F0E2C
+        emissiveIntensity: 0.55,
+      })
+      const sparkWireMat = new THREE.MeshBasicMaterial({
+        color: 0xFFF2A6, // Bright Spark #FFF2A6
+        wireframe: true,
+        transparent: true,
+        opacity: 0.65,
+      })
+
+      // -- ANIMATED QUATERNIUS ROBOT (CC0) - floats left of the hero card, astronauts stay behind --
+      let robotMixer = null
+      const gltfLoader = new GLTFLoader()
+      gltfLoader.load(
+        '/animated-robot.glb',
+        (gltf) => {
+          const model = gltf.scene
+          // Normalize scale and re-center the model on its own origin
+          const box = new THREE.Box3().setFromObject(model)
+          const size = new THREE.Vector3()
+          const center = new THREE.Vector3()
+          box.getSize(size)
+          box.getCenter(center)
+          const maxDim = Math.max(size.x, size.y, size.z) || 1
+          const normScale = 2.3 / maxDim
+          model.scale.setScalar(normScale)
+          model.position.sub(center.multiplyScalar(normScale))
+
+          const wrapper = new THREE.Group()
+          wrapper.add(model)
+          wrapper.position.set(isMobile ? -1.7 : -4.55, isMobile ? 2.4 : 0.0, isMobile ? 1.6 : 0.6)
+          // Size to ~70% of the viewport height, then keep it inside the column to the
+          // left of the hero card: never wider than that column, and centred in it, so
+          // it can never clip the screen edge or crowd the copy.
+          const distToCamera = camera.position.z - wrapper.position.z
+          const viewHeight = 2 * distToCamera * Math.tan((camera.fov * Math.PI) / 360)
+          const viewWidth = viewHeight * camera.aspect
+          const modelH = (size.y * normScale) || 1
+          const modelW = (size.x * normScale) || 1
+          let robotScale = (0.42 * viewHeight) / modelH
+          const copyEl = document.querySelector('.hero-copy')
+          const copyLeft = copyEl ? copyEl.getBoundingClientRect().left : 0
+          const sideBySide = copyLeft > window.innerWidth * 0.45
+          if (sideBySide) {
+            const leftWorld = -viewWidth / 2
+            const cardLeftWorld = (copyLeft - window.innerWidth / 2) * (viewWidth / window.innerWidth)
+            const freeWidth = cardLeftWorld - leftWorld
+            // The wave and dance clips swing the arms well past the rest pose, so the
+            // static bounding box understates the on-screen width; allow for that.
+            robotScale = Math.min(robotScale, (freeWidth * 0.92) / (modelW * 1.6))
+            wrapper.position.x = leftWorld + freeWidth * 0.56
+          }
+          wrapper.scale.setScalar(robotScale)
+          wrapper.rotation.y = 0.5
+          scene.add(wrapper)
+
+          // Dedicated hero light: a soft warm-gold spotlight trained on the robot
+          // plus a faint golden glow hugging it. Fixed, like the robot itself.
+          const robotSpot = new THREE.SpotLight(0xFFE3A3, 110, 25, Math.PI / 7, 0.6, 1.4)
+          robotSpot.position.set(isMobile ? 0.5 : -1.6, isMobile ? 5.2 : 4.2, 6.2)
+          robotSpot.target = wrapper
+          scene.add(robotSpot)
+
+          const robotGlow = new THREE.PointLight(0xF5D77F, 14, 7, 1.6)
+          robotGlow.position.set(isMobile ? -1.2 : -4.2, isMobile ? 3.1 : 1.1, isMobile ? 2.4 : 2.1)
+          scene.add(robotGlow)
+
+          // Sequence its built-in clips: wave, dance, thumbs up, looping
+          if (gltf.animations && gltf.animations.length > 0) {
+            robotMixer = new THREE.AnimationMixer(model)
+            const picks = ['wave', 'dance', 'thumbsup']
+            const seq = picks
+              .map((p) => gltf.animations.find((c) => c.name.toLowerCase().includes(p)))
+              .filter(Boolean)
+            if (seq.length === 0) seq.push(gltf.animations[0])
+            let clipIdx = 0
+            let currentAction = null
+            const playNext = () => {
+              const next = robotMixer.clipAction(seq[clipIdx])
+              next.reset()
+              next.setLoop(THREE.LoopOnce, 1)
+              next.clampWhenFinished = true
+              next.play()
+              if (currentAction) currentAction.crossFadeTo(next, 0.35, false)
+              currentAction = next
+            }
+            playNext()
+            robotMixer.addEventListener('finished', () => {
+              clipIdx = (clipIdx + 1) % seq.length
+              playNext()
+            })
+          }
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
+import SEOHead from './utils/SEOHead'
+import { REGISTRATION_OPEN } from './utils/featureFlags'
+const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
+const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
+const RegistrationPortalPage = lazy(() => import('./pages/RegistrationPortalPage'))
+const Yukti26SponsorsPage = lazy(() => import('./pages/Yukti26SponsorsPage'))
+const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
+const OperationsPortalPage = lazy(() => import('./pages/OperationsPortalPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
+import OpenRouterChat from './components/OpenRouterChat'
+import RobotHandWriter from './components/RobotHandWriter'
+import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
+
+export default function App() {
+  const canvasRef = useRef(null)
+  const [currentPage, setCurrentPage] = useState('home') // 'home' | 'management' | 'cultural' | 'portal' | 'sponsors' | '404'
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [modalData, setModalData] = useState(null)
+  const [hideGlobalFooter, setHideGlobalFooter] = useState(false)
+  const [heroUnlocked, setHeroUnlocked] = useState(false)
+  const [userSession, setUserSession] = useState(() => {
+    try {
+      const raw = localStorage.getItem('yukti_user_session')
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })
+  const [notifications, setNotifications] = useState([])
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [quickJoinEvent, setQuickJoinEvent] = useState('')
+
+  useEffect(() => {
+    fetch('/notifications.json')
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) setNotifications(data)
+      })
+      .catch(() => {})
+  }, [])
+
+  // Sync clean browser URL without full reload (preserves SEO navigation & direct sharing)
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname.toLowerCase()
+      if (path === '/' || path === '') setCurrentPage('home')
+      else if (path.includes('management')) setCurrentPage('management')
+      else if (path.includes('cultural')) setCurrentPage('cultural')
+      else if (path.includes('register') || path.includes('portal')) {
+        // Registration is closed until the backend is wired: a direct hit on
+        // /register lands on the home page and the address bar follows it.
+        if (REGISTRATION_OPEN) setCurrentPage('portal')
+        else {
+          if (window.location.pathname !== '/') window.history.replaceState({ pageId: 'home' }, '', '/')
+          setCurrentPage('home')
+        }
+      }
+      else if (path.includes('sponsors')) setCurrentPage('sponsors')
+      else if (path.includes('pass')) setCurrentPage('pass')
+      else if (path.includes('volunteer')) setCurrentPage('volunteer')
+      else if (path.includes('supervisor')) setCurrentPage('supervisor')
+      else if (path.includes('finance')) setCurrentPage('finance')
+      else if (path.startsWith('/yk27-console-9c4e1b7a')) setCurrentPage('console')
+      else if (path.includes('admin')) setCurrentPage('admin')
+      else if (path.includes('spot')) setCurrentPage('spot')
+      else if (path.includes('login')) setCurrentPage('login')
+      else setCurrentPage('404')
+    }
+
+    // Initial check from URL
+    handlePopState()
+    // A shared link can carry a #target; land on it once the page has mounted.
+    if (window.location.hash) scrollToHash(window.location.hash.slice(1))
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  const navigateTo = (pageId) => {
+    // Every route into the registration portal goes through here. While the flag
+    // is off the click is inert: no page change, no URL change, no scroll.
+    if (pageId === 'portal' && !REGISTRATION_OPEN) return
+    setCurrentPage(pageId)
+    setMenuOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+
+    const pathMap = {
+      home: '/',
+      management: '/events/management',
+      cultural: '/events/cultural',
+      portal: '/register',
+      sponsors: '/sponsors',
+      pass: '/pass',
+      volunteer: '/volunteer',
+      supervisor: '/supervisor',
+      finance: '/finance',
+      admin: '/admin',
+      spot: '/spot',
+      login: '/login'
+    }
+    const targetPath = pathMap[pageId] || '/'
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ pageId }, '', targetPath)
+    }
+  }
+
+  // A notification row with links in public/notifications.json opens the page it
+  // is about; the panel closes first, exactly as the bell closes it.
+  const openNotification = (href) => {
+    const target = splitNotificationLink(href)
+    setNotifOpen(false)
+    if (!target) return
+    navigateTo(target.pageId)
+    scrollToHash(target.hash)
+  }
+
+  // ── Three.js Persistent 3D Background Engine ────────────────
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    let renderer, scene, camera, core, group, particles, stars = []
+    let mouseX = 0, mouseY = 0
+    let scrollYCurrent = window.scrollY, lastScrollY = window.scrollY
+    let scrollVelocity = 0, targetVelocity = 0
+
+    const handleScroll = () => {
+      scrollYCurrent = window.scrollY
+      const delta = scrollYCurrent - lastScrollY
+      targetVelocity = delta * 0.04
+      lastScrollY = scrollYCurrent
+
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      const progressBar = document.getElementById('progress-bar')
+      if (progressBar) {
+        progressBar.style.width = (max > 0 ? (scrollYCurrent / max * 100) : 0) + '%'
+      }
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+
+    const handleMouseMove = (e) => {
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 2
+      mouseY = (e.clientY / window.innerHeight - 0.5) * 2
+    }
+    window.addEventListener('pointermove', handleMouseMove, { passive: true })
+
+    // Phones: no 3D engine at all, so the GLB models are never downloaded (data saving)
+    if (window.innerWidth <= 768) {
+      return () => {
+        window.removeEventListener('scroll', handleScroll)
+        window.removeEventListener('pointermove', handleMouseMove)
+      }
+    }
+
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: window.innerWidth > 700,
+        powerPreference: 'high-performance',
+      })
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8))
+      renderer.setSize(window.innerWidth, window.innerHeight, false)
+      renderer.setClearColor(0x000000, 0)
+
+      scene = new THREE.Scene()
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100)
+      const isMobile = window.innerWidth <= 768
+      camera.position.set(0, 0, isMobile ? 14 : 11)
+
+      // Strict Royal Purple & Brilliant Metallic Gold Materials (Zero Blue Tones)
+      const deepGoldMat = new THREE.MeshStandardMaterial({
+        color: 0xC59B3C, // Deep Gold #C59B3C
+        metalness: 0.92,
+        roughness: 0.16,
+        emissive: 0x4D1D64, // Medium Purple Shading #4D1D64
+        emissiveIntensity: 0.4,
+      })
+      const brightGoldMat = new THREE.MeshStandardMaterial({
+        color: 0xF5D77F, // Golden Yellow Highlights #F5D77F
+        metalness: 0.88,
+        roughness: 0.18,
+        emissive: 0xC59B3C,
+        emissiveIntensity: 0.45,
+      })
+      const royalPurpleMat = new THREE.MeshStandardMaterial({
+        color: 0x4D1D64, // Royal Medium Purple #4D1D64
+        metalness: 0.85,
+        roughness: 0.25,
+        emissive: 0x1F0E2C, // Deep Purple #1F0E2C
+        emissiveIntensity: 0.55,
+      })
+      const sparkWireMat = new THREE.MeshBasicMaterial({
+        color: 0xFFF2A6, // Bright Spark #FFF2A6
+        wireframe: true,
+        transparent: true,
+        opacity: 0.65,
+      })
+
+      // -- ANIMATED QUATERNIUS ROBOT (CC0) - floats left of the hero card, astronauts stay behind --
+      let robotMixer = null
+      const gltfLoader = new GLTFLoader()
+      gltfLoader.load(
+        '/animated-robot.glb',
+        (gltf) => {
+          const model = gltf.scene
+          // Normalize scale and re-center the model on its own origin
+          const box = new THREE.Box3().setFromObject(model)
+          const size = new THREE.Vector3()
+          const center = new THREE.Vector3()
+          box.getSize(size)
+          box.getCenter(center)
+          const maxDim = Math.max(size.x, size.y, size.z) || 1
+          const normScale = 2.3 / maxDim
+          model.scale.setScalar(normScale)
+          model.position.sub(center.multiplyScalar(normScale))
+
+          const wrapper = new THREE.Group()
+          wrapper.add(model)
+          wrapper.position.set(isMobile ? -1.7 : -4.55, isMobile ? 2.4 : 0.0, isMobile ? 1.6 : 0.6)
+          // Size to ~70% of the viewport height, then keep it inside the column to the
+          // left of the hero card: never wider than that column, and centred in it, so
+          // it can never clip the screen edge or crowd the copy.
+          const distToCamera = camera.position.z - wrapper.position.z
+          const viewHeight = 2 * distToCamera * Math.tan((camera.fov * Math.PI) / 360)
+          const viewWidth = viewHeight * camera.aspect
+          const modelH = (size.y * normScale) || 1
+          const modelW = (size.x * normScale) || 1
+          let robotScale = (0.42 * viewHeight) / modelH
+          const copyEl = document.querySelector('.hero-copy')
+          const copyLeft = copyEl ? copyEl.getBoundingClientRect().left : 0
+          const sideBySide = copyLeft > window.innerWidth * 0.45
+          if (sideBySide) {
+            const leftWorld = -viewWidth / 2
+            const cardLeftWorld = (copyLeft - window.innerWidth / 2) * (viewWidth / window.innerWidth)
+            const freeWidth = cardLeftWorld - leftWorld
+            // The wave and dance clips swing the arms well past the rest pose, so the
+            // static bounding box understates the on-screen width; allow for that.
+            robotScale = Math.min(robotScale, (freeWidth * 0.92) / (modelW * 1.6))
+            wrapper.position.x = leftWorld + freeWidth * 0.56
+          }
+          wrapper.scale.setScalar(robotScale)
+          wrapper.rotation.y = 0.5
+          scene.add(wrapper)
+
+          // Dedicated hero light: a soft warm-gold spotlight trained on the robot
+          // plus a faint golden glow hugging it. Fixed, like the robot itself.
+          const robotSpot = new THREE.SpotLight(0xFFE3A3, 110, 25, Math.PI / 7, 0.6, 1.4)
+          robotSpot.position.set(isMobile ? 0.5 : -1.6, isMobile ? 5.2 : 4.2, 6.2)
+          robotSpot.target = wrapper
+          scene.add(robotSpot)
+
+          const robotGlow = new THREE.PointLight(0xF5D77F, 14, 7, 1.6)
+          robotGlow.position.set(isMobile ? -1.2 : -4.2, isMobile ? 3.1 : 1.1, isMobile ? 2.4 : 2.1)
+          scene.add(robotGlow)
+
+          // Sequence its built-in clips: wave, dance, thumbs up, looping
+          if (gltf.animations && gltf.animations.length > 0) {
+            robotMixer = new THREE.AnimationMixer(model)
+            const picks = ['wave', 'dance', 'thumbsup']
+            const seq = picks
+              .map((p) => gltf.animations.find((c) => c.name.toLowerCase().includes(p)))
+              .filter(Boolean)
+            if (seq.length === 0) seq.push(gltf.animations[0])
+            let clipIdx = 0
+            let currentAction = null
+            const playNext = () => {
+              const next = robotMixer.clipAction(seq[clipIdx])
+              next.reset()
+              next.setLoop(THREE.LoopOnce, 1)
+              next.clampWhenFinished = true
+              next.play()
+              if (currentAction) currentAction.crossFadeTo(next, 0.35, false)
+              currentAction = next
+            }
+            playNext()
+            robotMixer.addEventListener('finished', () => {
+              clipIdx = (clipIdx + 1) % seq.length
+              playNext()
+            })
+          }
+
+          // Fully fixed: no float, drift, tilt or rotation - upright, front-facing,
+          // only the built-in animation clips play
+
+        },
+        undefined,
+        (err) => {
+          console.warn('Could not load /animated-robot.glb, keeping astronauts only:', err)
+        }
+      )
+
+      // Star Field (Golden and Purple Stardust)
+      const starCount = 1400
+      const pos = new Float32Array(starCount * 3)
+      for (let i = 0; i < starCount; i++) {
+        const r = 5 + Math.random() * 20
+        const theta = Math.random() * Math.PI * 2
+        const phi = Math.acos(2 * Math.random() - 1)
+        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta)
+        pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta)
+        pos[i * 3 + 2] = r * Math.cos(phi) - 3
+      }
+      const sg = new THREE.BufferGeometry()
+      sg.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+      particles = new THREE.Points(
+        sg,
+        new THREE.PointsMaterial({ color: 0xFFF2A6, size: 0.024, transparent: true, opacity: 0.8, sizeAttenuation: true })
+      )
+      scene.add(particles)
+
+      // Lighting: Warm Gold & Royal Purple Radiance
+      scene.add(new THREE.AmbientLight(0x27113A, 2.2))
+      const keyLight = new THREE.PointLight(0xFFF2A6, 50, 45)
+      keyLight.position.set(5, 5, 8)
+      scene.add(keyLight)
+
+      const rimLight = new THREE.PointLight(0xF5D77F, 40, 40)
+      rimLight.position.set(-6, -4, 5)
+      scene.add(rimLight)
+
+      const violetLight = new THREE.PointLight(0x4D1D64, 45, 40)
+      violetLight.position.set(0, -6, 4)
+      scene.add(violetLight)
+
+      // ── Legibility guard ───────────────────────────────────────
+      // This canvas is a fixed backdrop that sits behind every section, so without
+      // this a bright gold robot would show through the copy further down the page
+      // and swallow the headings. The scene is full strength inside the hero and
+      // eases down to a faint glow as the hero scrolls out, so no text ever loses
+      // contrast. Measured at 1440x900 and 1920x1080 across every home section.
+      const canvasEl = renderer.domElement
+      let heroHeight = window.innerHeight
+      const measureHero = () => {
+        const heroEl = document.querySelector('.hero')
+        heroHeight = heroEl ? heroEl.offsetHeight : window.innerHeight
+      }
+      measureHero()
+      let appliedFade = -1
+
+      const handleResize = () => {
+        renderer.setSize(window.innerWidth, window.innerHeight, false)
+        camera.aspect = window.innerWidth / window.innerHeight
+        camera.updateProjectionMatrix()
+        measureHero()
+      }
+      window.addEventListener('resize', handleResize)
+
+      let animId
+
+      const render = (t) => {
+        animId = requestAnimationFrame(render)
+
+        scrollVelocity += (targetVelocity - scrollVelocity) * 0.15
+        targetVelocity *= 0.88
+
+        const rotMultiplier = 1 + Math.abs(scrollVelocity * 2.5)
+
+        // 1 inside the hero, easing to 0.06 once the hero has scrolled away.
+        const fadeT = Math.min(1, Math.max(0, (scrollYCurrent - heroHeight * 0.3) / (heroHeight * 0.45)))
+        const fade = 1 - 0.94 * fadeT
+        if (Math.abs(fade - appliedFade) > 0.004) {
+          canvasEl.style.opacity = fade.toFixed(3)
+          appliedFade = fade
+        }
+
+        camera.position.x += (mouseX * 0.35 - camera.position.x) * 0.04
+        camera.position.y += (-mouseY * 0.25 - camera.position.y) * 0.04
+        camera.lookAt(0, 0, 0)
+
+        if (robotMixer) robotMixer.update(0.016 * rotMultiplier)
+
+        particles.rotation.y += 0.0006 * rotMultiplier
+        renderer.render(scene, camera)
+      }
+      render(0)
+
+      return () => {
+        cancelAnimationFrame(animId)
+        window.removeEventListener('scroll', handleScroll)
+        window.removeEventListener('pointermove', handleMouseMove)
+        window.removeEventListener('resize', handleResize)
+        renderer.dispose()
+      }
+    } catch (err) {
+      console.warn('3D initialization failed:', err)
+    }
+  }, [])
+
+  // ── Hero fit (desktop) ─────────────────────────────────────
+  // The vh-based rules in the stylesheet compact the hero card, but a laptop
+  // viewport can still be short enough that the card would run past the fold.
+  // This measures the card against the space the hero actually leaves and
+  // scales the card down only when it would otherwise be cut off.
+  useEffect(() => {
+    const fitHero = () => {
+      const hero = document.querySelector('.hero')
+      const copy = document.querySelector('.hero-copy')
+      if (!copy) return
+      copy.style.zoom = ''
+      if (!hero || window.innerWidth <= 820) return
+      const cs = getComputedStyle(hero)
+      const avail = hero.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+      const natural = copy.offsetHeight
+      if (!avail || !natural) return
+      if (natural > avail) copy.style.zoom = String(Math.max(0.62, Math.round((avail / natural) * 1000) / 1000))
+    }
+    fitHero()
+    const settle = setTimeout(fitHero, 500)
+    window.addEventListener('resize', fitHero)
+    return () => {
+      clearTimeout(settle)
+      window.removeEventListener('resize', fitHero)
+    }
+  }, [currentPage])
+
+  return (
+    <>
+      <div className="progress" id="progress-bar"></div>
+
+      {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
+      {currentPage !== 'pass' && (
+        <div id="webgl-container">
+          <canvas ref={canvasRef} className="hero-canvas" aria-label="3D Strategic Universe Canvas" />
+        </div>
+      )}
+
+      {/* ── Header ───────────────────────────────────────────── */}
+      <header className="topbar">
+        <a className="brand" href="#home" onClick={(e) => { e.preventDefault(); navigateTo('home') }}>
+          <img
+            src="/yukti-logo.webp"
+            alt="YUKTI ’27 Logo"
+            className="brand-logo-img"
+            width="42"
+            height="42"
+            fetchpriority="high"
+          />
+          <div className="brand-text-block">
+            <span className="brand-text">YUKTI <span className="gold">’27</span></span>
+            <span className="brand-theme-sub">INTANGIBLES</span>
+          </div>
+        </a>
+
+        {/* Desktop Nav */}
+        <nav className={`nav ${menuOpen ? 'open' : ''}`}>
+          <a
+            href="#home"
+            className={currentPage === 'home' ? 'active-nav-link' : ''}
+            onClick={(e) => { e.preventDefault(); navigateTo('home') }}
+          >
+            Home Confluence
+          </a>
+          <a
+            href="#management"
+            className={currentPage === 'management' ? 'active-nav-link' : ''}
+            onClick={(e) => { e.preventDefault(); navigateTo('management') }}
+          >
+            Management Events
+          </a>
+          <a
+            href="#cultural"
+            className={currentPage === 'cultural' ? 'active-nav-link' : ''}
+            onClick={(e) => { e.preventDefault(); navigateTo('cultural') }}
+          >
+            Cultural Events
+          </a>
+          {/*
+          <a
+            href="#sponsors"
+            className={currentPage === 'sponsors' ? 'active-nav-link' : ''}
+            onClick={(e) => { e.preventDefault(); navigateTo('sponsors') }}
+          >
+            YUKTI ’26 Sponsors
+          </a>
+          */}
+
+          {/* Mobile-only menu CTA */}
+          {menuOpen && (
+            <button
+              className="btn"
+              style={{ marginTop: '14px', width: '100%' }}
+              onClick={() => navigateTo('portal')}
+            >
+              Join Confluence
+            </button>
+          )}
+        </nav>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative' }}>
+          {/* Notification Bell */}
+          <div style={{ position: 'relative' }}>
+            <button
+              type="button"
+              onClick={() => setNotifOpen(!notifOpen)}
+              aria-label="Notifications"
+              style={{
+                position: 'relative',
+                background: 'rgba(31,14,44,0.85)',
+                border: '1px solid rgba(197,155,60,0.4)',
+                borderRadius: '10px',
+                padding: '8px 10px',
+                color: '#F5D77F',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              {notifications.length > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '-6px',
+                    right: '-6px',
+                    background: '#ef4444',
+                    color: '#ffffff',
+                    fontSize: '0.65rem',
+                    fontWeight: 800,
+                    minWidth: '18px',
+                    height: '18px',
+                    borderRadius: '999px',
+                    display: 'grid',
+                    placeItems: 'center',
+                    padding: '0 4px',
+                    border: '1.5px solid #0b0514'
+                  }}
+                >
+                  {notifications.length}
+                </span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div
+                className="notif-panel"
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 10px)',
+                  right: 0,
+                  width: 'min(320px, 85vw)',
+                  background: '#14091d',
+                  border: '1px solid rgba(197,155,60,0.45)',
+                  borderRadius: '14px',
+                  padding: '14px',
+                  boxShadow: '0 20px 50px rgba(0,0,0,0.9)',
+                  zIndex: 200
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', borderBottom: '1px solid rgba(197,155,60,0.2)', paddingBottom: '8px' }}>
+                  <span className="mono gold" style={{ fontSize: '0.7rem' }}>Notifications ({notifications.length})</span>
+                  <button type="button" onClick={() => setNotifOpen(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1rem' }}>×</button>
+                </div>
+                {notifications.length === 0 ? (
+                  <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0 }}>No new notifications.</p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: 'min(360px, calc(100vh - 140px))', overflowY: 'auto' }}>
+                    {notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        onClick={primaryLink(n) ? () => openNotification(primaryLink(n)) : undefined}
+                        onKeyDown={primaryLink(n) ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNotification(primaryLink(n)) } } : undefined}
+                        role={primaryLink(n) ? 'link' : undefined}
+                        tabIndex={primaryLink(n) ? 0 : undefined}
                         style={{ padding: '8px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(197,155,60,0.15)', cursor: primaryLink(n) ? 'pointer' : 'default' }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px' }}>
@@ -782,7 +1636,7 @@ export default function App() {
               <div className="hero-prize" role="note" aria-label="Total prize pool: rupees three lakh fifty thousand">
                 <div className="hero-prize-label mono">Total prize pool</div>
                 <div className="hero-prize-figure"><span className="hero-prize-currency">₹</span>3,50,000</div>
-                <div className="hero-prize-foot mono">Across 21 arenas · 11 management · 10 cultural</div>
+                <div className="hero-prize-foot mono">Across 22 arenas · 12 management · 10 cultural</div>
               </div>
 
               <p className="hero-sub">
@@ -1217,4 +2071,4 @@ export default function App() {
       <OpenRouterChat />
     </>
   )
-}
+                  }
