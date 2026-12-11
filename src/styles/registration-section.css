@@ -475,3 +475,39 @@
     padding: 24px 18px;
   }
 }
+
+/* One roster per team arena --------------------------------------- */
+
+.reg-team {
+  border: 1px solid rgba(197, 155, 60, 0.22);
+  border-radius: 16px;
+  padding: 16px;
+  background: rgba(15, 7, 32, 0.55);
+  margin-bottom: 14px;
+}
+
+.reg-team:last-child {
+  margin-bottom: 0;
+}
+
+.reg-team-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.reg-team-head strong {
+  display: block;
+  font-size: 0.86rem;
+  letter-spacing: 0.02em;
+}
+
+.reg-team-rule {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.4;
+}

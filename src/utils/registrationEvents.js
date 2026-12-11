@@ -17,6 +17,9 @@ const byId = new Map(REGISTRATION_EVENTS.map((ev) => [ev.id, ev]))
 
 export const eventById = (id) => byId.get(id) || null
 
+/** { min, max, isTeam } for one arena, from its printed team size. */
+export const teamRange = (event) => getTeamSizeRange(event)
+
 /** The printed fee for one unit of the event, in whole rupees. */
 export const eventFee = (event) => {
   const fromStructure = Number(event?.feeStructure?.amount)
@@ -52,24 +55,4 @@ export const feeBreakdown = (event, rosterSize) => {
   if (quantity > 1) return `${formatRupees(eventFee(event))} \u00d7 ${quantity} participants`
   if (event?.participationType === 'team') return `${formatRupees(eventFee(event))} per team`
   return `${formatRupees(eventFee(event))} per participant`
-}
-
-/**
- * One roster has to satisfy every team event in the docket at once, so the
- * allowed size is the highest minimum and the lowest maximum of the team
- * events selected. Solo events do not constrain the roster.
- */
-export const rosterRule = (events) => {
-  const teamEvents = events.filter((event) => getTeamSizeRange(event).isTeam)
-  if (!teamEvents.length) return null
-  const ranges = teamEvents.map((event) => ({ event, ...getTeamSizeRange(event) }))
-  const min = Math.max(...ranges.map((r) => r.min || 1))
-  const max = Math.min(...ranges.map((r) => r.max || 99))
-  return {
-    min,
-    max,
-    events: ranges,
-    // e.g. an exact team of 2 plus an exact team of 3 cannot share a roster
-    conflicts: min > max,
-  }
 }

@@ -19,16 +19,18 @@ import {
   docketTotal,
   formatRupees,
   feeBreakdown,
-  rosterRule,
+  teamRange,
 } from '../utils/registrationEvents'
 import '../styles/registration-section.css'
 
 /**
  * YUKTI '27 — registration, inside the homepage.
  *
- * One delegate, one docket, any number of arenas. The docket is written to
- * Supabase through submit_registration() and paid for in one Razorpay
- * transaction; the committee console reads the same rows.
+ * One delegate, one docket, any number of arenas. A delegate can enter several
+ * team arenas with a different team in each, so every arena carries its own
+ * roster. The docket is written to Supabase through submit_registration() and
+ * paid for in one Razorpay transaction; the committee console reads the same
+ * rows.
  */
 
 const ACADEMIC_YEARS = [
@@ -44,7 +46,22 @@ const newDocketId = () => {
   return `YK27-${chunk()}-${chunk()}`
 }
 
-const emptyMember = (index) => ({ name: '', role: '', label: `Member ${index + 2}` })
+const blankMember = () => ({ name: '', role: '' })
+
+const emptyTeams = (ids, previous = {}) => {
+  const next = {}
+  ids.forEach((id) => {
+    const event = eventById(id)
+    const range = teamRange(event)
+    if (!range.isTeam) return
+    const existing = previous[id] || []
+    const needed = Math.max(0, range.min - 1)
+    const slots = [...existing]
+    while (slots.length < needed) slots.push(blankMember())
+    next[id] = slots
+  })
+  return next
+}
 
 export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }) {
   const [selectedIds, setSelectedIds] = useState([])
@@ -57,7 +74,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
     teamName: '',
     requirements: '',
   })
-  const [members, setMembers] = useState([])
+  const [teams, setTeams] = useState({})
   const [phase, setPhase] = useState('form') // 'form' | 'paying' | 'done'
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
@@ -74,6 +91,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
       const preselect = localStorage.getItem('yukti_preselected_event')
       if (preselect && eventById(preselect)) {
         setSelectedIds([preselect])
+        setTeams(emptyTeams([preselect]))
         localStorage.removeItem('yukti_preselected_event')
       }
     } catch {
@@ -86,27 +104,27 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
     [selectedIds],
   )
 
-  const rosterSize = 1 + members.filter((m) => m.name.trim()).length
-  const rule = useMemo(() => rosterRule(selectedEvents), [selectedEvents])
-  const total = useMemo(() => docketTotal(selectedEvents, rosterSize), [selectedEvents, rosterSize])
-  const razorpayReady = isRazorpayConfigured()
+  /** How many people are in the team for one arena: the lead plus the names. */
+  const teamSizeFor = (eventId) => {
+    const slots = teams[eventId] || []
+    return 1 + slots.filter((member) => member.name.trim()).length
+  }
 
-  // Keep at least the smallest allowed roster on screen for the team events
-  // that are ticked, so nobody has to guess how many slots to add.
-  useEffect(() => {
-    if (!rule || rule.conflicts) return
-    const needed = Math.max(0, rule.min - 1)
-    setMembers((prev) => {
-      if (prev.length >= needed) return prev
-      const next = [...prev]
-      while (next.length < needed) next.push(emptyMember(next.length))
-      return next
-    })
-  }, [rule])
+  const total = useMemo(
+    () => selectedEvents.reduce((sum, event) => sum + lineTotal(event, teamSizeFor(event.id)), 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedEvents, teams],
+  )
+
+  const razorpayReady = isRazorpayConfigured()
 
   const toggleEvent = (id) => {
     setError('')
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+    setSelectedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      setTeams((current) => emptyTeams(next, current))
+      return next
+    })
   }
 
   const handleField = (event) => {
@@ -114,30 +132,50 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
     setForm((prev) => ({ ...prev, [name]: value }))
   }
 
-  const handleMember = (index, field, value) => {
-    setMembers((prev) => {
-      const next = [...prev]
-      next[index] = { ...next[index], [field]: value }
-      return next
+  const handleMember = (eventId, index, field, value) => {
+    setTeams((prev) => {
+      const slots = [...(prev[eventId] || [])]
+      slots[index] = { ...slots[index], [field]: value }
+      return { ...prev, [eventId]: slots }
     })
   }
 
-  const addMember = () => {
-    if (rule && rule.max && rosterSize >= rule.max) return
-    setMembers((prev) => [...prev, emptyMember(prev.length)])
+  const addMember = (eventId) => {
+    const range = teamRange(eventById(eventId))
+    setTeams((prev) => {
+      const slots = [...(prev[eventId] || [])]
+      if (range.max && 1 + slots.length >= range.max) return prev
+      slots.push(blankMember())
+      return { ...prev, [eventId]: slots }
+    })
   }
 
-  const removeMember = (index) => {
-    setMembers((prev) => prev.filter((_, i) => i !== index))
+  const removeMember = (eventId, index) => {
+    setTeams((prev) => ({
+      ...prev,
+      [eventId]: (prev[eventId] || []).filter((_, i) => i !== index),
+    }))
   }
 
   const resetForm = () => {
     setSelectedIds([])
-    setMembers([])
+    setTeams({})
     setForm({ name: '', email: '', phone: '', college: '', year: ACADEMIC_YEARS[2], teamName: '', requirements: '' })
     setResult(null)
     setPhase('form')
     setError('')
+  }
+
+  /** Every distinct person on this docket, the lead included. */
+  const docketPeople = () => {
+    const names = new Set()
+    if (form.name.trim()) names.add(form.name.trim().toLowerCase())
+    Object.values(teams).forEach((slots) => {
+      slots.forEach((member) => {
+        if (member.name.trim()) names.add(member.name.trim().toLowerCase())
+      })
+    })
+    return Math.max(1, names.size)
   }
 
   const buildDossier = (regId) => {
@@ -145,8 +183,11 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
       eventId: event.id,
       eventTitle: event.title,
       feeAmount: eventFee(event),
-      quantity: lineQuantity(event, rosterSize),
+      quantity: lineQuantity(event, teamSizeFor(event.id)),
+      members: (teams[event.id] || []).map((m) => m.name.trim()).filter(Boolean),
     }))
+    const everyMember = new Set()
+    items.forEach((item) => item.members.forEach((name) => everyMember.add(name)))
     return {
       regId,
       items,
@@ -157,11 +198,11 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
       college: form.college.trim(),
       year: form.year,
       teamName: form.teamName.trim() || generateRandomTeamName(),
-      members: members.map((m) => m.name.trim()).filter(Boolean),
-      participants: rosterSize,
+      members: [...everyMember],
+      participants: docketPeople(),
       payableAmount: total,
       specialRequirements: form.requirements.trim(),
-      delegationType: rule ? 'Team Entry' : 'Individual Contender',
+      delegationType: selectedEvents.some((event) => teamRange(event).isTeam) ? 'Team Entry' : 'Individual Contender',
     }
   }
 
@@ -181,13 +222,22 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return 'Enter a valid email address.'
     if (form.phone.replace(/[^0-9]/g, '').length < 10) return 'Enter a phone number we can reach you on.'
     if (!form.college.trim()) return 'Enter your college or institution.'
-    if (rule?.conflicts) {
-      const names = rule.events.map((r) => `${r.event.title} (${r.min}\u2013${r.max})`).join(', ')
-      return `These arenas need different team sizes: ${names}. Register them as separate dockets.`
+
+    for (const event of selectedEvents) {
+      const range = teamRange(event)
+      if (!range.isTeam) continue
+      const slots = teams[event.id] || []
+      if (slots.some((member) => !member.name.trim())) {
+        return `Fill every team member name for ${event.title}, or remove the empty slot.`
+      }
+      const size = teamSizeFor(event.id)
+      if (size < range.min) {
+        return `${event.title} needs at least ${range.min} members, you included.`
+      }
+      if (range.max && size > range.max) {
+        return `${event.title} allows at most ${range.max} members, you included.`
+      }
     }
-    if (rule && rosterSize < rule.min) return `This selection needs at least ${rule.min} members in the team.`
-    if (rule && rosterSize > rule.max) return `This selection allows at most ${rule.max} members in the team.`
-    if (members.some((m) => !m.name.trim())) return 'Fill every team member name, or remove the empty slot.'
     return ''
   }
 
@@ -296,6 +346,66 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
     )
   }
 
+  const renderTeamEditor = (event) => {
+    const range = teamRange(event)
+    const slots = teams[event.id] || []
+    const size = teamSizeFor(event.id)
+    return (
+      <div className="reg-team" key={event.id}>
+        <div className="reg-team-head">
+          <div>
+            <strong>{event.title}</strong>
+            <span className="reg-team-rule">
+              {range.min === range.max
+                ? `exactly ${range.min} members`
+                : `${range.min} to ${range.max} members`}
+              {chargesPerParticipantNote(event, size)}
+            </span>
+          </div>
+          <span className="reg-pill mono">{size}</span>
+        </div>
+
+        <div className="reg-member reg-member-lead">
+          <span className="mono gold">Lead</span>
+          <strong>{form.name.trim() || 'The delegate above'}</strong>
+        </div>
+
+        {slots.map((member, index) => (
+          <div className="reg-member" key={`${event.id}-${index}`}>
+            <input
+              className="portal-input"
+              value={member.name}
+              onChange={(e) => handleMember(event.id, index, 'name', e.target.value)}
+              placeholder={`Member ${index + 2} name`}
+            />
+            <input
+              className="portal-input"
+              value={member.role}
+              onChange={(e) => handleMember(event.id, index, 'role', e.target.value)}
+              placeholder="Role (optional)"
+            />
+            {size > range.min && (
+              <button
+                type="button"
+                className="reg-remove"
+                onClick={() => removeMember(event.id, index)}
+                title="Remove member"
+              >
+                &#10005;
+              </button>
+            )}
+          </div>
+        ))}
+
+        {(!range.max || size < range.max) && (
+          <button type="button" className="reg-add" onClick={() => addMember(event.id)}>
+            + Add team member
+          </button>
+        )}
+      </div>
+    )
+  }
+
   if (phase === 'done' && result) {
     const paid = String(result.status || '').toLowerCase().includes('verified')
     return (
@@ -353,6 +463,8 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
     )
   }
 
+  const teamEvents = selectedEvents.filter((event) => teamRange(event).isTeam)
+
   return (
     <section className="section reg-section" id="register">
       <div className="reg-wrap">
@@ -363,7 +475,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
           </h2>
           <p className="reg-lead">
             Pick every arena you want to compete in, from one to all twenty-two. One docket, one fee,
-            one delegate pass. Team arenas collect your roster here as well.
+            one delegate pass. Team arenas collect their own roster here as well.
           </p>
         </header>
 
@@ -375,20 +487,14 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
                   <span className="mono gold">Step 01</span>
                   <h3>Choose your arenas</h3>
                 </div>
-                <span className="reg-pill mono">
-                  {selectedEvents.length} selected
-                </span>
+                <span className="reg-pill mono">{selectedEvents.length} selected</span>
               </div>
 
               <div className="reg-track mono">Management arenas &middot; 12</div>
-              <div className="reg-event-grid">
-                {MANAGEMENT_REGISTRATION_EVENTS.map(renderEventCard)}
-              </div>
+              <div className="reg-event-grid">{MANAGEMENT_REGISTRATION_EVENTS.map(renderEventCard)}</div>
 
               <div className="reg-track mono">Cultural confluence &middot; 10</div>
-              <div className="reg-event-grid">
-                {CULTURAL_REGISTRATION_EVENTS.map(renderEventCard)}
-              </div>
+              <div className="reg-event-grid">{CULTURAL_REGISTRATION_EVENTS.map(renderEventCard)}</div>
             </div>
 
             <div className="reg-block">
@@ -459,58 +565,20 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
               </div>
             </div>
 
-            {rule && (
+            {teamEvents.length > 0 && (
               <div className="reg-block">
                 <div className="reg-block-head">
                   <div>
                     <span className="mono gold">Step 03</span>
-                    <h3>Team roster</h3>
+                    <h3>Teams for your arenas</h3>
                   </div>
-                  <span className="reg-pill mono">
-                    {rosterSize} {rosterSize === 1 ? 'member' : 'members'}
-                  </span>
+                  <span className="reg-pill mono">{teamEvents.length} team {teamEvents.length === 1 ? 'arena' : 'arenas'}</span>
                 </div>
-
                 <p className="reg-note">
-                  {rule.conflicts
-                    ? 'These arenas need different team sizes. Register them as separate dockets.'
-                    : rule.min === rule.max
-                      ? `This selection needs exactly ${rule.min} members, you included.`
-                      : `This selection needs ${rule.min} to ${rule.max} members, you included.`}
+                  Each arena has its own team, so you can bring a different squad to each one. You are
+                  the lead in every roster below.
                 </p>
-
-                <div className="reg-member reg-member-lead">
-                  <span className="mono gold">Lead</span>
-                  <strong>{form.name.trim() || 'The delegate above'}</strong>
-                </div>
-
-                {members.map((member, index) => (
-                  <div className="reg-member" key={index}>
-                    <input
-                      className="portal-input"
-                      value={member.name}
-                      onChange={(e) => handleMember(index, 'name', e.target.value)}
-                      placeholder={`Member ${index + 2} name`}
-                    />
-                    <input
-                      className="portal-input"
-                      value={member.role}
-                      onChange={(e) => handleMember(index, 'role', e.target.value)}
-                      placeholder="Role (optional)"
-                    />
-                    {rosterSize > (rule.min || 1) && (
-                      <button type="button" className="reg-remove" onClick={() => removeMember(index)} title="Remove member">
-                        &#10005;
-                      </button>
-                    )}
-                  </div>
-                ))}
-
-                {(!rule.max || rosterSize < rule.max) && !rule.conflicts && (
-                  <button type="button" className="reg-add" onClick={addMember}>
-                    + Add team member
-                  </button>
-                )}
+                {teamEvents.map(renderTeamEditor)}
               </div>
             )}
           </div>
@@ -526,9 +594,9 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
                     <li key={event.id}>
                       <div>
                         <strong>{event.title}</strong>
-                        <span className="reg-line-note">{feeBreakdown(event, rosterSize)}</span>
+                        <span className="reg-line-note">{feeBreakdown(event, teamSizeFor(event.id))}</span>
                       </div>
-                      <span className="mono">{formatRupees(lineTotal(event, rosterSize))}</span>
+                      <span className="mono">{formatRupees(lineTotal(event, teamSizeFor(event.id)))}</span>
                     </li>
                   ))}
                 </ul>
@@ -544,7 +612,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
                   ? 'Opening the payment window'
                   : razorpayReady
                     ? `Pay ${formatRupees(total)}`
-                    : `Reserve my docket`}
+                    : 'Reserve my docket'}
               </button>
 
               {error && <p className="reg-error">{error}</p>}
@@ -563,4 +631,11 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
       </div>
     </section>
   )
+}
+
+/** " · ₹300 per participant" when the arena charges each member. */
+function chargesPerParticipantNote(event, size) {
+  if (event?.participationType !== 'team') return ''
+  if (event?.feeStructure?.chargedPer !== 'individual') return ''
+  return ` \u00b7 ${formatRupees(eventFee(event))} per participant (${formatRupees(eventFee(event) * size)} for ${size})`
 }

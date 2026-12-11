@@ -43,6 +43,7 @@ const lineItems = (dossier) => {
       event_title: item.eventTitle || item.event_title || '',
       fee_amount: Number(item.feeAmount ?? item.fee_amount ?? 0) || 0,
       quantity: Number(item.quantity ?? 1) || 1,
+      team_members: (Array.isArray(item.members) ? item.members : []).join(', '),
     }))
   }
   if (dossier.eventId) {
@@ -52,6 +53,7 @@ const lineItems = (dossier) => {
         event_title: dossier.event || '',
         fee_amount: digitsOnly(dossier.fee) || 0,
         quantity: 1,
+        team_members: memberList(dossier).join(', '),
       },
     ]
   }
