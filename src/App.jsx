@@ -1226,7 +1226,7 @@ export default function App() {
               </div>
             )}
 
-            {(modalData.type === 'cul' || modalData.type === 'mgmt') && modalData.id !== 'hackathon-nexus' && (
+            {(modalData.type === 'cul' || modalData.type === 'man') && modalData.id !== 'hackathon-nexus' && (
               <div style={{ marginTop: '12px', fontSize: '0.8rem', color: '#b6a8cb' }}>
                 <span className="mono" style={{ fontSize: '0.72rem' }}>Food Coupon: </span>Complimentary ₹50 food coupon for every registered participant (single use only).
               </div>
