@@ -89,12 +89,20 @@ export const checkInPass = (code, token) => rpc('check_in_pass', { p_code: code 
  * { sent, reason } and never throws for a missing provider: the caller shows the
  * reason to the operator.
  */
-export async function sendPassEmail(pass) {
-  const endpoint = (await readSiteValue('pass_mail_endpoint')).trim()
-  const key = (await readSiteValue('pass_mail_key')).trim()
-  if (!endpoint || !key) {
+/** The configured provider, or null. Read before the send is claimed. */
+async function mailProvider() {
+  const endpoint = (await readSiteValue('pass_mail_endpoint') || '').trim()
+  const key = (await readSiteValue('pass_mail_key') || '').trim()
+  if (!endpoint || !key) return null
+  return { endpoint, key }
+}
+
+export async function sendPassEmail(pass, provider) {
+  const conf = provider || (await mailProvider())
+  if (!conf) {
     return { sent: false, reason: 'no_mail_provider' }
   }
+  const { endpoint, key } = conf
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -124,13 +132,19 @@ export async function sendPassEmail(pass) {
  * give the claim back if the mail did not go.
  */
 export async function sendPass(regId, token, email) {
+  // Check the provider before the claim: a send that cannot happen must not
+  // leave the docket marked as mailed, even if the operator closes the tab.
+  const provider = await mailProvider()
   const pass = await issuePass(regId, token)
+  if (!provider) {
+    return { sent: false, already: false, pass, reason: 'no_mail_provider' }
+  }
   const target = (pass && pass.email) || email || ''
   const claim = await claimPassSend(regId, target, token)
   if (!claim || claim.sent !== true) {
     return { sent: false, already: true, pass, reason: 'already_sent' }
   }
-  const mail = await sendPassEmail(pass)
+  const mail = await sendPassEmail(pass, provider)
   if (!mail.sent) {
     try {
       await releasePassSend(regId, token)

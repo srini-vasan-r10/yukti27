@@ -408,20 +408,40 @@ export default function AdminConsolePage() {
     }
   }
 
-  const reloadDetail = async (regId) => {
+  // The team reads the sheet, so every state change writes the row. Awaited by
+  // the actions that change money: a closed tab must not cost the row.
+  const syncSheet = async (row, token) => {
+    if (!row) return
+    const t = token || session?.access_token
+    // Read the docket back before writing: the row the button was pressed on
+    // still says "Payment Submitted", and the sheet must carry the new state.
+    let fresh = row
+    try {
+      const rows = await fetchRegistrations(t)
+      fresh = (rows || []).find((r) => r.reg_id === row.reg_id) || row
+    } catch {
+      /* fall back to the row the console holds */
+    }
+    const items = itemsByDocket[fresh.reg_id] || []
+    try {
+      await recordPayment({
+        ...fresh,
+        code: fresh.payment_code,
+        name: fresh.lead_name,
+        arenas: items.map((i) => i.event_title).join(' | ') || fresh.event_title,
+        amount: Number(fresh.payable_amount ?? fresh.amount) || 0,
+        method: fresh.payment_method || (fresh.utr || fresh.payment_proof_path ? 'UPI' : ''),
+      }, t)
+    } catch {
+      /* the console still shows the true state; the next action retries */
+    }
+  }
+
+  const reloadDetail = async (regId, token) => {
     const rows = await refresh()
     const next = (rows || []).find((row) => row.reg_id === regId)
     if (next) await openRow(next)
-    // The team reads the sheet, so every state change writes the row.
-    if (next) {
-      const items = itemsByDocket[next.reg_id] || []
-      recordPayment({
-        ...next,
-        code: next.payment_code,
-        name: next.lead_name,
-        arenas: items.map((i) => i.event_title).join(' | ') || next.event_title,
-      }, session?.access_token).catch(() => {})
-    }
+    if (next) await syncSheet(next, token)
     return next
   }
 
@@ -490,19 +510,25 @@ export default function AdminConsolePage() {
       if (!ok) return
     }
     await runSend(row)
-    await reloadDetail(row.reg_id)
+    const fresh = (await ensureFreshSession(session)) || session
+    await syncSheet(row, fresh?.access_token)
+    await reloadDetail(row.reg_id, fresh?.access_token)
   }
 
   const verifyOnly = async (row) => {
     const ok = await runVerify(row)
     if (!ok) return
     setActionNotice('Payment verified. The pass is ready to send.')
-    await reloadDetail(row.reg_id)
+    const fresh = (await ensureFreshSession(session)) || session
+    await syncSheet(row, fresh?.access_token)
+    await reloadDetail(row.reg_id, fresh?.access_token)
   }
 
   const sendOnly = async (row) => {
     await runSend(row)
-    await reloadDetail(row.reg_id)
+    const fresh = (await ensureFreshSession(session)) || session
+    await syncSheet(row, fresh?.access_token)
+    await reloadDetail(row.reg_id, fresh?.access_token)
   }
 
   const doCheckIn = async (row) => {
@@ -516,7 +542,7 @@ export default function AdminConsolePage() {
       const fresh = (await ensureFreshSession(session)) || session
       const result = await checkInPass(row.payment_code, fresh.access_token)
       setActionNotice(result?.already ? 'This delegate was already checked in.' : `Checked in: ${result?.name || row.lead_name}.`)
-      await reloadDetail(row.reg_id)
+      await reloadDetail(row.reg_id, fresh?.access_token)
     } catch (err) {
       setActionError(err.message || 'Could not check this pass in.')
     } finally {
