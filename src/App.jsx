@@ -1234,10 +1234,11 @@ export default function App() {
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', marginTop: '22px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '15px' }}>
-              <span className="tba">
-                {modalData.prizes ? `${modalData.prizes} \u00b7 ` : ''}{modalData.fee || 'Fee TBA'}
-              </span>
+            <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '22px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '15px' }}>
+              {modalData.prizes && (
+                <span className="tba">Prize Pool {modalData.prizes}</span>
+              )}
+              <span className="tba">Entry Fee {modalData.fee || 'TBA'}</span>
             </div>
           </div>
         </div>
