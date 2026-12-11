@@ -52,7 +52,9 @@ export const formatRupees = (amount) => `\u20b9${Number(amount || 0).toLocaleStr
 /** "₹300 × 5 participants" or "₹800 per team". */
 export const feeBreakdown = (event, rosterSize) => {
   const quantity = lineQuantity(event, rosterSize)
-  if (quantity > 1) return `${formatRupees(eventFee(event))} \u00d7 ${quantity} participants`
+  if (event?.participationType === 'team' && chargesPerParticipant(event)) {
+    return `${formatRupees(eventFee(event))} \u00d7 ${quantity} participants`
+  }
   if (event?.participationType === 'team') return `${formatRupees(eventFee(event))} per team`
   return `${formatRupees(eventFee(event))} per participant`
 }

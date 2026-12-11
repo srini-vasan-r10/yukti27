@@ -120,11 +120,11 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle }
 
   const toggleEvent = (id) => {
     setError('')
-    setSelectedIds((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-      setTeams((current) => emptyTeams(next, current))
-      return next
-    })
+    const next = selectedIds.includes(id)
+      ? selectedIds.filter((x) => x !== id)
+      : [...selectedIds, id]
+    setSelectedIds(next)
+    setTeams((current) => emptyTeams(next, current))
   }
 
   const handleField = (event) => {
