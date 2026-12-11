@@ -49,7 +49,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
   const [docketTick, setDocketTick] = useState(0)
 
   useEffect(() => {
-    document.title = "Delegate Login | YUKTI ’27 · TSM"
+    document.title = "Delegate Registration | YUKTI ’27 · TSM Madurai"
   }, [])
 
   const reset = () => { setError(''); setNotice('') }
@@ -196,6 +196,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
           {REGISTRATION_OPEN ? (
             <RegistrationSection
               delegate={session}
+              headingLevel={1}
               onReceiptModalToggle={onReceiptModalToggle}
             />
           ) : (

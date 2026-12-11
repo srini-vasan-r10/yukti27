@@ -10,7 +10,7 @@ import { REGISTRATION_OPEN } from '../utils/featureFlags.js'
 export function buildEventSchema({ siteUrl, events }) {
   // Registration lives inside the home page as its own section, so every offer
   // points at that anchor and never at a route that no longer exists.
-  const OFFER_URL = REGISTRATION_OPEN ? `${siteUrl}/#register` : `${siteUrl}/`
+  const OFFER_URL = REGISTRATION_OPEN ? `${siteUrl}/register` : `${siteUrl}/`
   const subEvent = events.map(ev => ({
     "@type": "Event",
     "name": `${ev.title} — YUKTI ’27 Arena`,
@@ -83,10 +83,12 @@ export function buildEventSchema({ siteUrl, events }) {
       ]
     },
     "offers": {
-      "@type": "Offer",
+      "@type": "AggregateOffer",
       "url": OFFER_URL,
       "description": "Register on the YUKTI ’27 website: choose one or more arenas, see the total, and pay once. ₹350 per participant for each management arena, the cultural arenas carry their own fee from ₹150 to ₹300 per participant, and ₹500 per participant for the hackathon.",
-      "price": "350",
+      "lowPrice": "150",
+      "highPrice": "500",
+      "offerCount": subEvent.length,
       "priceCurrency": "INR",
       "availability": "https://schema.org/InStock",
       "validFrom": "2026-11-01"

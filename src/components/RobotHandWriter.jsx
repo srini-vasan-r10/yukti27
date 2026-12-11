@@ -32,19 +32,22 @@ export default function RobotHandWriter({ onComplete }) {
 
   return (
     <div className="laser-yukti-wrap">
-      {/* Background outlined text (visible immediately with dark outline) */}
-      <h1 className="hero-single-line outlined-base-text" aria-hidden="true">
-        YUKTI ’27
+      {/* The one real page heading. The visible wordmark stays exactly as it
+          is; the descriptive line is read by search engines and screen readers
+          but is not painted, so the hero looks identical. */}
+      <h1 className="hero-single-line outlined-base-text">
+        <span className="sr-only">YUKTI ’27 — National Management and Cultural Fest, TSM Madurai</span>
+        <span aria-hidden="true">YUKTI ’27</span>
       </h1>
 
       {/* Laser-filled text overlay revealed by clip-path percentage */}
-      <h1
+      <span
         className="hero-single-line laser-filled-text"
         style={{ clipPath: `inset(0 ${100 - fillPercent}% 0 0)` }}
         aria-hidden="true"
       >
         YUKTI ’27
-      </h1>
+      </span>
 
       {/* Travelling Laser Stylus Head & Sparks */}
       {isEngraving && (

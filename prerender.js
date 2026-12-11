@@ -44,7 +44,7 @@ const routes = [
     path: '',
     outputPath: 'index.html',
     title: "YUKTI ’27 — National Management Fest | TSM Madurai",
-    description: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai, 28-30 January 2027. The 29th edition: 11 management events, 10 cultural events and a hackathon track for engineering students.",
+    description: "YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 11 management arenas, 10 cultural events and a hackathon.",
     canonical: `${siteUrl}/`,
     heading: "YUKTI ’27 — National Management & Cultural Fest",
     content: `
@@ -80,7 +80,7 @@ const routes = [
     path: 'events/management',
     outputPath: 'events/management/index.html',
     title: "Management Events & National Arenas | YUKTI ’27 · TSM",
-    description: "The 11 management events of YUKTI '27 at TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox, Mindjack, Bizz-Quiz, Optimize, Pivot or Perish and IPL Auction, plus the Hackathon for engineering students.",
+    description: "The 11 management arenas of YUKTI ’27 at TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox and the hackathon.",
     canonical: `${siteUrl}/events/management`,
     heading: "Management Confluence Arenas — YUKTI ’27",
     content: `
@@ -141,6 +141,7 @@ const routes = [
     outputPath: 'pass/index.html',
     title: "Official Delegate Entry Pass | YUKTI ’27 · TSM Madurai",
     description: "Official verified delegate security pass and gate credential for YUKTI '27 at Thiagarajar School of Management (TSM), Madurai.",
+    robots: "noindex, follow",
     canonical: `${siteUrl}/pass`,
     heading: "Official Delegate Entry Pass — YUKTI ’27",
     content: `
@@ -182,8 +183,10 @@ activeRoutes.forEach(route => {
   html = html.replace(/<meta name="twitter:url" content=".*?" \/>/i, `<meta name="twitter:url" content="${route.canonical}" />`)
 
   // Robots directive for pre-rendered file
-  const robotsMeta = isStaging 
-    ? '<meta name="robots" content="noindex, nofollow" />' 
+  const robotsMeta = route.robots
+    ? `<meta name="robots" content="${route.robots}" />`
+    : isStaging
+    ? '<meta name="robots" content="noindex, nofollow" />'
     : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />'
   html = html.replace('</head>', `  ${robotsMeta}\n  </head>`)
 

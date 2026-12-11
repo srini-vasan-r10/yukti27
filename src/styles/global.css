@@ -3105,3 +3105,17 @@ body.yconsole-open .topbar{display:none}
 .delegate-msg.is-ok{background:rgba(197,155,60,0.12);border:1px solid rgba(197,155,60,0.35);color:#F5D77F}
 .delegate-link{background:none;border:0;padding:0;cursor:pointer;color:#A69CB4;font-size:.78rem;text-decoration:underline}
 .delegate-link:hover{color:#F5D77F}
+
+/* Screen-reader-only text: present in the accessibility tree and in the HTML a
+   crawler reads, but never painted. Used by the hero's single H1. */
+.sr-only{
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip:rect(0 0 0 0);
+  white-space:nowrap;
+  border:0;
+}

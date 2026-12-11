@@ -15,7 +15,7 @@ export default function PassViewPage() {
   const code = decodeURIComponent((window.location.pathname.split('/p/')[1] || '').replace(/\/+$/, ''))
 
   useEffect(() => {
-    document.title = "YUKTI '27 \u00b7 Delegate pass"
+    document.title = "Delegate Pass | YUKTI '27 \u00b7 TSM"
     const meta = document.createElement('meta')
     meta.setAttribute('name', 'robots')
     meta.setAttribute('content', 'noindex, nofollow, noarchive')

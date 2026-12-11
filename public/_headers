@@ -1,0 +1,49 @@
+# YUKTI '27 — response headers (Cloudflare Pages)
+#
+# robots.txt only asks crawlers to stay out; this header is what actually keeps
+# a private page out of an index if it is ever linked. The committee console,
+# the volunteer desk, the operations portals and any single delegate pass all
+# carry it.
+
+/volunteer
+  X-Robots-Tag: noindex, nofollow
+/volunteer/*
+  X-Robots-Tag: noindex, nofollow
+/volunteerverify
+  X-Robots-Tag: noindex, nofollow
+/volunteerverify/*
+  X-Robots-Tag: noindex, nofollow
+/supervisor
+  X-Robots-Tag: noindex, nofollow
+/supervisor/*
+  X-Robots-Tag: noindex, nofollow
+/finance
+  X-Robots-Tag: noindex, nofollow
+/finance/*
+  X-Robots-Tag: noindex, nofollow
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+/spot
+  X-Robots-Tag: noindex, nofollow
+/spot/*
+  X-Robots-Tag: noindex, nofollow
+/login
+  X-Robots-Tag: noindex, nofollow
+/login/*
+  X-Robots-Tag: noindex, nofollow
+/console
+  X-Robots-Tag: noindex, nofollow
+/console/*
+  X-Robots-Tag: noindex, nofollow
+/yk27-admin-6d4f21c9
+  X-Robots-Tag: noindex, nofollow
+/yk27-admin-6d4f21c9/*
+  X-Robots-Tag: noindex, nofollow
+/pass
+  X-Robots-Tag: noindex, nofollow
+/pass/*
+  X-Robots-Tag: noindex, nofollow
+/p/*
+  X-Robots-Tag: noindex, nofollow

@@ -675,6 +675,8 @@ export default function App() {
       <Suspense fallback={<div style={{ minHeight: '100vh' }} aria-hidden="true" />}>
       {currentPage === 'home' && (
         <SEOHead
+          title="YUKTI ’27 — National Management Fest | TSM Madurai"
+          description="YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 11 management arenas, 10 cultural events and a hackathon."
           path="/"
         />
       )}
@@ -682,8 +684,8 @@ export default function App() {
       {currentPage === 'management' && (
         <>
           <SEOHead
-            title="Management Events & National Flagship Arenas"
-            description="Explore the 11 management events at YUKTI '27, TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox, Mindjack, Bizz-Quiz, Optimize, Pivot or Perish and IPL Auction, plus the Hackathon for engineering students."
+            title="Management Events & National Arenas | YUKTI ’27 · TSM"
+            description="The 11 management arenas of YUKTI ’27 at TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox and the hackathon."
             path="/events/management"
           />
           <ManagementEventsPage
@@ -697,7 +699,7 @@ export default function App() {
       {currentPage === 'cultural' && (
         <>
           <SEOHead
-            title="Cultural Confluence & Artistic Spectacles"
+            title="Cultural Confluence & Spectacles | YUKTI ’27 · TSM"
             description="Experience uninhibited artistry, battle of the bands, choreography, and solo performances at YUKTI '27 Cultural Confluence, TSM Madurai."
             path="/events/cultural"
           />
@@ -736,7 +738,7 @@ export default function App() {
       {currentPage === 'sponsors' && (
         <>
           <SEOHead
-            title="Sponsors & Corporate Partners"
+            title="Sponsors & Corporate Partners | YUKTI ’27 · TSM"
             description="Corporate partners, sponsors, and supporters of YUKTI at Thiagarajar School of Management (TSM), Madurai."
             path="/sponsors"
           />

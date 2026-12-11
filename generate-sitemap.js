@@ -70,8 +70,20 @@ Disallow: /
   robotsContent = `# Production Robots Configuration for YUKTI '27
 User-agent: *
 Allow: /
+# Private pages: the committee console, the volunteer desk, the operations
+# portals, the staff login and single delegate passes. They also send
+# X-Robots-Tag: noindex, which is what actually keeps them out of an index.
+Disallow: /volunteer
+Disallow: /volunteerverify
+Disallow: /supervisor
+Disallow: /finance
 Disallow: /admin
-Disallow: /committee
+Disallow: /spot
+Disallow: /login
+Disallow: /console
+Disallow: /yk27-admin-6d4f21c9
+Disallow: /pass
+Disallow: /p/
 
 Sitemap: ${siteUrl}/sitemap.xml
 `

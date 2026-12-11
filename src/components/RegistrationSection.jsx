@@ -64,7 +64,8 @@ const emptyTeams = (ids, previous = {}) => {
   return next
 }
 
-export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, delegate = null }) {
+export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, delegate = null, headingLevel = 2 }) {
+  const Heading = headingLevel === 1 ? 'h1' : 'h2'
   const [selectedIds, setSelectedIds] = useState([])
   const [form, setForm] = useState({
     name: delegate?.fullName || '',
@@ -515,9 +516,9 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
       <div className="reg-wrap">
         <header className="reg-head">
           <div className="mono">Delegate registration</div>
-          <h2>
+          <Heading>
             Claim your <span className="gold">arena.</span>
-          </h2>
+          </Heading>
           <p className="reg-lead">
             Pick every arena you want to compete in, from one to all twenty-two. One docket, one fee,
             one delegate pass. Team arenas collect their own roster here as well.

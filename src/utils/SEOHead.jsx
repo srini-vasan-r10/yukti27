@@ -12,8 +12,9 @@ export default function SEOHead({
   title,
   description,
   path = '',
-  image = '/og-image.webp',
-  article = false
+  image = '/og-image.png',
+  article = false,
+  noindex = false
 }) {
   const siteUrl = getSiteUrl()
   // Ensure clean path without query params or trailing slash issues
@@ -21,18 +22,14 @@ export default function SEOHead({
   const canonicalUrl = `${siteUrl}${cleanPath || '/'}`
   const fullImageUrl = image.startsWith('http') ? image : `${siteUrl}${image}`
   
-  // Format title to ensure it stays between 50-60 chars
-  let metaTitle = title ? `${title} | YUKTI ’27 · TSM Madurai` : SITE_CONFIG.title
-  if (metaTitle.length > 60) {
-    metaTitle = metaTitle.substring(0, 57) + '...'
-  }
-  
-  // Format meta description to ensure 100-160 chars
+  // The title is used exactly as given, so it matches the pre-rendered title
+  // byte for byte and never gets a suffix that pushes it past the SERP cut.
+  const metaTitle = title || SITE_CONFIG.title
+
+  // Descriptions are kept under the ~155 character cut, trimmed at a word.
   let metaDesc = description || SITE_CONFIG.metaDescription
-  if (metaDesc.length > 160) {
-    metaDesc = metaDesc.substring(0, 157) + '...'
-  } else if (metaDesc.length < 100) {
-    metaDesc = `${metaDesc} Hosted at Thiagarajar School of Management (TSM), Madurai. Register your contingent today!`
+  if (metaDesc.length > 155) {
+    metaDesc = metaDesc.slice(0, 152).replace(/[\s,;:.]+\S*$/, '')
   }
   
   const isStaging = isStagingEnvironment()
@@ -50,6 +47,8 @@ export default function SEOHead({
       {/* Indexing Protection (Disallow staging / allow production) */}
       {isStaging ? (
         <meta name="robots" content="noindex, nofollow" />
+      ) : noindex ? (
+        <meta name="robots" content="noindex, follow" />
       ) : (
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
       )}

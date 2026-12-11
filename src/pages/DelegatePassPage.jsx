@@ -162,7 +162,8 @@ export default function DelegatePassPage({ onBackToHome }) {
     return (
       <div className="pass-page-wrapper" style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', textAlign: 'center', padding: '40px 20px', position: 'relative', overflow: 'hidden' }}>
         <SEOHead
-          title="404 — Delegate Pass Not Found | YUKTI ’27"
+          title="Delegate Pass Not Found | YUKTI ’27 · TSM"
+          noindex
           description="Direct access restricted. Pass dockets are accessible only through verified registration or official QR scan."
           path="/pass"
         />
@@ -351,7 +352,8 @@ export default function DelegatePassPage({ onBackToHome }) {
   return (
     <div className="pass-page-wrapper">
       <SEOHead
-        title="Official Delegate Entry Pass — YUKTI ’27"
+        title="Official Delegate Entry Pass | YUKTI ’27 · TSM Madurai"
+        noindex
         description="Official YUKTI '27 delegate entry badge and security pass for Thiagarajar School of Management (TSM), Madurai."
         path="/pass"
       />
