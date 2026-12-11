@@ -1,4 +1,5 @@
 import React from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 
 /**
  * YUKTI '27 — the delegate pass.
@@ -45,7 +46,10 @@ export default function DelegatePassCard({ pass, passUrl, compact = false }) {
           </ul>
         </div>
 
-        <div className="ypass-qr ypass-codebox">
+        <div className="ypass-qr">
+          {passUrl ? (
+            <QRCodeSVG value={passUrl} size={compact ? 104 : 132} bgColor="#ffffff" fgColor="#0b0514" level="M" />
+          ) : null}
           <div className="ypass-code mono">{code}</div>
           <div className="ypass-code-note">The desk checks this code and the name</div>
         </div>
