@@ -50,17 +50,30 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
               <strong>Prizes Worth ₹3,50,000</strong>
               <small>Across all YUKTI ’27 arenas</small>
             </div>
+            <div>
+              <strong>₹50 Food Coupon</strong>
+              <small>Complimentary for every registered participant · single use only</small>
+            </div>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '22px' }}>
             <a
               className="btn"
+              href="/brochures/YUKTI27-Management-Events-Brochure.pdf"
+              download="YUKTI27-Management-Events-Brochure.pdf"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Management Events Brochure (PDF)
+            </a>
+            <a
+              className="btn ghost"
               href="/brochures/YUKTI27-Management-Events-Poster.pdf"
               download="YUKTI27-Management-Events-Poster.pdf"
               target="_blank"
               rel="noreferrer"
             >
-              Management Events Poster (PDF)
+              Event Poster (PDF)
             </a>
           </div>
         </div>
