@@ -21,6 +21,7 @@ if (!passPath || !outPath) {
 }
 
 const pass = JSON.parse(readFileSync(passPath, 'utf8'))
+const qrPath = process.env.PASS_QR || ''
 const rupees = (n) => `\u20b9${Number(n || 0).toLocaleString('en-IN')}`
 const day = (iso) => {
   if (!iso) return ''
@@ -65,7 +66,8 @@ const html = `<!doctype html>
   .roster { font-size: 8pt; color: #6b6157; }
   .total { display: flex; justify-content: space-between; margin-top: 4mm; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11pt; }
   .total strong { font-size: 13pt; }
-  .code-box { margin-top: 10mm; border: 1pt solid #7a1f2b; padding: 6mm 7mm; display: flex; justify-content: space-between; align-items: center; }
+  .code-box { margin-top: 10mm; border: 1pt solid #7a1f2b; padding: 6mm 7mm; display: flex; justify-content: space-between; align-items: center; gap: 8mm; }
+  .qr { width: 30mm; height: 30mm; }
   .code { font-family: 'Courier New', monospace; font-size: 24pt; letter-spacing: 3pt; }
   .verified { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 9pt; color: #2f5d3a; text-align: right; }
   .note { margin-top: 7mm; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 8.5pt; color: #5a5048; line-height: 1.6; }
@@ -109,6 +111,7 @@ const html = `<!doctype html>
       Payment verified${pass.verified ? '' : ' &mdash; pending'}<br>
       ${day(pass.sent_at || pass.issued_at || new Date().toISOString())}
     </div>
+    ${qrPath ? `<img class="qr" src="${pathToFileURL(qrPath).href}" alt="">` : ''}
   </div>
 
   <div class="note">
