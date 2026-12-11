@@ -22,7 +22,7 @@
       }
     ],
     "teamSize": "Individual (1 Member)",
-    "prizes": "",
+    "prizes": "₹15,000",
     "fee": "₹350 (per participant)",
     "participationType": "individual",
     "paymentModel": "individual",
@@ -51,7 +51,8 @@
       "reportingTime": "08:30 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Mr./Ms. Yukti"
+    "printedDomain": "Mr./Ms. Yukti",
+    "poc": "Lakshmi Narasimhan · 94877 30749, Madhumidhra · 99948 56965"
   },
   {
     "type": "man",
@@ -76,7 +77,7 @@
       }
     ],
     "teamSize": "Team of 2 to 3",
-    "prizes": "",
+    "prizes": "₹20,000",
     "fee": "₹350 (per participant)",
     "participationType": "team",
     "paymentModel": "team",
@@ -105,7 +106,8 @@
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Finance"
+    "printedDomain": "Finance",
+    "poc": "Vishnu · 89395 81293, Gunasree · 63812 81862"
   },
   {
     "type": "man",
@@ -129,8 +131,8 @@
         "desc": "Presenting data-driven strategic interventions to senior analytics directors."
       }
     ],
-    "teamSize": "Team of 3",
-    "prizes": "",
+    "teamSize": "Team of 2 to 4",
+    "prizes": "₹20,000",
     "fee": "₹350 (per participant)",
     "participationType": "team",
     "paymentModel": "team",
@@ -143,8 +145,8 @@
       "isRefundable": false
     },
     "teamConstraints": {
-      "minMembers": 3,
-      "maxMembers": 3,
+      "minMembers": 2,
+      "maxMembers": 4,
       "allowInterCollegeTeams": true,
       "allowCrossDepartment": true
     },
@@ -159,7 +161,8 @@
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Analytics"
+    "printedDomain": "Analytics",
+    "poc": "Madhuvarshini · 89397 59393, Martin N · 63695 48461"
   },
   {
     "type": "man",
@@ -183,8 +186,8 @@
         "desc": "Live courtroom-style brand defense and counter-positioning warfare."
       }
     ],
-    "teamSize": "Max 2 Members",
-    "prizes": "",
+    "teamSize": "Individual or up to 3 members",
+    "prizes": "₹20,000",
     "fee": "₹350 (per participant)",
     "participationType": "team",
     "paymentModel": "team",
@@ -198,7 +201,7 @@
     },
     "teamConstraints": {
       "minMembers": 1,
-      "maxMembers": 2,
+      "maxMembers": 3,
       "allowInterCollegeTeams": true,
       "allowCrossDepartment": true
     },
@@ -213,7 +216,8 @@
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Marketing | M²UN"
+    "printedDomain": "Marketing | M²UN",
+    "poc": "Khatheeja · 88709 38858, Malar · 70100 74546"
   },
   {
     "type": "man",
@@ -238,7 +242,7 @@
       }
     ],
     "teamSize": "Team of 2 to 3",
-    "prizes": "",
+    "prizes": "₹18,000",
     "fee": "₹350 (per participant)",
     "participationType": "team",
     "paymentModel": "team",
@@ -267,7 +271,8 @@
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Human Resource Challenge"
+    "printedDomain": "Human Resource Challenge",
+    "poc": "Anusha · 98941 20383, Sujayaa · 83004 04905"
   },
   {
     "type": "man",
@@ -292,7 +297,7 @@
       }
     ],
     "teamSize": "Team of 3 to 4",
-    "prizes": "",
+    "prizes": "₹18,000",
     "fee": "₹350 (per participant)",
     "participationType": "team",
     "paymentModel": "team",
@@ -321,7 +326,8 @@
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Operations"
+    "printedDomain": "Operations",
+    "poc": "Dhananjeyan · 89030 64557, Varshaa · 95002 02205"
   },
   {
     "type": "man",
@@ -346,7 +352,7 @@
       }
     ],
     "teamSize": "Team of 2",
-    "prizes": "",
+    "prizes": "₹18,000",
     "fee": "₹350 (per participant)",
     "participationType": "team",
     "paymentModel": "team",
@@ -375,7 +381,8 @@
       "reportingTime": "10:00 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Business Quiz"
+    "printedDomain": "Business Quiz",
+    "poc": "Rashmika · 63802 22375, Muhammad Noohu Nussair · 75984 50597"
   },
   {
     "type": "man",
@@ -400,7 +407,7 @@
       }
     ],
     "teamSize": "Team of 2 to 4",
-    "prizes": "",
+    "prizes": "₹15,000",
     "fee": "₹350 (per participant)",
     "participationType": "team",
     "paymentModel": "team",
@@ -429,7 +436,8 @@
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Entrepreneurial Challenge"
+    "printedDomain": "Entrepreneurial Challenge",
+    "poc": "Viswa · 99768 57873, Pethish · 94880 91055"
   },
   {
     "type": "man",
@@ -454,7 +462,7 @@
       }
     ],
     "teamSize": "Team of 3",
-    "prizes": "",
+    "prizes": "₹15,000",
     "fee": "₹350 (per participant)",
     "participationType": "team",
     "paymentModel": "team",
@@ -483,7 +491,8 @@
       "reportingTime": "10:00 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Research Challenge"
+    "printedDomain": "Research Challenge",
+    "poc": "Maathavan · 89398 60865, Subash · 78258 52160"
   },
   {
     "type": "man",
@@ -508,7 +517,7 @@
       }
     ],
     "teamSize": "Team of 3 to 5",
-    "prizes": "",
+    "prizes": "₹15,000",
     "fee": "₹350 (per participant)",
     "participationType": "team",
     "paymentModel": "team",
@@ -537,7 +546,8 @@
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-29"
     },
-    "printedDomain": "Bid Smart. Build Champions"
+    "printedDomain": "Bid Smart. Build Champions",
+    "poc": "Jai Suriyaa · 93638 79190, Vigneshwaran · 97912 10678"
   },
   {
     "type": "man",
@@ -562,7 +572,7 @@
       }
     ],
     "teamSize": "Team of 4",
-    "prizes": "",
+    "prizes": "₹15,000",
     "fee": "₹350 (per participant)",
     "participationType": "team",
     "paymentModel": "team",
@@ -591,7 +601,8 @@
       "reportingTime": "09:00 AM IST",
       "date": "2027-01-29"
     },
-    "printedDomain": "Business Challenge"
+    "printedDomain": "Business Challenge",
+    "poc": "Varun Velraj R · 99446 67521, Ram Prasadh · 87783 99718"
   },
   {
     "type": "cul",
@@ -1185,7 +1196,7 @@
     "club": "Incubation Cell",
     "shortDesc": "Beyond limits, reinvent possibilities.",
     "rounds": [],
-    "teamSize": "Team of 2 to 4",
+    "teamSize": "Team of 2 to 3",
     "prizes": "₹50,000",
     "fee": "₹500",
     "participationType": "team",
@@ -1200,7 +1211,7 @@
     },
     "teamConstraints": {
       "minMembers": 2,
-      "maxMembers": 4,
+      "maxMembers": 3,
       "allowInterCollegeTeams": true,
       "allowCrossDepartment": true
     },
@@ -1216,6 +1227,7 @@
       "date": ""
     },
     "printedDomain": "AI for Business Reinvention",
-    "tagline": "Beyond limits, reinvent possibilities"
+    "tagline": "Beyond limits, reinvent possibilities",
+    "poc": "Gabriah · 75581 87784, Preethi Rathna · 98658 84480"
   }
 ]

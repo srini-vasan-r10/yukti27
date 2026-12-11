@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react'
 
 const line = (text = '', cls = '') => ({ text, cls })
 
+// The hackathon track's own points of contact, from the management brochure.
+const HACK_POC = 'Gabriah 75581 87784 · Preethi Rathna 98658 84480'
+
 const HOME = '~/yukti27'
 const HACK = `${HOME}/hackathon`
 
@@ -40,25 +43,25 @@ const FILES = {
     '# schedule',
     '',
     'The team confirms the schedule on request.',
-    'yukti@tsm.ac.in · Balarohith 93605 65212',
+    HACK_POC,
   ],
   [`${HACK}/prize.md`]: [
     '# prize',
     '',
     'The prize pool is ₹50,000, part of the fest’s ₹3,50,000 pool.',
-    'yukti@tsm.ac.in · Balarohith 93605 65212',
+    HACK_POC,
   ],
   [`${HACK}/rounds.md`]: [
     '# rounds',
     '',
     'The team confirms the rounds on request.',
-    'yukti@tsm.ac.in · Balarohith 93605 65212',
+    HACK_POC,
   ],
   [`${HACK}/rules.md`]: [
     '# rules',
     '',
     'The rulebook comes from the team.',
-    'yukti@tsm.ac.in · Balarohith 93605 65212',
+    HACK_POC,
   ],
   [`${HACK}/status.md`]: [
     '# brief',
@@ -74,6 +77,7 @@ const FILES = {
   [`${HACK}/contacts.md`]: [
     '# contacts',
     '',
+    `Hackathon POC   ${HACK_POC}`,
     'President       Balarohith · 93605 65212',
     'Vice President  Jahnvi · 99440 80046',
     'Events team     Naveen Raj R S · 78716 58505, Boumya G · 99527 92004',
@@ -351,12 +355,13 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
           line('enter      register on the YUKTI ’27 portal'),
           line('schedule   the team confirms it on request', 'out-dim'),
           line(''),
-          line('Ask the team: yukti@tsm.ac.in · Balarohith 93605 65212', 'out-dim'),
+          line(`Ask the team: ${HACK_POC}`, 'out-dim'),
         ])
 
       case 'contacts':
         return say([
           line('Who to call', 'out-gold'),
+          line(`  Hackathon POC   ${HACK_POC}`),
           line('  President       Balarohith · 93605 65212'),
           line('  Vice President  Jahnvi · 99440 80046'),
           line('  Events team     Naveen Raj R S · 78716 58505, Boumya G · 99527 92004'),
@@ -527,14 +532,17 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         if (near) return run(near)
         const intent = closestIntent(cmdline)
         const understood = {
-          dates: () => say([line('The team confirms the schedule on request: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
-          contacts: () => say([line('Balarohith, President, 93605 65212. Jahnvi, Vice President, 99440 80046. Or yukti@tsm.ac.in.')]),
-          fee: () => say([line('The team quotes the fee with the schedule. Ask yukti@tsm.ac.in or Balarohith on 93605 65212.')]),
+          dates: () => say([line(`The team confirms the schedule on request: ${HACK_POC}.`)]),
+          contacts: () => say([
+            line(`Hackathon POC: ${HACK_POC}.`),
+            line('Balarohith, President, 93605 65212. Jahnvi, Vice President, 99440 80046. Or yukti@tsm.ac.in.'),
+          ]),
+          fee: () => say([line(`The team quotes the fee with the schedule. Ask ${HACK_POC}.`)]),
           audience: () => say([line('Yes, it is open to engineering students, UG and PG, so first and second years qualify.')]),
           team: () => say([line('It is a team build. The team at yukti@tsm.ac.in confirms the size for your squad.')]),
-          prize: () => say([line('The prize pool is ₹50,000, part of the fest’s ₹3,50,000 pool: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
-          rounds: () => say([line('The team confirms the rounds on request: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
-          rules: () => say([line('The rulebook comes from the team: yukti@tsm.ac.in, or Balarohith on 93605 65212.')]),
+          prize: () => say([line(`The prize pool is ₹50,000, part of the fest’s ₹3,50,000 pool. Ask ${HACK_POC}.`)]),
+          rounds: () => say([line(`The team confirms the rounds on request: ${HACK_POC}.`)]),
+          rules: () => say([line(`The rulebook comes from the team: ${HACK_POC}.`)]),
           venue: () => say([line('At Thiagarajar School of Management, Thiruparankundram, Madurai.')]),
           theme: () => say([line('It is the AI for Business Reinvention track. Beyond limits, reinvent possibilities.')]),
           register: () => say([line('Registration runs on the YUKTI ’27 portal. Type register and I will open it.')]),

@@ -103,7 +103,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   <div><span className="arrow">&gt;</span> <span className="key">prize pool</span><span className="eq">=</span> <span className="val">₹50,000</span></div>
                   <div><span className="arrow">&gt;</span> <span className="key">work</span><span className="eq">=</span> <span className="val">a real business problem, answered with code</span></div>
                   <div><span className="arrow">&gt;</span> <span className="key">enter</span><span className="eq">=</span> <span className="val">register on the YUKTI ’27 portal</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">ask</span><span className="eq">=</span> <span className="val">yukti@tsm.ac.in · Balarohith 93605 65212</span></div>
+                  <div><span className="arrow">&gt;</span> <span className="key">ask</span><span className="eq">=</span> <span className="val">Gabriah 75581 87784 · Preethi Rathna 98658 84480</span></div>
                 </div>
                 <div className="hack-line">
                   <span className="prompt">yukti27@tsm</span><span className="path">:~/hackathon$</span>{' '}
@@ -129,7 +129,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   &gt;_ open console
                 </button>
                 <span className="hack-note">
-                  The brief above is the track’s own. For the schedule or the rounds, write to yukti@tsm.ac.in or call Balarohith on 93605 65212.
+                  The brief above is the track’s own. For the schedule or the rounds, call Gabriah on 75581 87784 or Preethi Rathna on 98658 84480, or write to yukti@tsm.ac.in.
                 </span>
               </div>
             </div>
@@ -204,6 +204,13 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   </button>
                 </div>
               </div>
+
+              {ev.poc && (
+                <div className="mgmt-card-poc">
+                  <span className="mono">Event POC</span>
+                  <strong>{ev.poc}</strong>
+                </div>
+              )}
             </div>
             )
           })}

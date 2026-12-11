@@ -13,6 +13,13 @@ export const getTeamSizeRange = (event) => {
 
   const str = `${event.teamSize || ''} ${event.format || ''}`.toLowerCase()
 
+  // "Individual or up to 3 members": one person, or a squad of at most three.
+  const upTo = str.match(/(?:up to|max(?:imum)?(?: of)?)\s*(\d+)/)
+  if ((str.includes('individual') || str.includes('solo')) && upTo) {
+    const max = parseInt(upTo[1], 10)
+    if (max > 1) return { min: 1, max, isTeam: true, label: `1 to ${max} Members Allowed` }
+  }
+
   if (str.includes('individual') || str.includes('solo')) {
     return { min: 1, max: 1, isTeam: false, label: 'Individual Contender (1 Participant)' }
   }
