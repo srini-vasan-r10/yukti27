@@ -802,7 +802,7 @@ export default function App() {
                   Register for YUKTI ’27
                 </button>
                 <button className="btn ghost" onClick={() => navigateTo('management')}>
-                  Management Tracks (11)
+                  Management Tracks (12)
                 </button>
                 <button className="btn ghost" onClick={() => navigateTo('cultural')}>
                   Cultural Tracks (10)
@@ -1105,7 +1105,7 @@ export default function App() {
             <div className="footer-links-group">
               <div className="footer-col-block">
                 <span className="mono gold col-title">Confluences</span>
-                <a href="/events/management" onClick={(e) => { e.preventDefault(); navigateTo('management') }}>Management Arenas (11)</a>
+                <a href="/events/management" onClick={(e) => { e.preventDefault(); navigateTo('management') }}>Management Arenas (12)</a>
                 <a href="/events/cultural" onClick={(e) => { e.preventDefault(); navigateTo('cultural') }}>Cultural Confluence (10)</a>
                 {REGISTRATION_OPEN ? (
                   <a href="/register" onClick={(e) => { e.preventDefault(); navigateTo('portal') }}>Registration Portal</a>
