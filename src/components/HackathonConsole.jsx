@@ -144,11 +144,11 @@ const TREE_TEXT = [
 // The wordmark, spelled out in block letters. Row by row so the console can
 // alternate white and gold down the letters instead of one flat colour.
 const NEOFETCH_ART = [
-  '#   # #   # #   # ##### #####     #    ###  #####',
-  '#   # #   # #  #    #     #       #   #   #     #',
-  ' # #  #   # ###     #     #              #     # ',
-  '  #   #   # #  #    #     #             #     #  ',
-  '  #    ###  #   #   #     #           #####   #  ',
+  '\u2588  \u2588 \u2588  \u2588 \u2588  \u2588 \u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588    \u2588\u2588  \u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588',
+  '\u2588  \u2588 \u2588  \u2588 \u2588 \u2588   \u2588\u2588   \u2588\u2588     \u2588\u2588     \u2588    \u2588',
+  ' \u2588\u2588  \u2588  \u2588 \u2588\u2588    \u2588\u2588   \u2588\u2588         \u2588\u2588\u2588\u2588   \u2588 ',
+  ' \u2588\u2588  \u2588  \u2588 \u2588 \u2588   \u2588\u2588   \u2588\u2588         \u2588     \u2588  ',
+  ' \u2588\u2588  \u2588\u2588\u2588\u2588 \u2588  \u2588  \u2588\u2588  \u2588\u2588\u2588\u2588        \u2588\u2588\u2588\u2588 \u2588   ',
 ]
 
 // The facts beside the wordmark: the track's own, in a normal face.
@@ -461,19 +461,20 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         const facts = NEOFETCH_FACTS.map((text) => ({ text, cls: 'nf-fact' }))
         if (narrow()) {
           return say([
-            ...art.map((a) => ({ parts: [a] })),
+            ...art.map((a) => ({ parts: [a], cls: 'nf-row' })),
             { text: ' ' },
-            ...facts.map((f) => ({ parts: [f] })),
+            ...facts.map((f) => ({ parts: [f], cls: 'nf-row' })),
           ])
         }
         const rows = Math.max(art.length, facts.length)
         const out = []
         for (let i = 0; i < rows; i += 1) {
-          const left = art[i] || { text: ' '.repeat(49), cls: 'nf-art' }
+          const left = art[i] || { text: ' '.repeat(41), cls: 'nf-art' }
           const right = facts[i] || { text: '', cls: 'nf-fact' }
           out.push({
+            cls: 'nf-row',
             parts: [
-              { text: left.text.padEnd(51, ' '), cls: left.cls },
+              { text: left.text.padEnd(43, ' '), cls: left.cls },
               { text: right.text, cls: right.cls },
             ],
           })
