@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
-  readUpiHandle,
   ensurePaymentCode,
   buildUpiUri,
   uploadProof,
@@ -9,6 +8,7 @@ import {
   PROOF_ACCEPT_ATTR,
 } from '../utils/paymentProofService'
 import { ensureFreshSession } from '../utils/supabaseAuth'
+import { claimHandle } from '../utils/upiHandleService'
 
 const rupees = (value) => `\u20b9${Number(value || 0).toLocaleString('en-IN')}`
 
@@ -23,6 +23,7 @@ const rupees = (value) => `\u20b9${Number(value || 0).toLocaleString('en-IN')}`
 export default function UpiPaymentPanel({ regId, amount, email, session, onDone, onBack }) {
   const [choice, setChoice] = useState('upi')
   const [upiHandle, setUpiHandle] = useState(null)
+  const [payee, setPayee] = useState('')
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(true)
   const [file, setFile] = useState(null)
@@ -34,9 +35,21 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const handle = await readUpiHandle()
+      // The backend picks the handle: the one still under its 24-hour cap, and
+      // the same one this docket already holds if it has one.
+      let handle = ''
+      let member = ''
+      try {
+        const fresh = (await ensureFreshSession(session)) || session
+        const claimed = await claimHandle(regId, fresh?.access_token)
+        handle = claimed?.handle || ''
+        member = claimed?.member_name || ''
+      } catch (err) {
+        if (!cancelled) setError(err.message || 'No UPI handle is free right now. Tell the committee.')
+      }
       if (cancelled) return
       setUpiHandle(handle || '')
+      setPayee(member)
       if (handle) {
         try {
           const fresh = (await ensureFreshSession(session)) || session
@@ -55,8 +68,8 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
     if (!upiHandle || !code) return ''
     // The payee name is the person the handle belongs to. It is a personal
     // account, so the page never calls it the committee's own.
-    return buildUpiUri({ vpa: upiHandle, amount, code, payee: 'Srinivasan' })
-  }, [upiHandle, code, amount])
+    return buildUpiUri({ vpa: upiHandle, amount, code, payee: payee || 'YUKTI 27' })
+  }, [upiHandle, code, amount, payee])
 
   const pickFile = (event) => {
     const picked = event.target.files && event.target.files[0]

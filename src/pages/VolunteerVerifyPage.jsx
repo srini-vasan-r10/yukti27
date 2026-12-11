@@ -6,6 +6,7 @@ import {
   rejectPayment,
   proofUrlFor,
   usernameToEmail,
+  whoText,
 } from '../utils/volunteerService'
 
 /**
@@ -45,6 +46,16 @@ export default function VolunteerVerifyPage() {
   const [session, setSession] = useState(null)
   const [role, setRole] = useState(null)
   const [username, setUsername] = useState('')
+  const [myName, setMyName] = useState('')
+  const [myRegno, setMyRegno] = useState('')
+  const [who, setWho] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('yk27.volunteer.who')
+      return saved ? JSON.parse(saved) : null
+    } catch {
+      return null
+    }
+  })
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -106,6 +117,10 @@ export default function VolunteerVerifyPage() {
     event.preventDefault()
     setError('')
     setNotice('')
+    if (!myName.trim() || !myRegno.trim()) {
+      setError('Put your name and your register number in, so the payment shows who checked it.')
+      return
+    }
     setBusy('signin')
     try {
       const next = await signIn(usernameToEmail(username), password)
@@ -118,6 +133,13 @@ export default function VolunteerVerifyPage() {
       }
       setRole(row.role)
       setPassword('')
+      const person = { name: myName.trim(), regno: myRegno.trim(), username: username.trim().toLowerCase() }
+      setWho(person)
+      try {
+        sessionStorage.setItem('yk27.volunteer.who', JSON.stringify(person))
+      } catch {
+        /* private mode: they retype it next time */
+      }
       await refresh(next)
     } catch (err) {
       setError(err.message || 'Could not sign in.')
@@ -146,7 +168,7 @@ export default function VolunteerVerifyPage() {
     setBusy(`approve:${docket.reg_id}`)
     try {
       const fresh = (await ensureFreshSession(session)) || session
-      const result = await approvePayment(docket, note, fresh.access_token)
+      const result = await approvePayment(docket, note, fresh.access_token, who)
       if (!result.ok) {
         setError(result.error)
         return
@@ -176,7 +198,7 @@ export default function VolunteerVerifyPage() {
     setBusy(`reject:${docket.reg_id}`)
     try {
       const fresh = (await ensureFreshSession(session)) || session
-      await rejectPayment(docket.reg_id, note.trim(), fresh.access_token)
+      await rejectPayment(docket.reg_id, note.trim(), fresh.access_token, who)
       setNotice(`${docket.code || docket.reg_id} rejected. The delegate will be told what to fix.`)
       setOpenId('')
       await refresh(fresh)
@@ -213,6 +235,23 @@ export default function VolunteerVerifyPage() {
             autoComplete="current-password"
             style={{ ...inputStyle, marginTop: '10px' }}
           />
+          <div style={{ color: '#b9aecb', fontSize: '0.78rem', margin: '14px 0 8px' }}>
+            The login is shared, so say who you are. This is what the sheet records.
+          </div>
+          <input
+            value={myName}
+            onChange={(e) => setMyName(e.target.value)}
+            placeholder="Your name"
+            autoComplete="name"
+            style={inputStyle}
+          />
+          <input
+            value={myRegno}
+            onChange={(e) => setMyRegno(e.target.value)}
+            placeholder="Register number"
+            autoComplete="off"
+            style={{ ...inputStyle, marginTop: '10px' }}
+          />
           {error && <div style={{ color: '#ffb4a2', fontSize: '0.8rem', marginTop: '12px' }}>{error}</div>}
           <button type="submit" disabled={busy === 'signin'} style={buttonStyle}>
             {busy === 'signin' ? 'Signing in…' : 'Sign in'}
@@ -232,7 +271,7 @@ export default function VolunteerVerifyPage() {
             <div style={label}>YUKTI &rsquo;27 &middot; TSM Madurai</div>
             <h1 style={{ fontSize: '1.6rem', margin: '6px 0 2px', color: GOLD }}>Payments to check</h1>
             <div style={{ color: '#b9aecb', fontSize: '0.84rem' }}>
-              {queue.length} waiting &middot; signed in as {role === 'volunteer' ? 'volunteer' : role}
+              {queue.length} waiting &middot; {who ? whoText(who) || 'volunteer' : role === 'volunteer' ? 'volunteer' : role}
             </div>
           </div>
           <div style={{ display: 'flex', gap: '10px' }}>
@@ -246,6 +285,12 @@ export default function VolunteerVerifyPage() {
                 setSession(null)
                 setRole(null)
                 setQueue([])
+                setWho(null)
+                try {
+                  sessionStorage.removeItem('yk27.volunteer.who')
+                } catch {
+                  /* nothing to clear */
+                }
               }}
               style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '10px 16px', background: 'transparent', border: `1px solid ${LINE}`, color: '#b9aecb' }}
             >

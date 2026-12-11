@@ -181,11 +181,16 @@ export async function proofSignedUrl(path, token) {
 /* ── the console side ───────────────────────────────────────── */
 
 /** A human marks the money received. A volunteer, the treasurer or the super admin can. */
-export async function verifyPaymentRpc(regId, token, note) {
+export async function verifyPaymentRpc(regId, token, note, name, regno) {
   const res = await fetch(`${REST}/rpc/verify_payment`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ p_reg_id: regId, p_note: note || null }),
+    body: JSON.stringify({
+      p_reg_id: regId,
+      p_note: note || null,
+      p_name: name || null,
+      p_regno: regno || null,
+    }),
   })
   if (!res.ok) throw new Error(await failMessage(res, 'Could not verify the payment'))
   const result = await res.json()
@@ -266,6 +271,8 @@ export async function recordPayment(row, token) {
       amount: Number(row.amount) || 0,
       method: row.method || '',
       UTR: row.utr || '',
+      'paid to': row.paid_to_handle || '',
+      'member name': row.paid_to_member || '',
       status: row.status || '',
       'verified by': row.verified_by || '',
       'verified at': row.verified_at || '',

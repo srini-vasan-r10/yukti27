@@ -17,6 +17,7 @@ import DelegatePassCard from '../components/DelegatePassCard'
 import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive } from '../utils/paymentProofService'
 import { downloadPassPdf } from '../utils/passPdf'
 import { fetchPassByCode, passUrl, sendPass, checkInPass } from '../utils/passService'
+import { handleUsage, createHandle, saveHandle, deleteHandle } from '../utils/upiHandleService'
 
 /**
  * YUKTI '27 — hidden committee console.
@@ -47,6 +48,7 @@ const TAB_TITLES = {
   registrations: 'Registrations',
   events: 'Events',
   money: 'Money',
+  handles: 'UPI handles',
   accounts: 'Accounts',
 }
 
@@ -87,6 +89,17 @@ const button = {
 
 const ghostButton = { ...button, background: 'transparent', color: '#FFF2A6' }
 
+const fieldStyle = {
+  padding: '9px 11px',
+  borderRadius: '10px',
+  border: '1px solid rgba(197,155,60,0.35)',
+  background: 'rgba(255,255,255,0.04)',
+  color: '#EDE6F5',
+  fontSize: '0.86rem',
+  width: '100%',
+  boxSizing: 'border-box',
+}
+
 const card = {
   background: 'rgba(31,14,44,0.92)',
   border: '1px solid rgba(197,155,60,0.35)',
@@ -114,6 +127,9 @@ export default function AdminConsolePage() {
   const [actionBusy, setActionBusy] = useState('')
   const [actionError, setActionError] = useState('')
   const [actionNotice, setActionNotice] = useState('')
+  const [handles, setHandles] = useState([])
+  const [handleBusy, setHandleBusy] = useState('')
+  const [handleDraft, setHandleDraft] = useState({ handle: '', member_name: '', label: '', payment_cap: 15, amount_cap: 80000 })
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -156,6 +172,11 @@ export default function AdminConsolePage() {
       }
       if (myRole.role === 'super_admin') {
         setRoles(await fetchRoles(fresh.access_token))
+      }
+      try {
+        setHandles(await handleUsage(fresh.access_token))
+      } catch {
+        setHandles([])
       }
     } catch (err) {
       setError(err.message || 'Could not load the console.')
@@ -593,6 +614,7 @@ export default function AdminConsolePage() {
     { id: 'registrations', show: true },
     { id: 'events', show: true },
     { id: 'money', show: rolesWith(CAN_MONEY) },
+    { id: 'handles', show: rolesWith(CAN_MONEY) },
     { id: 'accounts', show: role?.role === 'super_admin' },
   ].filter((t) => t.show)
 
@@ -748,6 +770,103 @@ export default function AdminConsolePage() {
         </>
       )}
     </>
+  )
+
+  const saveHandleRow = async (row, patch) => {
+    setHandleBusy(row.id)
+    setActionError('')
+    setActionNotice('')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      await saveHandle(row.id, patch, fresh.access_token)
+      setHandles(await handleUsage(fresh.access_token))
+      setActionNotice('Handle saved.')
+    } catch (err) {
+      setActionError(err.message || 'Could not save the handle.')
+    } finally {
+      setHandleBusy('')
+    }
+  }
+
+  const addHandleRow = async () => {
+    if (!handleDraft.handle.trim()) {
+      setActionError('A handle needs a UPI id, like name@bank.')
+      return
+    }
+    setHandleBusy('new')
+    setActionError('')
+    setActionNotice('')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      await createHandle({
+        handle: handleDraft.handle.trim(),
+        member_name: handleDraft.member_name.trim() || null,
+        label: handleDraft.label.trim() || null,
+        payment_cap: Number(handleDraft.payment_cap) || 15,
+        amount_cap: Number(handleDraft.amount_cap) || 80000,
+        is_active: true,
+      }, fresh.access_token)
+      setHandleDraft({ handle: '', member_name: '', label: '', payment_cap: 15, amount_cap: 80000 })
+      setHandles(await handleUsage(fresh.access_token))
+      setActionNotice('Handle added to the pool.')
+    } catch (err) {
+      setActionError(err.message || 'Could not add the handle.')
+    } finally {
+      setHandleBusy('')
+    }
+  }
+
+  const handlesView = (
+    <div>
+      <div style={{ ...card, padding: '16px', marginBottom: '14px' }}>
+        <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '6px' }}>The pool</div>
+        <p style={{ color: '#b9aecb', fontSize: '0.84rem', margin: '0 0 4px' }}>
+          A delegate is given the handle that still has room. A handle is filled until it reaches its cap, then the next one takes over; nothing switches early. The window rolls: a payment stops counting 24 hours after it was taken.
+        </p>
+        <p style={{ color: '#8d81a0', fontSize: '0.78rem', margin: 0 }}>
+          Defaults are 15 payments and {'\u20b9'}80,000 per handle per 24 hours. Edit them per handle below.
+        </p>
+      </div>
+
+      <div style={{ display: 'grid', gap: '12px' }}>
+        {handles.length === 0 && <div style={{ ...card, padding: '16px', color: '#b9aecb' }}>No handles yet. Add the first one below.</div>}
+        {handles.map((h) => (
+          <div key={h.id} style={{ ...card, padding: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <div style={{ fontFamily: 'monospace', fontSize: '1rem', color: '#F5D77F' }}>{h.handle}</div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                {h.full && <span style={{ color: '#ffb4a2', fontSize: '0.76rem', letterSpacing: '0.1em' }}>FULL</span>}
+                {!h.is_active && <span style={{ color: '#8d81a0', fontSize: '0.76rem', letterSpacing: '0.1em' }}>OFF</span>}
+                <span style={{ color: '#b9aecb', fontSize: '0.82rem' }}>
+                  {h.used_count}/{h.payment_cap} payments &middot; {'\u20b9'}{Number(h.used_amount).toLocaleString('en-IN')}/{Number(h.amount_cap).toLocaleString('en-IN')} in the last 24h
+                </span>
+              </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', marginTop: '12px' }}>
+              <input defaultValue={h.member_name || ''} placeholder="Member" onBlur={(e) => e.target.value !== (h.member_name || '') && saveHandleRow(h, { member_name: e.target.value })} style={fieldStyle} />
+              <input defaultValue={h.label || ''} placeholder="Label" onBlur={(e) => e.target.value !== (h.label || '') && saveHandleRow(h, { label: e.target.value })} style={fieldStyle} />
+              <input defaultValue={h.payment_cap} type="number" min="1" placeholder="Payments cap" onBlur={(e) => Number(e.target.value) !== h.payment_cap && saveHandleRow(h, { payment_cap: Number(e.target.value) })} style={fieldStyle} />
+              <input defaultValue={h.amount_cap} type="number" min="1" placeholder="Amount cap" onBlur={(e) => Number(e.target.value) !== Number(h.amount_cap) && saveHandleRow(h, { amount_cap: Number(e.target.value) })} style={fieldStyle} />
+              <button type="button" disabled={handleBusy === h.id} onClick={() => saveHandleRow(h, { is_active: !h.is_active })} style={ghostButton}>
+                {h.is_active ? 'Turn off' : 'Turn on'}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ ...card, padding: '16px', marginTop: '16px' }}>
+        <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '10px' }}>Add a handle</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
+          <input value={handleDraft.handle} onChange={(e) => setHandleDraft({ ...handleDraft, handle: e.target.value })} placeholder="name@bank" style={fieldStyle} />
+          <input value={handleDraft.member_name} onChange={(e) => setHandleDraft({ ...handleDraft, member_name: e.target.value })} placeholder="Member" style={fieldStyle} />
+          <input value={handleDraft.label} onChange={(e) => setHandleDraft({ ...handleDraft, label: e.target.value })} placeholder="Label" style={fieldStyle} />
+          <input value={handleDraft.payment_cap} onChange={(e) => setHandleDraft({ ...handleDraft, payment_cap: e.target.value })} type="number" placeholder="Payments cap" style={fieldStyle} />
+          <input value={handleDraft.amount_cap} onChange={(e) => setHandleDraft({ ...handleDraft, amount_cap: e.target.value })} type="number" placeholder="Amount cap" style={fieldStyle} />
+          <button type="button" disabled={handleBusy === 'new'} onClick={addHandleRow} style={button}>{handleBusy === 'new' ? 'Adding\u2026' : 'Add to the pool'}</button>
+        </div>
+      </div>
+    </div>
   )
 
   const moneyView = (
@@ -1047,6 +1166,7 @@ export default function AdminConsolePage() {
       {tab === 'registrations' && registrationTable}
       {tab === 'events' && eventsView}
       {tab === 'money' && moneyView}
+      {tab === 'handles' && handlesView}
       {tab === 'accounts' && accountsView}
 
       {drawer}

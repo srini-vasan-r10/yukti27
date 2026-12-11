@@ -49,9 +49,20 @@ export async function listPendingPayments(token) {
   return Array.isArray(rows) ? rows : []
 }
 
-export async function rejectPayment(regId, reason, token) {
-  return rpc('reject_payment', { p_reg_id: regId, p_reason: reason }, token)
+export async function rejectPayment(regId, reason, token, who) {
+  return rpc('reject_payment', {
+    p_reg_id: regId,
+    p_reason: reason,
+    p_name: who?.name || null,
+    p_regno: who?.regno || null,
+  }, token)
 }
+
+/** How a volunteer is named on the sheet and in the history. */
+export const whoText = (who) =>
+  [who?.name, who?.regno].filter(Boolean).join(' ').trim()
+    ? `${who.name || ''}${who.regno ? ` (${who.regno})` : ''}`.trim()
+    : ''
 
 export async function proofUrlFor(path, token) {
   if (!path) return ''
@@ -75,6 +86,8 @@ const sheetRow = (docket, extra = {}) => ({
   amount: Number(docket.amount) || 0,
   method: docket.method || 'UPI',
   utr: docket.utr,
+  paid_to_handle: docket.paid_to_handle || '',
+  paid_to_member: docket.paid_to_member || '',
   status: 'Payment Verified & Confirmed',
   ...extra,
 })
@@ -83,7 +96,7 @@ const sheetRow = (docket, extra = {}) => ({
  * Approve one docket. Every step reports back so the volunteer sees exactly
  * where it stopped if something fails; nothing is retried silently.
  */
-export async function approvePayment(docket, note, token) {
+export async function approvePayment(docket, note, token, who) {
   const folder = [docket.team_name || docket.name, (docket.arenas || [])[0]?.title || docket.event_title]
     .filter(Boolean)
     .join(' - ')
@@ -95,7 +108,7 @@ export async function approvePayment(docket, note, token) {
 
   let verified
   try {
-    verified = await verifyPaymentRpc(docket.reg_id, token, note)
+    verified = await verifyPaymentRpc(docket.reg_id, token, note, who?.name, who?.regno)
   } catch (err) {
     return { ok: false, step: 'verify', error: err.message || 'The approval did not go through.' }
   }
