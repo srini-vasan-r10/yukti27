@@ -19,6 +19,7 @@ import { downloadPassPdf } from '../utils/passPdf'
 import { fetchPassByCode, passUrl, sendPass, checkInPass } from '../utils/passService'
 import { handleUsage, createHandle, saveHandle, deleteHandle } from '../utils/upiHandleService'
 import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminService'
+import { auditSummary, financeSummary } from '../utils/reportsService'
 import { EVENTS } from '../utils/eventsStore'
 
 /**
@@ -44,12 +45,15 @@ const ROLE_LABELS = {
 const CAN_VERIFY = ['super_admin', 'finance']
 const CAN_SEND = ['super_admin', 'president', 'vice_president', 'finance', 'events', 'operations']
 const CAN_MONEY = ['super_admin', 'finance']
+const CAN_REPORTS = ['super_admin', 'president', 'vice_president', 'finance']
 const CAN_CHECK_IN = ['super_admin', 'president', 'vice_president', 'events', 'operations']
 
 const TAB_TITLES = {
   registrations: 'Registrations',
   events: 'Events',
   money: 'Money',
+  audit: 'Audit',
+  finance: 'Finance',
   handles: 'UPI handles',
   accounts: 'Accounts',
 }
@@ -135,6 +139,14 @@ export default function AdminConsolePage() {
   const [eventDraft, setEventDraft] = useState({})
   const [eventBusy, setEventBusy] = useState('')
   const [eventLog, setEventLog] = useState([])
+  const [audit, setAudit] = useState({ people: [], recent: [] })
+  const [finance, setFinance] = useState(null)
+  const [auditFrom, setAuditFrom] = useState(() => {
+    const d = new Date()
+    d.setDate(d.getDate() - 7)
+    return d.toISOString().slice(0, 10)
+  })
+  const [auditTo, setAuditTo] = useState(() => new Date().toISOString().slice(0, 10))
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -187,6 +199,11 @@ export default function AdminConsolePage() {
         setEventLog(await eventChanges(fresh.access_token))
       } catch {
         setEventLog([])
+      }
+      try {
+        setFinance(await financeSummary(fresh.access_token))
+      } catch {
+        setFinance(null)
       }
     } catch (err) {
       setError(err.message || 'Could not load the console.')
@@ -625,6 +642,8 @@ export default function AdminConsolePage() {
     { id: 'events', show: true },
     { id: 'money', show: rolesWith(CAN_MONEY) },
     { id: 'handles', show: rolesWith(CAN_MONEY) },
+    { id: 'audit', show: rolesWith(CAN_REPORTS) },
+    { id: 'finance', show: rolesWith(CAN_REPORTS) },
     { id: 'accounts', show: role?.role === 'super_admin' },
   ].filter((t) => t.show)
 
@@ -936,6 +955,141 @@ export default function AdminConsolePage() {
       setHandleBusy('')
     }
   }
+
+  const loadAudit = async () => {
+    setBusy(true)
+    setActionError('')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      const fromIso = new Date(`${auditFrom}T00:00:00`).toISOString()
+      const toIso = new Date(new Date(`${auditTo}T00:00:00`).getTime() + 86400000).toISOString()
+      setAudit(await auditSummary(fromIso, toIso, fresh.access_token))
+    } catch (err) {
+      setActionError(err.message || 'Could not load the audit.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const bars = (rows, labelKey, valueKey) => {
+    const max = Math.max(1, ...rows.map((r) => Number(r[valueKey]) || 0))
+    return (
+      <div style={{ display: 'grid', gap: '8px' }}>
+        {rows.length === 0 && <div style={{ color: '#8d81a0', fontSize: '0.82rem' }}>Nothing yet.</div>}
+        {rows.map((row, index) => {
+          const value = Number(row[valueKey]) || 0
+          const pct = Math.max(2, Math.round((value / max) * 100))
+          return (
+            <div key={`${row[labelKey]}-${index}`}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#b9aecb' }}>
+                <span>{row[labelKey]}</span>
+                <span style={{ color: '#F5D77F' }}>{money(value)}</span>
+              </div>
+              <div style={{ height: '10px', background: 'rgba(197,155,60,0.12)', borderRadius: '6px', marginTop: '3px' }}>
+                <div style={{ width: `${pct}%`, height: '100%', borderRadius: '6px', background: 'linear-gradient(90deg, #C59B3C, #F5D77F)' }} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+
+  const auditView = (
+    <div>
+      <div style={{ ...card, padding: '16px', marginBottom: '14px', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <label style={{ fontSize: '0.7rem', color: '#C59B3C' }}>From
+          <input type="date" value={auditFrom} onChange={(e) => setAuditFrom(e.target.value)} style={fieldStyle} />
+        </label>
+        <label style={{ fontSize: '0.7rem', color: '#C59B3C' }}>To
+          <input type="date" value={auditTo} onChange={(e) => setAuditTo(e.target.value)} style={fieldStyle} />
+        </label>
+        <button type="button" onClick={loadAudit} disabled={busy} style={{ ...button, padding: '9px 16px' }}>{busy ? 'Loading\u2026' : 'Show'}</button>
+      </div>
+
+      <div style={{ ...card, marginBottom: '14px' }}>
+        <h2 style={{ fontSize: '1rem', marginBottom: '10px' }}>Who checked what</h2>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
+          <thead>
+            <tr>
+              <th style={headCell}>Person</th>
+              <th style={headCell}>Register no.</th>
+              <th style={headCell}>Login</th>
+              <th style={headCell}>Approved</th>
+              <th style={headCell}>Rejected</th>
+              <th style={headCell}>Amount approved</th>
+            </tr>
+          </thead>
+          <tbody>
+            {audit.people.length === 0 && (
+              <tr><td style={cell} colSpan={6}>Nothing reviewed in this range yet. Press Show after picking the dates.</td></tr>
+            )}
+            {audit.people.map((p, index) => (
+              <tr key={`${p.person}-${index}`}>
+                <td style={cell}>{p.person}</td>
+                <td style={cell}>{p.regno || '\u2014'}</td>
+                <td style={{ ...cell, color: '#8d81a0', fontSize: '0.78rem' }}>{p.login}</td>
+                <td style={cell}>{p.approved}</td>
+                <td style={cell}>{p.rejected}</td>
+                <td style={cell}>{money(p.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div style={card}>
+        <h2 style={{ fontSize: '1rem', marginBottom: '10px' }}>Recent decisions</h2>
+        <div style={{ display: 'grid', gap: '8px' }}>
+          {audit.recent.length === 0 && <div style={{ color: '#8d81a0', fontSize: '0.82rem' }}>No decisions in this range.</div>}
+          {audit.recent.map((r) => (
+            <div key={`${r.reg_id}-${r.at}`} style={{ borderTop: '1px solid rgba(197,155,60,0.16)', paddingTop: '8px', fontSize: '0.84rem', color: '#b9aecb' }}>
+              <span style={{ color: '#F5D77F' }}>{r.code || r.reg_id}</span> {r.delegate} {r.team ? `\u00b7 ${r.team}` : ''} {r.arena ? `\u00b7 ${r.arena}` : ''} \u00b7 {money(r.amount)} \u00b7{' '}
+              <span style={{ color: r.status === 'Payment Rejected' ? '#ffb4a2' : '#9be3a8' }}>{r.status}</span>
+              <div style={{ color: '#8d81a0', fontSize: '0.78rem' }}>
+                {r.person || r.login} {r.regno ? `(${r.regno})` : ''} \u00b7 {when(r.at)}{r.note ? ` \u00b7 "${r.note}"` : ''}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+
+  const financeView = (
+    <div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '14px' }}>
+        {[
+          ['Collected', finance?.totals?.collected, '#9be3a8'],
+          ['Pending', finance?.totals?.pending, '#F5D77F'],
+          ['Rejected', finance?.totals?.rejected, '#ffb4a2'],
+          ['Dockets', finance?.totals?.dockets, '#EDE6F5'],
+        ].map(([label, value, color]) => (
+          <div key={label} style={{ ...card, padding: '16px' }}>
+            <div style={{ fontSize: '0.68rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C' }}>{label}</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 700, color, marginTop: '4px' }}>
+              {label === 'Dockets' ? Number(value || 0) : money(value)}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ ...card, marginBottom: '14px' }}>
+        <h2 style={{ fontSize: '1rem', marginBottom: '10px' }}>By arena</h2>
+        {bars(finance?.by_arena || [], 'arena', 'collected')}
+      </div>
+
+      <div style={{ ...card, marginBottom: '14px' }}>
+        <h2 style={{ fontSize: '1rem', marginBottom: '10px' }}>By handle</h2>
+        {bars(finance?.by_handle || [], 'handle', 'collected')}
+      </div>
+
+      <div style={card}>
+        <h2 style={{ fontSize: '1rem', marginBottom: '10px' }}>By day</h2>
+        {bars(finance?.by_day || [], 'day', 'collected')}
+      </div>
+    </div>
+  )
 
   const handlesView = (
     <div>
@@ -1288,6 +1442,8 @@ export default function AdminConsolePage() {
       {tab === 'events' && eventsView}
       {tab === 'money' && moneyView}
       {tab === 'handles' && handlesView}
+      {tab === 'audit' && auditView}
+      {tab === 'finance' && financeView}
       {tab === 'accounts' && accountsView}
 
       {drawer}
