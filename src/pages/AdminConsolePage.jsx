@@ -990,14 +990,10 @@ export default function AdminConsolePage() {
                   {pending > 0 && <span style={{ color: '#8d81a0' }}> &middot; {money(pending)} still pending</span>}
                 </span>
               </div>
-              <div style={{ height: '10px', background: 'rgba(197,155,60,0.12)', borderRadius: '6px', marginTop: '3px' }}>
-                <div style={{ width: `${pct}%`, height: '100%', borderRadius: '6px', background: 'linear-gradient(90deg, #C59B3C, #F5D77F)' }} />
+              <div style={{ height: '12px', background: 'rgba(197,155,60,0.10)', borderRadius: '6px', marginTop: '4px', display: 'flex', overflow: 'hidden' }}>
+                {value > 0 && <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, #C59B3C, #F5D77F)' }} />}
+                {pending > 0 && <div style={{ width: `${pendingPct}%`, height: '100%', background: 'rgba(197,155,60,0.42)' }} />}
               </div>
-              {pending > 0 && (
-                <div style={{ height: '5px', background: 'rgba(197,155,60,0.12)', borderRadius: '6px', marginTop: '3px' }}>
-                  <div style={{ width: `${pendingPct}%`, height: '100%', borderRadius: '6px', background: 'rgba(197,155,60,0.45)' }} />
-                </div>
-              )}
             </div>
           )
         })}
