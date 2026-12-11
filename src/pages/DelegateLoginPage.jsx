@@ -142,9 +142,6 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
           <h1 style={{ fontSize: 'clamp(1.5rem, 3.6vw, 2rem)', lineHeight: 1.15, margin: '10px 0 8px' }}>
             Delegate <span className="gold">Login</span>
           </h1>
-          <p style={{ color: '#cbd5e1', fontSize: '0.9rem', margin: 0 }}>
-            Sign in to register for arenas, or create an account if this is your first YUKTI.
-          </p>
         </div>
 
         <div className="delegate-tabs">
