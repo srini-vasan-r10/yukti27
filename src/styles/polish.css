@@ -1,0 +1,53 @@
+/* YUKTI '27 — design polish pass.
+   Value-level corrections only: selection, focus, type features, stray hues,
+   full-height units, shadow tint, quote punctuation. No layout, palette or
+   component changes. Imported after global.css and hero-fit.css so that
+   equal-specificity rules here win. */
+
+/* Highlights and selection colours that stand out */
+::selection{background:var(--gold-figure);color:#1F0E2C}
+::-moz-selection{background:var(--gold-figure);color:#1F0E2C}
+
+/* Keep the visible focus ring on every keyboard-reachable control */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
+textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid var(--gold-figure);
+  outline-offset:3px;
+}
+
+/* Button labels never wrap; one line each */
+.btn,button{white-space:nowrap}
+
+/* Monospace numbers and codes: slashed zero, tabular figures, legible size */
+.mono,code,kbd,samp{font-feature-settings:"zero" 1;font-variant-numeric:tabular-nums}
+.mono{font-size:.72rem;font-weight:600}
+
+/* Stray hues folded back into the purple/gold family */
+.progress{background:linear-gradient(90deg,var(--gold),var(--bright-spark))}
+.nav{color:#d9d1e8}
+.about-description{color:#d9d1e8}
+.scroll-cue{color:var(--muted);font-size:.7rem}
+.side-note{color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.7rem}
+
+/* Micro labels a touch larger, so no text sits under ~11px */
+.brand-theme-sub{font-size:.62rem}
+.tsm-topbar-text small{font-size:.6rem}
+
+/* Full-height sections follow the small viewport, not vh */
+.subpage-wrapper,.yukti26-blueprint-page,.pass-page{min-height:100svh}
+
+/* Shadows tinted toward each surface's own purple, not neutral black */
+.hero-copy{box-shadow:0 35px 85px rgba(9,3,18,0.85),inset 0 1px 0 rgba(255,242,166,0.15)}
+.legacy-frosted-container{box-shadow:0 30px 80px rgba(9,3,18,0.7),inset 0 1px 0 rgba(255,242,166,0.12)}
+.about-frosted-container{box-shadow:0 30px 80px rgba(9,3,18,0.7),inset 0 1px 0 rgba(255,242,166,0.15)}
+.why-card{box-shadow:0 20px 50px rgba(9,3,18,0.85)}
+.creative-footer{box-shadow:0 -30px 60px rgba(9,3,18,0.85)}
+
+/* Pull quote: hanging punctuation */
+.about-quote{hanging-punctuation:first;text-indent:-.5em}
+
+/* One fewer decorative alignment line: the animated rule by the scroll cue */
+.scroll-cue span{display:none}
+
+/* The laser headline's black outline follows the palette ink instead */
+.outlined-base-text{-webkit-text-stroke:2.2px #120a1f}
