@@ -323,7 +323,9 @@ export default function GateScanDesk({ session, who }) {
     )
   }
 
-  const found = phase === 'found' && pass
+  // The docket card stays up while the reason is being picked, so the
+  // volunteer can still see who they are about to deny.
+  const found = (phase === 'found' || phase === 'deny') && pass
   const unknown = phase === 'unknown'
 
   return (
