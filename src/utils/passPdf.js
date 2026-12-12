@@ -4,6 +4,10 @@
  * The mailed pass is the same card the console shows, drawn to a canvas and
  * placed on a dark A4 page. Rendering it here means the committee never needs a
  * server that can run a browser, and the PDF cannot drift from the card.
+ *
+ * The QR is the one thing the desk cannot do without, so the card is only
+ * captured once the QR canvas actually has its modules on it. A pass that could
+ * not draw a QR is an error the operator sees, never a white box in a mail.
  */
 import React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -14,16 +18,58 @@ import '../styles/pass.css'
 
 const PAGE = { w: 210, h: 297, margin: 16 }
 
+/**
+ * What the QR carries: the pass page, which reads the code back out of the URL
+ * and shows the docket. A pass handed over without a link still gets one, so
+ * the QR block can never come out empty.
+ */
+function qrTarget(pass, passUrl) {
+  const given = String(passUrl || '').trim()
+  if (given) return given
+  const code = String((pass && (pass.code || pass.reg_id)) || '').trim()
+  if (!code) return ''
+  return `${window.location.origin}/p/${encodeURIComponent(code)}`
+}
+
+/** Dark pixels on a canvas. Zero means the modules have not been painted yet. */
+function inkOf(canvas) {
+  try {
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    let dark = 0
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] < 128 && data[i + 1] < 128 && data[i + 2] < 128) dark += 1
+    }
+    return dark
+  } catch {
+    return 0
+  }
+}
+
+/** Wait for the QR canvas to hold a real code, so the capture cannot outrun it. */
+async function waitForQr(host) {
+  const deadline = Date.now() + 4000
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const canvas = host.querySelector('canvas')
+    if (canvas && canvas.width > 0 && inkOf(canvas) > 200) return
+    await new Promise((resolve) => setTimeout(resolve, 40))
+  }
+  throw new Error('The QR did not draw.')
+}
+
 export async function renderPassPdf(pass, passUrl) {
   if (!pass) throw new Error('No pass to render.')
+  const target = qrTarget(pass, passUrl)
+  if (!target) throw new Error('This pass has no code to put in a QR.')
+
   const host = document.createElement('div')
   host.style.cssText = 'position:absolute;left:0;top:0;width:780px;background:#0b0514;z-index:-1;opacity:0.999;'
   document.body.appendChild(host)
   const root = createRoot(host)
-  root.render(React.createElement(PassPrintCard, { pass, passUrl }))
+  root.render(React.createElement(PassPrintCard, { pass, passUrl: target }))
   try {
-    // Two frames: the QR canvas paints after React commits.
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    // The QR paints after React commits; the capture waits for it.
+    await waitForQr(host)
     await new Promise((resolve) => setTimeout(resolve, 120))
     const box = { width: host.offsetWidth, height: host.offsetHeight }
     const canvas = await html2canvas(host, {
@@ -60,6 +106,7 @@ export async function renderPassPdf(pass, passUrl) {
       dataUrl,
       base64: String(dataUrl).split(',')[1] || '',
       filename: `YUKTI27-pass-${pass.code || pass.reg_id || 'delegate'}.pdf`,
+      qrValue: target,
     }
   } finally {
     root.unmount()
