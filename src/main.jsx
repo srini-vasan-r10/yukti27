@@ -4,6 +4,7 @@ import { HelmetProvider } from 'react-helmet-async'
 import App from './App.jsx'
 import './styles/global.css'
 import './styles/hero-fit.css'
+import './styles/polish.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
