@@ -24,14 +24,14 @@ textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
 
 /* Stray hues folded back into the purple/gold family */
 .progress{background:linear-gradient(90deg,var(--gold),var(--bright-spark))}
-.nav{color:#d9d1e8}
-.about-description{color:#d9d1e8}
+.nav{color:var(--muted)}
+.about-description{color:var(--muted)}
 .scroll-cue{color:var(--muted);font-size:.7rem}
 .side-note{color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.7rem}
 
 /* Micro labels a touch larger, so no text sits under ~11px */
-.brand-theme-sub{font-size:.62rem}
-.tsm-topbar-text small{font-size:.6rem}
+.brand-theme-sub{font-size:.66rem}
+.tsm-topbar-text small{font-size:.6rem;font-weight:600}
 
 /* Full-height sections follow the small viewport, not vh */
 .subpage-wrapper,.yukti26-blueprint-page,.pass-page{min-height:100svh}
