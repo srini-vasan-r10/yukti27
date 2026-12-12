@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { loadSession, ensureFreshSession, signIn, signOut, fetchMyRole } from '../utils/supabaseAuth'
+import GateScanDesk from '../components/GateScanDesk'
 import {
   listPendingPayments,
   approvePayment,
@@ -65,6 +66,7 @@ export default function VolunteerVerifyPage() {
   const [note, setNote] = useState('')
   const [shot, setShot] = useState({})
   const [loading, setLoading] = useState(false)
+  const [tab, setTab] = useState('scan')
 
   // The desk is its own page: the marketing header and footer would only get in
   // the way of a volunteer working through a queue.
@@ -216,9 +218,9 @@ export default function VolunteerVerifyPage() {
       <div style={{ minHeight: '100vh', background: '#0b0514', color: '#EDE6F5', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
         <form onSubmit={doSignIn} style={{ ...CARD, padding: '28px', width: '100%', maxWidth: '380px' }}>
           <div style={label}>YUKTI &rsquo;27 &middot; TSM Madurai</div>
-          <h1 style={{ fontSize: '1.5rem', margin: '6px 0 4px', color: GOLD }}>Payment desk</h1>
+          <h1 style={{ fontSize: '1.5rem', margin: '6px 0 4px', color: GOLD }}>Volunteer desk</h1>
           <p style={{ color: '#b9aecb', fontSize: '0.86rem', margin: '0 0 20px' }}>
-            Volunteer sign-in. Approve the payments you have checked.
+            Volunteer sign-in. Scan passes at the gate, and approve the payments you have checked.
           </p>
           <input
             value={username}
@@ -269,9 +271,17 @@ export default function VolunteerVerifyPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px', flexWrap: 'wrap' }}>
           <div>
             <div style={label}>YUKTI &rsquo;27 &middot; TSM Madurai</div>
-            <h1 style={{ fontSize: '1.6rem', margin: '6px 0 2px', color: GOLD }}>Payments to check</h1>
+            <h1 style={{ fontSize: '1.6rem', margin: '6px 0 2px', color: GOLD }}>
+              {tab === 'scan' ? 'Gate scan' : 'Payments to check'}
+            </h1>
             <div style={{ color: '#b9aecb', fontSize: '0.84rem' }}>
-              {queue.length} waiting &middot; {who ? whoText(who) || 'volunteer' : role === 'volunteer' ? 'volunteer' : role}
+              {tab === 'scan'
+                ? who
+                  ? whoText(who) || 'volunteer'
+                  : role === 'volunteer'
+                    ? 'volunteer'
+                    : role
+                : `${queue.length} waiting \u00b7 ${who ? whoText(who) || 'volunteer' : role === 'volunteer' ? 'volunteer' : role}`}
             </div>
           </div>
           <div style={{ display: 'flex', gap: '10px' }}>
@@ -299,121 +309,152 @@ export default function VolunteerVerifyPage() {
           </div>
         </div>
 
-        {error && <div style={{ ...CARD, padding: '14px 16px', marginTop: '18px', borderColor: 'rgba(255,120,100,0.5)', color: '#ffb4a2', fontSize: '0.86rem' }}>{error}</div>}
-        {notice && <div style={{ ...CARD, padding: '14px 16px', marginTop: '18px', borderColor: 'rgba(155,227,168,0.5)', color: '#9be3a8', fontSize: '0.86rem' }}>{notice}</div>}
-
-        {queue.length === 0 && !loading && (
-          <div style={{ ...CARD, padding: '22px', marginTop: '20px', color: '#b9aecb' }}>
-            Nothing is waiting for a check right now. New payments appear here as delegates submit them.
-          </div>
-        )}
-
-        <div style={{ display: 'grid', gap: '14px', marginTop: '20px' }}>
-          {queue.map((docket) => {
-            const open = openId === docket.reg_id
-            const working = busy.endsWith(docket.reg_id)
-            return (
-              <div key={docket.reg_id} style={{ ...CARD, padding: '18px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
-                  <div>
-                    <div style={{ ...label, color: GOLD, letterSpacing: '0.1em' }}>{docket.code || docket.reg_id}</div>
-                    <div style={{ fontSize: '1.15rem', fontWeight: 600, marginTop: '4px' }}>{docket.name}</div>
-                    <div style={{ color: '#b9aecb', fontSize: '0.84rem', marginTop: '2px' }}>
-                      {[docket.team_name, docket.college].filter(Boolean).join(' \u00b7 ') || '\u2014'}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ color: GOLD, fontSize: '1.15rem', fontWeight: 700 }}>{money(docket.amount)}</div>
-                    <div style={{ color: '#b9aecb', fontSize: '0.78rem' }}>submitted {when(docket.submitted_at)}</div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '10px', marginTop: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
-                  <button type="button" onClick={() => openDocket(docket)} style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '9px 16px', background: open ? 'transparent' : GOLD, color: open ? GOLD : '#0b0514', border: `1px solid ${GOLD}` }}>
-                    {open ? 'Hide the check' : 'Check this payment'}
-                  </button>
-                  <span style={{ color: '#b9aecb', fontSize: '0.8rem' }}>UTR {docket.utr || '\u2014'}</span>
-                </div>
-
-                {open && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginTop: '16px' }}>
-                    <div>
-                      <div style={{ ...label, marginBottom: '8px' }}>What the delegate submitted</div>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
-                        <tbody>
-                          {[
-                            ['Code', docket.code],
-                            ['Name', docket.name],
-                            ['Team', docket.team_name],
-                            ['College', docket.college],
-                            ['Arena', (docket.arenas || []).map((a) => a.title).join(', ') || docket.event_title],
-                            ['Participants', docket.participants],
-                            ['Amount', money(docket.amount)],
-                            ['UTR', docket.utr],
-                          ].map(([k, v]) => (
-                            <tr key={k}>
-                              <td style={{ padding: '6px 0', color: '#b9aecb', width: '42%' }}>{k}</td>
-                              <td style={{ padding: '6px 0', color: '#EDE6F5', fontWeight: k === 'Code' || k === 'Amount' ? 700 : 400 }}>{v || '\u2014'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <div>
-                      <div style={{ ...label, marginBottom: '8px' }}>What the screenshot shows</div>
-                      {shot[docket.reg_id] ? (
-                        <a href={shot[docket.reg_id]} target="_blank" rel="noreferrer">
-                          <img
-                            src={shot[docket.reg_id]}
-                            alt="Payment screenshot"
-                            style={{ width: '100%', maxHeight: '540px', objectFit: 'contain', borderRadius: '12px', border: `1px solid ${LINE}`, background: '#0b0514' }}
-                          />
-                        </a>
-                      ) : (
-                        <div style={{ color: '#b9aecb', fontSize: '0.84rem', border: `1px dashed ${LINE}`, borderRadius: '12px', padding: '18px', textAlign: 'center' }}>
-                          {docket.proof_path ? 'Loading the screenshot…' : 'No screenshot was attached to this payment.'}
-                        </div>
-                      )}
-                      <div style={{ color: '#b9aecb', fontSize: '0.76rem', marginTop: '6px' }}>Tap the image to open it full size.</div>
-                    </div>
-                  </div>
-                )}
-
-                {open && (
-                  <div style={{ marginTop: '16px', borderTop: `1px solid ${LINE}`, paddingTop: '14px' }}>
-                    <div style={{ ...label, marginBottom: '8px' }}>Note (required to reject)</div>
-                    <textarea
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      rows={2}
-                      placeholder="What you saw, or what is wrong with this payment"
-                      style={{ ...inputStyle, resize: 'vertical', minHeight: '58px' }}
-                    />
-                    <div style={{ display: 'flex', gap: '10px', marginTop: '12px', flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        disabled={working}
-                        onClick={() => approve(docket)}
-                        style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '11px 22px', background: '#9be3a8', color: '#0b0514' }}
-                      >
-                        {busy === `approve:${docket.reg_id}` ? 'Approving…' : 'Approve and send the pass'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={working}
-                        onClick={() => reject(docket)}
-                        style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '11px 22px', background: 'transparent', border: '1px solid rgba(255,120,100,0.6)', color: '#ffb4a2' }}
-                      >
-                        {busy === `reject:${docket.reg_id}` ? 'Rejecting…' : 'Reject'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )
-          })}
+        <div style={{ display: 'flex', gap: '8px', marginTop: '18px', flexWrap: 'wrap' }}>
+          {[
+            { id: 'scan', text: 'Gate scan' },
+            { id: 'payments', text: 'Payments to check' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              style={{
+                padding: '10px 18px',
+                borderRadius: '999px',
+                border: `1px solid ${tab === t.id ? GOLD : LINE}`,
+                background: tab === t.id ? 'rgba(245,215,127,0.12)' : 'transparent',
+                color: tab === t.id ? GOLD : '#b9aecb',
+                fontWeight: 700,
+                fontSize: '0.86rem',
+                cursor: 'pointer',
+              }}
+            >
+              {t.text}
+            </button>
+          ))}
         </div>
+
+        {tab === 'scan' && <GateScanDesk session={session} who={who} />}
+
+        {tab === 'payments' && (
+          <>
+            {error && <div style={{ ...CARD, padding: '14px 16px', marginTop: '18px', borderColor: 'rgba(255,120,100,0.5)', color: '#ffb4a2', fontSize: '0.86rem' }}>{error}</div>}
+            {notice && <div style={{ ...CARD, padding: '14px 16px', marginTop: '18px', borderColor: 'rgba(155,227,168,0.5)', color: '#9be3a8', fontSize: '0.86rem' }}>{notice}</div>}
+
+            {queue.length === 0 && !loading && (
+              <div style={{ ...CARD, padding: '22px', marginTop: '20px', color: '#b9aecb' }}>
+                Nothing is waiting for a check right now. New payments appear here as delegates submit them.
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gap: '14px', marginTop: '20px' }}>
+              {queue.map((docket) => {
+                const open = openId === docket.reg_id
+                const working = busy.endsWith(docket.reg_id)
+                return (
+                  <div key={docket.reg_id} style={{ ...CARD, padding: '18px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
+                      <div>
+                        <div style={{ ...label, color: GOLD, letterSpacing: '0.1em' }}>{docket.code || docket.reg_id}</div>
+                        <div style={{ fontSize: '1.15rem', fontWeight: 600, marginTop: '4px' }}>{docket.name}</div>
+                        <div style={{ color: '#b9aecb', fontSize: '0.84rem', marginTop: '2px' }}>
+                          {[docket.team_name, docket.college].filter(Boolean).join(' \u00b7 ') || '\u2014'}
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ color: GOLD, fontSize: '1.15rem', fontWeight: 700 }}>{money(docket.amount)}</div>
+                        <div style={{ color: '#b9aecb', fontSize: '0.78rem' }}>submitted {when(docket.submitted_at)}</div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '10px', marginTop: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <button type="button" onClick={() => openDocket(docket)} style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '9px 16px', background: open ? 'transparent' : GOLD, color: open ? GOLD : '#0b0514', border: `1px solid ${GOLD}` }}>
+                        {open ? 'Hide the check' : 'Check this payment'}
+                      </button>
+                      <span style={{ color: '#b9aecb', fontSize: '0.8rem' }}>UTR {docket.utr || '\u2014'}</span>
+                    </div>
+
+                    {open && (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginTop: '16px' }}>
+                        <div>
+                          <div style={{ ...label, marginBottom: '8px' }}>What the delegate submitted</div>
+                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+                            <tbody>
+                              {[
+                                ['Code', docket.code],
+                                ['Name', docket.name],
+                                ['Team', docket.team_name],
+                                ['College', docket.college],
+                                ['Arena', (docket.arenas || []).map((a) => a.title).join(', ') || docket.event_title],
+                                ['Participants', docket.participants],
+                                ['Amount', money(docket.amount)],
+                                ['UTR', docket.utr],
+                              ].map(([k, v]) => (
+                                <tr key={k}>
+                                  <td style={{ padding: '6px 0', color: '#b9aecb', width: '42%' }}>{k}</td>
+                                  <td style={{ padding: '6px 0', color: '#EDE6F5', fontWeight: k === 'Code' || k === 'Amount' ? 700 : 400 }}>{v || '\u2014'}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        <div>
+                          <div style={{ ...label, marginBottom: '8px' }}>What the screenshot shows</div>
+                          {shot[docket.reg_id] ? (
+                            <a href={shot[docket.reg_id]} target="_blank" rel="noreferrer">
+                              <img
+                                src={shot[docket.reg_id]}
+                                alt="Payment screenshot"
+                                style={{ width: '100%', maxHeight: '540px', objectFit: 'contain', borderRadius: '12px', border: `1px solid ${LINE}`, background: '#0b0514' }}
+                              />
+                            </a>
+                          ) : (
+                            <div style={{ color: '#b9aecb', fontSize: '0.84rem', border: `1px dashed ${LINE}`, borderRadius: '12px', padding: '18px', textAlign: 'center' }}>
+                              {docket.proof_path ? 'Loading the screenshot…' : 'No screenshot was attached to this payment.'}
+                            </div>
+                          )}
+                          <div style={{ color: '#b9aecb', fontSize: '0.76rem', marginTop: '6px' }}>Tap the image to open it full size.</div>
+                        </div>
+                      </div>
+                    )}
+
+                    {open && (
+                      <div style={{ marginTop: '16px', borderTop: `1px solid ${LINE}`, paddingTop: '14px' }}>
+                        <div style={{ ...label, marginBottom: '8px' }}>Note (required to reject)</div>
+                        <textarea
+                          value={note}
+                          onChange={(e) => setNote(e.target.value)}
+                          rows={2}
+                          placeholder="What you saw, or what is wrong with this payment"
+                          style={{ ...inputStyle, resize: 'vertical', minHeight: '58px' }}
+                        />
+                        <div style={{ display: 'flex', gap: '10px', marginTop: '12px', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            disabled={working}
+                            onClick={() => approve(docket)}
+                            style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '11px 22px', background: '#9be3a8', color: '#0b0514' }}
+                          >
+                            {busy === `approve:${docket.reg_id}` ? 'Approving…' : 'Approve and send the pass'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={working}
+                            onClick={() => reject(docket)}
+                            style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '11px 22px', background: 'transparent', border: '1px solid rgba(255,120,100,0.6)', color: '#ffb4a2' }}
+                          >
+                            {busy === `reject:${docket.reg_id}` ? 'Rejecting…' : 'Reject'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </>
+        )}
       </div>
     </div>
   )
