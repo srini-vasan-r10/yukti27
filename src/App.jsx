@@ -492,7 +492,7 @@ export default function App() {
       {currentPage === 'home' && (
         <SEOHead
           title="YUKTI ’27 — National Management Fest | TSM Madurai"
-          description="YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 11 management arenas, 10 cultural events and a hackathon."
+          description="YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 12 management tracks, 10 cultural events, 22 arenas."
           path="/"
         />
       )}
@@ -501,7 +501,7 @@ export default function App() {
         <>
           <SEOHead
             title="Management Events & National Arenas | YUKTI ’27 · TSM"
-            description="The 11 management arenas of YUKTI ’27 at TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox and more."
+            description="The 12 management tracks of YUKTI ’27 at TSM Madurai: 11 arenas from Fintorum to Founder Sandbox, plus the flagship hackathon."
             path="/events/management"
           />
           <ManagementEventsPage
@@ -546,7 +546,7 @@ export default function App() {
       {currentPage === 'portal' && (
         <SEOHead
           title="Delegate Registration | YUKTI ’27 · TSM Madurai"
-          description="Register for YUKTI ’27 at TSM Madurai: 11 management arenas, 10 cultural events and the hackathon. Pick your events, one docket, one fee."
+          description="Register for YUKTI ’27 at TSM Madurai: 12 management tracks, 10 cultural events, 22 arenas. Pick your events, one docket, one fee."
           path="/register"
         />
       )}
@@ -666,7 +666,7 @@ export default function App() {
               <div className="hero-prize" role="note" aria-label="Total prize pool: rupees three lakh fifty thousand">
                 <div className="hero-prize-label mono">Total prize pool</div>
                 <div className="hero-prize-figure"><span className="hero-prize-currency">₹</span>3,50,000</div>
-                <div className="hero-prize-foot mono">Across 21 arenas · 11 management · 10 cultural</div>
+                <div className="hero-prize-foot mono">Across 22 arenas · 12 management · 10 cultural</div>
               </div>
 
               <p className="hero-sub">
@@ -679,7 +679,7 @@ export default function App() {
                   Register for YUKTI ’27
                 </button>
                 <button className="btn ghost" onClick={() => navigateTo('management')}>
-                  Management Tracks (11)
+                  Management Tracks (12)
                 </button>
                 <button className="btn ghost" onClick={() => navigateTo('cultural')}>
                   Cultural Tracks (10)

@@ -34,7 +34,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
             Management <span className="gold">Arenas</span>
           </h1>
           <p className="subpage-lead">
-            Where artificial intelligence and predictive algorithms meet human boardroom intuition, moral ethics, and crisis leadership. Eleven arenas, each shown with the domain label printed beside it on the committee's poster. The hackathon runs as a separate track.
+            Where artificial intelligence and predictive algorithms meet human boardroom intuition, moral ethics, and crisis leadership. Twelve management tracks: eleven arenas, each shown with the domain label printed beside it on the committee's poster, plus the flagship hackathon as the twelfth.
           </p>
 
           <div className="subpage-quick-stats">
