@@ -560,10 +560,12 @@ export default function App() {
         />
       )}
 
+      {/* No inner Suspense here: its null fallback let the global footer render
+          while the registration page was still loading, and the footer then
+          jumped a full screen down when the page arrived. The outer boundary
+          holds both. */}
       {currentPage === 'portal' && (
-        <Suspense fallback={null}>
-          <DelegateLoginPage onReceiptModalToggle={setHideGlobalFooter} />
-        </Suspense>
+        <DelegateLoginPage onReceiptModalToggle={setHideGlobalFooter} />
       )}
       {currentPage === 'console' && <AdminConsolePage />}
       {currentPage === 'volunteerverify' && <VolunteerVerifyPage />}
