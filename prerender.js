@@ -187,6 +187,17 @@ ${hackathonBlock}
       <p><a href="/events/management">See the ${managementEvents.length} management arenas</a> or <a href="/events/cultural">the ${culturalEvents.length} cultural events</a> before you pick.</p>`,
   },
   {
+    path: 'pass',
+    outputPath: 'pass/index.html',
+    title: "Official Delegate Entry Pass | YUKTI ’27 · TSM Madurai",
+    description: "Official verified delegate security pass and gate credential for YUKTI '27 at Thiagarajar School of Management (TSM), Madurai.",
+    canonical: `${siteUrl}/pass`,
+    robots: 'noindex, follow',
+    heading: "Official Delegate Entry Pass — YUKTI ’27",
+    content: `
+      <p>All-Arena delegate security pass with the scannable gate entry QR code for Thiagarajar School of Management (TSM), Madurai. A delegate's own pass opens only inside their own signed-in account.</p>`,
+  },
+  {
     path: 'login',
     outputPath: 'login/index.html',
     title: "Staff & Delegate Sign-in | YUKTI ’27 · TSM Madurai",
