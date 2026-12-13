@@ -1,3 +1,36 @@
+/* Metric-matched fallbacks.
+   The three webfonts arrive after first paint on a slow connection, and the
+   swap reflowed the hero: the buttons wrapped an extra row and every line box
+   changed height, so the centred hero copy shrank 637 -> 613 px and slid 12 px.
+   These faces give the fallback the same widths (size-adjust, measured against
+   each webfont) and the same line box (ascent/descent overrides), so the layout
+   is the same whether the webfont has arrived or not. They are only used while
+   a webfont is still loading. */
+@font-face{
+  font-family:'Plus Jakarta Fallback';
+  src:local('Arial'),local('Liberation Sans'),local('Helvetica Neue'),local('Roboto'),local('Segoe UI');
+  size-adjust:102.4%;
+  ascent-override:98%;
+  descent-override:28%;
+  line-gap-override:0%;
+}
+@font-face{
+  font-family:'Space Grotesk Fallback';
+  src:local('Arial'),local('Liberation Sans'),local('Helvetica Neue'),local('Roboto'),local('Segoe UI');
+  size-adjust:105.9%;
+  ascent-override:100%;
+  descent-override:27%;
+  line-gap-override:0%;
+}
+@font-face{
+  font-family:'JetBrains Mono Fallback';
+  src:local('DejaVu Sans Mono'),local('Liberation Mono'),local('Consolas'),local('Courier New'),monospace;
+  size-adjust:99.7%;
+  ascent-override:103%;
+  descent-override:29%;
+  line-gap-override:0%;
+}
+
 :root{
   --bg:#0b0514;
   --bg2:#1F0E2C;              /* Dark Purple Background / Inner Circle */
@@ -23,14 +56,14 @@ body{
   margin:0;
   background:radial-gradient(ellipse at 50% 0%, #1F0E2C 0%, #0b0514 75%);
   color:var(--ink);
-  font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
+  font-family:'Plus Jakarta Sans','Plus Jakarta Fallback',system-ui,-apple-system,sans-serif;
   overflow-x:hidden;
 }
 a{color:inherit;text-decoration:none}
 button,input,select,textarea{font:inherit}
 button,a,.btn{cursor:pointer}
 .mono{
-  font-family:'JetBrains Mono',monospace;
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
   text-transform:uppercase;
   letter-spacing:.12em;
   font-size:.68rem;
@@ -59,14 +92,14 @@ button,a,.btn{cursor:pointer}
   line-height:1.1;
 }
 .brand-text{
-  font-family:'Space Grotesk',sans-serif;
+  font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;
   font-size:1.15rem;
   letter-spacing:.05em;
   font-weight:700;
   color:#ffffff;
 }
 .brand-theme-sub{
-  font-family:'JetBrains Mono',monospace;
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
   font-size:.58rem;
   letter-spacing:.18em;
   color:var(--gold-figure);
@@ -98,12 +131,12 @@ button,a,.btn{cursor:pointer}
   font-size:.68rem;
   letter-spacing:.08em;
   color:#ffffff;
-  font-family:'Space Grotesk',sans-serif;
+  font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;
 }
 .tsm-topbar-text small{
   font-size:.55rem;
   color:var(--gold-figure);
-  font-family:'JetBrains Mono',monospace;
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
   letter-spacing:.12em;
 }
 
@@ -219,7 +252,7 @@ main{position:relative;z-index:10}
   margin-bottom:14px;
 }
 .theme-super-title{
-  font-family:'Space Grotesk',sans-serif;
+  font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;
   font-size:clamp(1.3rem,2.4vw,1.9rem);
   font-weight:800;
   letter-spacing:.16em;
@@ -314,7 +347,7 @@ main{position:relative;z-index:10}
 
 /* Single line heading for YUKTI '27 */
 .hero-single-line{
-  font-family:'Space Grotesk',sans-serif;
+  font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;
   font-size:clamp(3.5rem,6.8vw,6.4rem);
   line-height:1.02;
   letter-spacing:-0.03em;
@@ -327,7 +360,7 @@ main{position:relative;z-index:10}
   filter:none !important;
 }
 
-h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(3.8rem,7.5vw,6.5rem);line-height:.95;letter-spacing:-.03em;margin:0 0 16px;font-weight:700}
+h1{font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;font-size:clamp(3.8rem,7.5vw,6.5rem);line-height:.95;letter-spacing:-.03em;margin:0 0 16px;font-weight:700}
 h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,215,127,.5)}
 .hero-sub{font-size:clamp(1.02rem,1.35vw,1.18rem);line-height:1.75;color:#e2d9eb;max-width:560px}
 
@@ -393,7 +426,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   box-shadow:0 0 10px #10b981;
 }
 .prize-sum-display{
-  font-family:'Space Grotesk',sans-serif;
+  font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;
   font-size:clamp(2.1rem,4.5vw,3.8rem);
   font-weight:800;
   letter-spacing:-0.02em;
@@ -527,7 +560,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 }
 .marquee-tile-info{display:flex;flex-direction:column}
 .marquee-sp-name{
-  font-family:'Space Grotesk',sans-serif;
+  font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;
   font-weight:700;
   font-size:.95rem;
   letter-spacing:.02em;
@@ -630,7 +663,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   align-items:center;
 }
 .about-title{
-  font-family:'Space Grotesk',sans-serif;
+  font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;
   font-size:clamp(2.4rem,4.5vw,3.6rem);
   letter-spacing:-0.02em;
   margin:10px 0 36px;
@@ -688,7 +721,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 }
 .pillar-heading{
   display:block;
-  font-family:'Space Grotesk',sans-serif;
+  font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;
   font-size:0.92rem;
   font-weight:700;
   color:#ffffff;
@@ -743,7 +776,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   100%{transform:rotate(360deg)}
 }
 .tsm-legacy-badge strong{
-  font-family:'Space Grotesk',sans-serif;
+  font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;
   font-size:.9rem;
   color:#ffffff;
   display:block;
@@ -802,7 +835,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   margin-bottom:18px;
 }
 .why-card h3{
-  font-family:'Space Grotesk',sans-serif;
+  font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;
   font-size:1.25rem;
   font-weight:700;
   margin:0 0 10px;
@@ -893,7 +926,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   background:rgba(197,155,60,0.35);
 }
 .footer-super{
-  font-family:'Space Grotesk',sans-serif;
+  font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;
   font-size:1.15rem;
   font-weight:800;
   color:#ffffff;
@@ -2226,7 +2259,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 }
 
 .blueprint-title {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk','Space Grotesk Fallback', sans-serif;
   font-size: clamp(2.8rem, 6vw, 4.4rem);
   font-weight: 800;
   line-height: 1;
@@ -2450,7 +2483,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 }
 
 .blueprint-sponsor-name {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk','Space Grotesk Fallback', sans-serif;
   font-size: clamp(1.8rem, 3.8vw, 2.7rem);
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -2579,7 +2612,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .custom-select-container {
   position: relative;
   width: 100%;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Plus Jakarta Sans','Plus Jakarta Fallback', sans-serif;
   user-select: none;
 }
 
@@ -2754,13 +2787,13 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .hack-dot{width:9px;height:9px;border-radius:50%;background:var(--purple-shading)}
 .hack-dot.gold{background:var(--gold-figure)}
 .hack-file{
-  font-family:'JetBrains Mono',monospace;
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
   font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;
   color:var(--muted);margin-left:6px;
 }
 .hack-body{padding:30px 30px 32px;position:relative;z-index:1}
 .hack-kicker{
-  font-family:'JetBrains Mono',monospace;
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
   font-size:.66rem;letter-spacing:.22em;text-transform:uppercase;
   color:var(--gold-figure);
 }
@@ -2770,9 +2803,9 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   line-height:1;letter-spacing:.02em;
   margin:10px 0 6px;color:#fff;
 }
-.hack-sub{font-family:'Space Grotesk',sans-serif;font-size:1.12rem;color:#efe8ff;margin:0}
+.hack-sub{font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;font-size:1.12rem;color:#efe8ff;margin:0}
 .hack-tagline{
-  font-family:'JetBrains Mono',monospace;
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
   font-size:.82rem;letter-spacing:.04em;color:var(--gold-figure);
   margin:10px 0 0;
 }
@@ -2782,7 +2815,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   border:1px solid rgba(197,155,60,0.25);
   border-radius:14px;
   background:rgba(6,3,14,0.78);
-  font-family:'JetBrains Mono',monospace;
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
   font-size:.78rem;line-height:1.9;color:#c9d4e6;
   overflow-x:auto;
 }
@@ -2797,7 +2830,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   background:rgba(255,255,255,0.03);
 }
 .hack-cell span{
-  display:block;font-family:'JetBrains Mono',monospace;
+  display:block;font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
   font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:#9d8ac9;
 }
 .hack-cell strong{display:block;margin-top:5px;font-size:.92rem;color:#fff;font-weight:700}
@@ -2828,7 +2861,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 /* Understated console trigger on the hackathon card */
 .hack-console-btn{
   background:transparent;border:1px solid rgba(197,155,60,0.25);
-  color:#9d8ac9;font-family:'JetBrains Mono',monospace;font-size:.72rem;
+  color:#9d8ac9;font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;font-size:.72rem;
   letter-spacing:.1em;padding:9px 14px;border-radius:999px;opacity:.75;
   transition:all .25s ease;
 }
@@ -2854,18 +2887,18 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   background:rgba(255,255,255,0.03);
 }
 .yconsole-title{
-  margin-left:8px;font-family:'JetBrains Mono',monospace;font-size:.68rem;
+  margin-left:8px;font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;font-size:.68rem;
   letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
 }
 .yconsole-close{
   margin-left:auto;background:transparent;border:1px solid rgba(197,155,60,0.25);
-  color:#9d8ac9;font-family:'JetBrains Mono',monospace;font-size:.66rem;
+  color:#9d8ac9;font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;font-size:.66rem;
   letter-spacing:.12em;padding:5px 10px;border-radius:8px;
 }
 .yconsole-close:hover{color:var(--gold-figure);border-color:var(--gold-border)}
 .yconsole-body{
   flex:1;overflow-y:auto;overflow-x:hidden;padding:26px clamp(16px,3vw,30px) 30px;
-  font-family:'JetBrains Mono',monospace;font-size:.82rem;line-height:1.75;
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;font-size:.82rem;line-height:1.75;
   color:#c9d4e6;cursor:text;
   -webkit-text-size-adjust:100%;text-size-adjust:100%;
 }
@@ -2891,7 +2924,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .yconsole-prompt .path{color:#9d8ac9}
 .yconsole-input{
   flex:1 1 auto;min-width:0;max-width:100%;background:transparent;border:0;outline:0;
-  color:#efe8ff;font-family:'JetBrains Mono',monospace;font-size:.82rem;
+  color:#efe8ff;font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;font-size:.82rem;
   caret-color:var(--gold-figure);
 }
 @media(max-width:640px){
@@ -3088,12 +3121,12 @@ body.yconsole-open .topbar{display:none}
   padding:16px 20px;margin-bottom:26px;border-radius:14px;
   border:1px solid rgba(197,155,60,0.28);background:rgba(31,14,44,0.55);
 }
-.delegate-bar-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1rem;color:#fff;margin-top:4px}
+.delegate-bar-name{font-family:'Space Grotesk','Space Grotesk Fallback',sans-serif;font-weight:600;font-size:1rem;color:#fff;margin-top:4px}
 .delegate-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}
 .delegate-tab{
   padding:12px 10px;border-radius:10px;cursor:pointer;font-weight:700;font-size:.82rem;
   border:1px solid rgba(197,155,60,0.30);background:transparent;color:#cbd5e1;
-  font-family:'Plus Jakarta Sans',sans-serif;transition:color .2s,border-color .2s,background .2s;
+  font-family:'Plus Jakarta Sans','Plus Jakarta Fallback',sans-serif;transition:color .2s,border-color .2s,background .2s;
 }
 .delegate-tab:hover{color:#F5D77F;border-color:rgba(197,155,60,0.55)}
 .delegate-tab.is-on{

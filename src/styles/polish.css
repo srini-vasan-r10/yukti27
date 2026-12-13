@@ -27,7 +27,7 @@ textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
 .nav{color:var(--muted)}
 .about-description{color:var(--muted)}
 .scroll-cue{color:var(--muted);font-size:.7rem}
-.side-note{color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.7rem}
+.side-note{color:var(--muted);font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;font-size:.7rem}
 
 /* Micro labels a touch larger, so no text sits under ~11px */
 .brand-theme-sub{font-size:.66rem}

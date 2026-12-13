@@ -89,7 +89,7 @@
 }
 
 .ypass-name {
-  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-family: 'Space Grotesk','Space Grotesk Fallback', system-ui, sans-serif;
   font-size: 1.35rem;
   line-height: 1.2;
   margin-top: 3px;

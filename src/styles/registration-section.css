@@ -525,7 +525,7 @@
 }
 
 .upi-head h3 {
-  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-family: 'Space Grotesk','Space Grotesk Fallback', system-ui, sans-serif;
   font-size: 1.5rem;
   margin: 4px 0 2px;
 }
@@ -569,7 +569,7 @@
 }
 .upi-code-label { font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-border); }
 .upi-code {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono','JetBrains Mono Fallback', monospace;
   font-size: clamp(1.8rem, 6vw, 2.6rem);
   letter-spacing: 0.16em;
   color: var(--gold-figure);
@@ -595,7 +595,7 @@
   color: #6f6480; font-size: 0.6rem; letter-spacing: 0.1em;
 }
 .upi-pay-side { flex: 1 1 220px; display: grid; gap: 8px; }
-.upi-amount { font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 1.7rem; color: var(--gold-figure); }
+.upi-amount { font-family: 'Space Grotesk','Space Grotesk Fallback', system-ui, sans-serif; font-size: 1.7rem; color: var(--gold-figure); }
 .upi-handle { font-size: 0.9rem; letter-spacing: 0.06em; color: var(--ink); }
 .upi-open { justify-self: start; text-decoration: none; }
 .upi-fineprint { color: var(--muted); font-size: 0.76rem; line-height: 1.6; }
