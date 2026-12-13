@@ -51,6 +51,10 @@
       "destination": "/register/index.html"
     },
     {
+      "source": "/login",
+      "destination": "/login/index.html"
+    },
+    {
       "source": "/events/management",
       "destination": "/events/management/index.html"
     },

@@ -2,8 +2,14 @@
 User-agent: *
 Allow: /
 # Private pages: the committee console, the volunteer desk, the operations
-# portals, the staff login and single delegate passes. They also send
-# X-Robots-Tag: noindex, which is what actually keeps them out of an index.
+# portals and single delegate passes. They also send X-Robots-Tag: noindex,
+# which is what actually keeps them out of an index.
+#
+# /login is deliberately NOT disallowed. A robots-blocked URL can still be
+# indexed from other pages' links, and a crawler that is blocked never reads
+# the noindex it would need to drop the page. /login answers 200, sends
+# X-Robots-Tag: noindex and carries <meta name="robots" content="noindex,
+# follow">, so Google reads the instruction and removes it.
 Disallow: /volunteer
 Disallow: /yk27-check-4b8e1d
 Disallow: /volunteerverify
@@ -11,7 +17,6 @@ Disallow: /supervisor
 Disallow: /finance
 Disallow: /admin
 Disallow: /spot
-Disallow: /login
 Disallow: /console
 Disallow: /yk27-admin-6d4f21c9
 Disallow: /pass

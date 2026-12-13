@@ -1,8 +1,7 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import * as THREE from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
+import initThreeScene from './hero/threeScene'
 import { REGISTRATION_OPEN } from './utils/featureFlags'
 const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
 const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
@@ -21,9 +20,35 @@ import { loadAdminConsolePath, cachedAdminConsolePath } from './utils/siteConfig
 import { loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides } from './utils/eventsStore'
 
+/**
+ * The page a deep link asks for, worked out before the first render.
+ *
+ * Without this every URL painted the home page first and swapped to its own
+ * page a moment later: a visible flash, the largest layout shift on the site,
+ * and on /register it also left the home page's canonical tag behind on the
+ * registration page.
+ */
+function pageFromLocation() {
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
+  if (path === '/') return 'home'
+  if (path.includes('management')) return 'management'
+  if (path.includes('cultural')) return 'cultural'
+  if (path.includes('register') || path.includes('portal')) return REGISTRATION_OPEN ? 'portal' : 'home'
+  if (path.includes('sponsors')) return 'sponsors'
+  if (path.startsWith('/p/')) return 'passview'
+  if (path.includes('pass')) return 'pass'
+  if (path.includes('volunteer')) return 'volunteer'
+  if (path.includes('supervisor')) return 'supervisor'
+  if (path.includes('finance')) return 'finance'
+  if (path.includes('admin')) return 'admin'
+  if (path.includes('spot')) return 'spot'
+  if (path.includes('login')) return 'login'
+  return '404'
+}
+
 export default function App() {
   const canvasRef = useRef(null)
-  const [currentPage, setCurrentPage] = useState('home') // 'home' | 'management' | 'cultural' | 'portal' | 'sponsors' | '404'
+  const [currentPage, setCurrentPage] = useState(pageFromLocation) // 'home' | 'management' | 'cultural' | 'portal' | 'sponsors' | '404'
   const [menuOpen, setMenuOpen] = useState(false)
   const [modalData, setModalData] = useState(null)
   const [hideGlobalFooter, setHideGlobalFooter] = useState(false)
@@ -172,276 +197,62 @@ export default function App() {
     scrollToHash(target.hash)
   }
 
-  // ── Three.js Persistent 3D Background Engine ────────────────
+  // ── Scroll progress bar ────────────────────────────────────
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-
-    let renderer, scene, camera, core, group, particles, stars = []
-    let mouseX = 0, mouseY = 0
-    let scrollYCurrent = window.scrollY, lastScrollY = window.scrollY
-    let scrollVelocity = 0, targetVelocity = 0
-
     const handleScroll = () => {
-      scrollYCurrent = window.scrollY
-      const delta = scrollYCurrent - lastScrollY
-      targetVelocity = delta * 0.04
-      lastScrollY = scrollYCurrent
-
       const max = document.documentElement.scrollHeight - window.innerHeight
       const progressBar = document.getElementById('progress-bar')
       if (progressBar) {
-        progressBar.style.width = (max > 0 ? (scrollYCurrent / max * 100) : 0) + '%'
+        const y = window.scrollY
+        progressBar.style.width = (max > 0 ? (y / max * 100) : 0) + '%'
       }
     }
+    handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
-    const handleMouseMove = (e) => {
-      mouseX = (e.clientX / window.innerWidth - 0.5) * 2
-      mouseY = (e.clientY / window.innerHeight - 0.5) * 2
+  // ── Three.js Persistent 3D Background Engine ────────────────
+  // Phones get no 3D engine at all, so neither the models nor the three.js
+  // chunk are ever downloaded there. On desktop the engine is imported after
+  // the page has painted, so it sits off the critical path and out of the
+  // entry bundle entirely.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return undefined
+    if (window.innerWidth <= 768) return undefined
+
+    let cancelled = false
+    let dispose = null
+
+    const start = () => {
+      if (cancelled) return
+      Promise.all([
+        import('three'),
+        import('three/examples/jsm/loaders/GLTFLoader.js'),
+      ])
+        .then(([THREE, gltf]) => {
+          if (cancelled) return
+          dispose = initThreeScene({ THREE, GLTFLoader: gltf.GLTFLoader, canvas })
+        })
+        .catch((err) => console.warn('3D engine not loaded:', err))
     }
-    window.addEventListener('pointermove', handleMouseMove, { passive: true })
 
-    // Phones: no 3D engine at all, so the GLB models are never downloaded (data saving)
-    if (window.innerWidth <= 768) {
-      return () => {
-        window.removeEventListener('scroll', handleScroll)
-        window.removeEventListener('pointermove', handleMouseMove)
+    // After the hero has painted: idle time if the browser offers it.
+    const kick = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(start, { timeout: 2500 })
+      } else {
+        setTimeout(start, 800)
       }
     }
+    if (document.readyState === 'complete') kick()
+    else window.addEventListener('load', kick, { once: true })
 
-    try {
-      renderer = new THREE.WebGLRenderer({
-        canvas,
-        alpha: true,
-        antialias: window.innerWidth > 700,
-        powerPreference: 'high-performance',
-      })
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8))
-      renderer.setSize(window.innerWidth, window.innerHeight, false)
-      renderer.setClearColor(0x000000, 0)
-
-      scene = new THREE.Scene()
-      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100)
-      const isMobile = window.innerWidth <= 768
-      camera.position.set(0, 0, isMobile ? 14 : 11)
-
-      // Strict Royal Purple & Brilliant Metallic Gold Materials (Zero Blue Tones)
-      const deepGoldMat = new THREE.MeshStandardMaterial({
-        color: 0xC59B3C, // Deep Gold #C59B3C
-        metalness: 0.92,
-        roughness: 0.16,
-        emissive: 0x4D1D64, // Medium Purple Shading #4D1D64
-        emissiveIntensity: 0.4,
-      })
-      const brightGoldMat = new THREE.MeshStandardMaterial({
-        color: 0xF5D77F, // Golden Yellow Highlights #F5D77F
-        metalness: 0.88,
-        roughness: 0.18,
-        emissive: 0xC59B3C,
-        emissiveIntensity: 0.45,
-      })
-      const royalPurpleMat = new THREE.MeshStandardMaterial({
-        color: 0x4D1D64, // Royal Medium Purple #4D1D64
-        metalness: 0.85,
-        roughness: 0.25,
-        emissive: 0x1F0E2C, // Deep Purple #1F0E2C
-        emissiveIntensity: 0.55,
-      })
-      const sparkWireMat = new THREE.MeshBasicMaterial({
-        color: 0xFFF2A6, // Bright Spark #FFF2A6
-        wireframe: true,
-        transparent: true,
-        opacity: 0.65,
-      })
-
-      // -- ANIMATED QUATERNIUS ROBOT (CC0) - floats left of the hero card, astronauts stay behind --
-      let robotMixer = null
-      const gltfLoader = new GLTFLoader()
-      gltfLoader.load(
-        '/animated-robot.glb',
-        (gltf) => {
-          const model = gltf.scene
-          // Normalize scale and re-center the model on its own origin
-          const box = new THREE.Box3().setFromObject(model)
-          const size = new THREE.Vector3()
-          const center = new THREE.Vector3()
-          box.getSize(size)
-          box.getCenter(center)
-          const maxDim = Math.max(size.x, size.y, size.z) || 1
-          const normScale = 2.3 / maxDim
-          model.scale.setScalar(normScale)
-          model.position.sub(center.multiplyScalar(normScale))
-
-          const wrapper = new THREE.Group()
-          wrapper.add(model)
-          wrapper.position.set(isMobile ? -1.7 : -4.55, isMobile ? 2.4 : 0.0, isMobile ? 1.6 : 0.6)
-          // Size to ~70% of the viewport height, then keep it inside the column to the
-          // left of the hero card: never wider than that column, and centred in it, so
-          // it can never clip the screen edge or crowd the copy.
-          const distToCamera = camera.position.z - wrapper.position.z
-          const viewHeight = 2 * distToCamera * Math.tan((camera.fov * Math.PI) / 360)
-          const viewWidth = viewHeight * camera.aspect
-          const modelH = (size.y * normScale) || 1
-          const modelW = (size.x * normScale) || 1
-          let robotScale = (0.42 * viewHeight) / modelH
-          const copyEl = document.querySelector('.hero-copy')
-          const copyLeft = copyEl ? copyEl.getBoundingClientRect().left : 0
-          const sideBySide = copyLeft > window.innerWidth * 0.45
-          if (sideBySide) {
-            const leftWorld = -viewWidth / 2
-            const cardLeftWorld = (copyLeft - window.innerWidth / 2) * (viewWidth / window.innerWidth)
-            const freeWidth = cardLeftWorld - leftWorld
-            // The wave and dance clips swing the arms well past the rest pose, so the
-            // static bounding box understates the on-screen width; allow for that.
-            robotScale = Math.min(robotScale, (freeWidth * 0.92) / (modelW * 1.6))
-            wrapper.position.x = leftWorld + freeWidth * 0.56
-          }
-          wrapper.scale.setScalar(robotScale)
-          wrapper.rotation.y = 0.5
-          scene.add(wrapper)
-
-          // Dedicated hero light: a soft warm-gold spotlight trained on the robot
-          // plus a faint golden glow hugging it. Fixed, like the robot itself.
-          const robotSpot = new THREE.SpotLight(0xFFE3A3, 110, 25, Math.PI / 7, 0.6, 1.4)
-          robotSpot.position.set(isMobile ? 0.5 : -1.6, isMobile ? 5.2 : 4.2, 6.2)
-          robotSpot.target = wrapper
-          scene.add(robotSpot)
-
-          const robotGlow = new THREE.PointLight(0xF5D77F, 14, 7, 1.6)
-          robotGlow.position.set(isMobile ? -1.2 : -4.2, isMobile ? 3.1 : 1.1, isMobile ? 2.4 : 2.1)
-          scene.add(robotGlow)
-
-          // Sequence its built-in clips: wave, dance, thumbs up, looping
-          if (gltf.animations && gltf.animations.length > 0) {
-            robotMixer = new THREE.AnimationMixer(model)
-            const picks = ['wave', 'dance', 'thumbsup']
-            const seq = picks
-              .map((p) => gltf.animations.find((c) => c.name.toLowerCase().includes(p)))
-              .filter(Boolean)
-            if (seq.length === 0) seq.push(gltf.animations[0])
-            let clipIdx = 0
-            let currentAction = null
-            const playNext = () => {
-              const next = robotMixer.clipAction(seq[clipIdx])
-              next.reset()
-              next.setLoop(THREE.LoopOnce, 1)
-              next.clampWhenFinished = true
-              next.play()
-              if (currentAction) currentAction.crossFadeTo(next, 0.35, false)
-              currentAction = next
-            }
-            playNext()
-            robotMixer.addEventListener('finished', () => {
-              clipIdx = (clipIdx + 1) % seq.length
-              playNext()
-            })
-          }
-
-          // Fully fixed: no float, drift, tilt or rotation - upright, front-facing,
-          // only the built-in animation clips play
-
-        },
-        undefined,
-        (err) => {
-          console.warn('Could not load /animated-robot.glb, keeping astronauts only:', err)
-        }
-      )
-
-      // Star Field (Golden and Purple Stardust)
-      const starCount = 1400
-      const pos = new Float32Array(starCount * 3)
-      for (let i = 0; i < starCount; i++) {
-        const r = 5 + Math.random() * 20
-        const theta = Math.random() * Math.PI * 2
-        const phi = Math.acos(2 * Math.random() - 1)
-        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta)
-        pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta)
-        pos[i * 3 + 2] = r * Math.cos(phi) - 3
-      }
-      const sg = new THREE.BufferGeometry()
-      sg.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-      particles = new THREE.Points(
-        sg,
-        new THREE.PointsMaterial({ color: 0xFFF2A6, size: 0.024, transparent: true, opacity: 0.8, sizeAttenuation: true })
-      )
-      scene.add(particles)
-
-      // Lighting: Warm Gold & Royal Purple Radiance
-      scene.add(new THREE.AmbientLight(0x27113A, 2.2))
-      const keyLight = new THREE.PointLight(0xFFF2A6, 50, 45)
-      keyLight.position.set(5, 5, 8)
-      scene.add(keyLight)
-
-      const rimLight = new THREE.PointLight(0xF5D77F, 40, 40)
-      rimLight.position.set(-6, -4, 5)
-      scene.add(rimLight)
-
-      const violetLight = new THREE.PointLight(0x4D1D64, 45, 40)
-      violetLight.position.set(0, -6, 4)
-      scene.add(violetLight)
-
-      // ── Legibility guard ───────────────────────────────────────
-      // This canvas is a fixed backdrop that sits behind every section, so without
-      // this a bright gold robot would show through the copy further down the page
-      // and swallow the headings. The scene is full strength inside the hero and
-      // eases down to a faint glow as the hero scrolls out, so no text ever loses
-      // contrast. Measured at 1440x900 and 1920x1080 across every home section.
-      const canvasEl = renderer.domElement
-      let heroHeight = window.innerHeight
-      const measureHero = () => {
-        const heroEl = document.querySelector('.hero')
-        heroHeight = heroEl ? heroEl.offsetHeight : window.innerHeight
-      }
-      measureHero()
-      let appliedFade = -1
-
-      const handleResize = () => {
-        renderer.setSize(window.innerWidth, window.innerHeight, false)
-        camera.aspect = window.innerWidth / window.innerHeight
-        camera.updateProjectionMatrix()
-        measureHero()
-      }
-      window.addEventListener('resize', handleResize)
-
-      let animId
-
-      const render = (t) => {
-        animId = requestAnimationFrame(render)
-
-        scrollVelocity += (targetVelocity - scrollVelocity) * 0.15
-        targetVelocity *= 0.88
-
-        const rotMultiplier = 1 + Math.abs(scrollVelocity * 2.5)
-
-        // 1 inside the hero, easing to 0.06 once the hero has scrolled away.
-        const fadeT = Math.min(1, Math.max(0, (scrollYCurrent - heroHeight * 0.3) / (heroHeight * 0.45)))
-        const fade = 1 - 0.94 * fadeT
-        if (Math.abs(fade - appliedFade) > 0.004) {
-          canvasEl.style.opacity = fade.toFixed(3)
-          appliedFade = fade
-        }
-
-        camera.position.x += (mouseX * 0.35 - camera.position.x) * 0.04
-        camera.position.y += (-mouseY * 0.25 - camera.position.y) * 0.04
-        camera.lookAt(0, 0, 0)
-
-        if (robotMixer) robotMixer.update(0.016 * rotMultiplier)
-
-        particles.rotation.y += 0.0006 * rotMultiplier
-        renderer.render(scene, camera)
-      }
-      render(0)
-
-      return () => {
-        cancelAnimationFrame(animId)
-        window.removeEventListener('scroll', handleScroll)
-        window.removeEventListener('pointermove', handleMouseMove)
-        window.removeEventListener('resize', handleResize)
-        renderer.dispose()
-      }
-    } catch (err) {
-      console.warn('3D initialization failed:', err)
+    return () => {
+      cancelled = true
+      window.removeEventListener('load', kick)
+      if (dispose) dispose()
     }
   }, [])
 
@@ -485,9 +296,9 @@ export default function App() {
 
       {/* ── Header ───────────────────────────────────────────── */}
       <header className="topbar">
-        <a className="brand" href="#home" onClick={(e) => { e.preventDefault(); navigateTo('home') }}>
+        <a className="brand" href="/" onClick={(e) => { e.preventDefault(); navigateTo('home') }}>
           <img
-            src="/yukti-logo.webp"
+            src="/yukti-logo-128.webp"
             alt="YUKTI ’27 Logo"
             className="brand-logo-img"
             width="42"
@@ -503,21 +314,21 @@ export default function App() {
         {/* Desktop Nav */}
         <nav className={`nav ${menuOpen ? 'open' : ''}`}>
           <a
-            href="#home"
+            href="/"
             className={currentPage === 'home' ? 'active-nav-link' : ''}
             onClick={(e) => { e.preventDefault(); navigateTo('home') }}
           >
             Home
           </a>
           <a
-            href="#management"
+            href="/events/management"
             className={currentPage === 'management' ? 'active-nav-link' : ''}
             onClick={(e) => { e.preventDefault(); navigateTo('management') }}
           >
             Management Events
           </a>
           <a
-            href="#cultural"
+            href="/events/cultural"
             className={currentPage === 'cultural' ? 'active-nav-link' : ''}
             onClick={(e) => { e.preventDefault(); navigateTo('cultural') }}
           >
@@ -672,6 +483,11 @@ export default function App() {
       </header>
 
       {/* ── SEPARATE PAGE ROUTING ───────────────────────────────── */}
+      {/* The routed area always holds at least one viewport, so the footer below
+          it is already past the fold while a page's content settles. It used to
+          sit in the first screen and jump down when the page arrived, which was
+          the layout shift measured on the subpages. */}
+      <div className="route-stage" style={{ minHeight: '100vh' }}>
       <Suspense fallback={<div style={{ minHeight: '100vh' }} aria-hidden="true" />}>
       {currentPage === 'home' && (
         <SEOHead
@@ -685,7 +501,7 @@ export default function App() {
         <>
           <SEOHead
             title="Management Events & National Arenas | YUKTI ’27 · TSM"
-            description="The 11 management arenas of YUKTI ’27 at TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox and the hackathon."
+            description="The 11 management arenas of YUKTI ’27 at TSM Madurai: Fintorum, The Apex Manager, Emporia, Roster Edge, Datavista, Founder Sandbox and more."
             path="/events/management"
           />
           <ManagementEventsPage
@@ -725,6 +541,23 @@ export default function App() {
 
       {currentPage === 'login' && (
         <LoginPage navigateTo={navigateTo} onAuthChange={setUserSession} />
+      )}
+
+      {currentPage === 'portal' && (
+        <SEOHead
+          title="Delegate Registration | YUKTI ’27 · TSM Madurai"
+          description="Register for YUKTI ’27 at TSM Madurai: 11 management arenas, 10 cultural events and the hackathon. Pick your events, one docket, one fee."
+          path="/register"
+        />
+      )}
+
+      {currentPage === 'login' && (
+        <SEOHead
+          title="Staff & Delegate Sign-in | YUKTI ’27 · TSM Madurai"
+          description="Sign-in for the YUKTI ’27 delegate account and the committee, volunteer and finance desks at Thiagarajar School of Management, Madurai."
+          path="/login"
+          noindex
+        />
       )}
 
       {currentPage === 'portal' && (
@@ -831,7 +664,7 @@ export default function App() {
               <div className="hero-prize" role="note" aria-label="Total prize pool: rupees three lakh fifty thousand">
                 <div className="hero-prize-label mono">Total prize pool</div>
                 <div className="hero-prize-figure"><span className="hero-prize-currency">₹</span>3,50,000</div>
-                <div className="hero-prize-foot mono">Across 22 arenas · 12 management · 10 cultural</div>
+                <div className="hero-prize-foot mono">Across 21 arenas · 11 management · 10 cultural</div>
               </div>
 
               <p className="hero-sub">
@@ -844,7 +677,7 @@ export default function App() {
                   Register for YUKTI ’27
                 </button>
                 <button className="btn ghost" onClick={() => navigateTo('management')}>
-                  Management Tracks (12)
+                  Management Tracks (11)
                 </button>
                 <button className="btn ghost" onClick={() => navigateTo('cultural')}>
                   Cultural Tracks (10)
@@ -1115,15 +948,16 @@ export default function App() {
       )}
 
       {/* ── Creative High-Impact Global Footer (Hidden on pass page & receipt modal) ── */}
-      </Suspense>
-
+      {/* The footer waits for the page above it. Rendered during the Suspense
+          fallback it sat at the bottom of the viewport and then jumped down
+          when the page content arrived, which is what shifted the layout. */}
       {currentPage !== 'pass' && !hideGlobalFooter && (
         <footer className="site-footer creative-footer">
           <div className="footer-top-row">
             <div className="footer-brand-col">
               <div className="footer-dual-logos">
                 <div className="footer-logo-ring">
-                  <img src="/yukti-logo.webp" alt="YUKTI ’27 Logo" className="footer-yukti-logo" loading="lazy" width="56" height="56" />
+                  <img src="/yukti-logo-128.webp" alt="YUKTI ’27 Logo" className="footer-yukti-logo" loading="lazy" width="56" height="56" />
                 </div>
                 <div className="footer-logo-divider" />
                 <div className="footer-logo-ring">
@@ -1199,6 +1033,8 @@ export default function App() {
           </div>
         </footer>
       )}
+      </Suspense>
+      </div>
 
       {/* Event Details Modal */}
       {modalData && (

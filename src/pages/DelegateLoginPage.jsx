@@ -11,6 +11,7 @@ import React, { useEffect, useState } from 'react'
 import RegistrationSection from '../components/RegistrationSection'
 import UpiPaymentPanel from '../components/UpiPaymentPanel'
 import { signIn, signUp, signOut, loadSession, requestPasswordReset, fetchMyDocket } from '../utils/supabaseAuth'
+import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
 
 const fieldStyle = {
@@ -207,15 +208,40 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
     )
   }
 
-  /* ── signed out: sign in or create an account ───────────────────── */
+  /* ── signed out: what registration is, then sign in or create one ── */
   return (
     <div className="page-container reveal in" style={{ position: 'relative', zIndex: 10, paddingTop: '120px', paddingBottom: '90px' }}>
+      {/* Someone arriving from a search result for "YUKTI 27 registration" gets
+          the page search promised, not only a sign-in box: what registration
+          covers, how it works, what it costs. The sign-in below is the first
+          step of it. */}
+      <div className="about-frosted-container" style={{ maxWidth: '760px', margin: '0 auto 24px', padding: '32px 34px' }}>
+        <span className="mono gold">YUKTI ’27 · DELEGATE REGISTRATION</span>
+        <h1 style={{ fontSize: 'clamp(1.5rem, 3.6vw, 2rem)', lineHeight: 1.15, margin: '10px 0 12px' }}>
+          Register for <span className="gold">YUKTI ’27</span>
+        </h1>
+        <p style={{ color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.65, margin: '0 0 14px' }}>
+          Registration is open. {MANAGEMENT_EVENTS.length} management arenas, {CULTURAL_EVENTS.length} cultural
+          events, and the hackathon as a separate track. Pick every arena you want to enter and pay once for the
+          total.
+        </p>
+        <ol style={{ color: '#cbd5e1', fontSize: '0.9rem', lineHeight: 1.7, paddingLeft: '20px', margin: '0 0 14px' }}>
+          <li>Create an account with your name, email, phone and college. The account is how your docket, receipt and delegate pass stay yours.</li>
+          <li>Pick your events. Team arenas collect the roster in the same form.</li>
+          <li>Pay once for the whole docket by UPI or card, and your receipt and gate pass appear in the account.</li>
+        </ol>
+        <p style={{ color: '#cbd5e1', fontSize: '0.9rem', lineHeight: 1.65, margin: 0 }}>
+          Fees are charged per event, and per participant for the cultural events, exactly as printed in the
+          committee brochures. Every registered participant gets a complimentary ₹50 food coupon.
+        </p>
+      </div>
+
       <div className="about-frosted-container" style={{ maxWidth: '560px', margin: '0 auto', padding: '38px 34px' }}>
         <div style={{ textAlign: 'center', marginBottom: '26px' }}>
           <span className="mono gold">YUKTI ’27 · DELEGATE ACCESS</span>
-          <h1 style={{ fontSize: 'clamp(1.5rem, 3.6vw, 2rem)', lineHeight: 1.15, margin: '10px 0 8px' }}>
+          <h2 style={{ fontSize: 'clamp(1.5rem, 3.6vw, 2rem)', lineHeight: 1.15, margin: '10px 0 8px' }}>
             Delegate <span className="gold">Login</span>
-          </h1>
+          </h2>
         </div>
 
         <div className="delegate-tabs">

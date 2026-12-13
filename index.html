@@ -16,8 +16,14 @@
     <link rel="alternate" hreflang="en-IN" href="%SITE_ORIGIN%/" />
     <link rel="alternate" hreflang="en" href="%SITE_ORIGIN%/" />
     <link rel="alternate" hreflang="x-default" href="%SITE_ORIGIN%/" />
-    <link rel="icon" type="image/webp" href="/yukti-logo.webp" />
-    <link rel="preload" as="image" href="/yukti-logo.webp" type="image/webp" />
+    <link rel="icon" type="image/webp" href="/yukti-logo-128.webp" />
+    <link rel="preload" as="image" href="/yukti-logo-128.webp" type="image/webp" />
+
+    <!-- The pre-rendered content inside #root is what a browser without
+         JavaScript shows and what a crawler that does not run JavaScript reads.
+         React replaces it on mount, so it is hidden before the first paint. -->
+    <script>document.documentElement.className += ' js'</script>
+    <style>html.js #prerender{display:none}</style>
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />

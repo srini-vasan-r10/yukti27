@@ -7,6 +7,22 @@ import { REGISTRATION_OPEN } from '../utils/featureFlags.js'
  * Used at build time (vite.config.js) so the JSON-LD is written into the
  * static HTML of index.html and exists without JavaScript.
  */
+/**
+ * The day and reporting time an arena actually runs, from the schedule the site
+ * publishes for it. An arena with no published day gets no dates: giving every
+ * sub-event the fest-wide window told Google all 22 ran for three days.
+ */
+function eventWindow(ev) {
+  const meta = ev.scheduleMeta || {}
+  const day = String(meta.date || '').trim()
+  if (!day) return {}
+  const m = String(meta.reportingTime || '').match(/^(\d{1,2}):(\d{2})\s*(AM|PM)/i)
+  if (!m) return { startDate: `${day}T09:00:00+05:30` }
+  let hour = Number(m[1]) % 12
+  if (m[3].toUpperCase() === 'PM') hour += 12
+  return { startDate: `${day}T${String(hour).padStart(2, '0')}:${m[2]}:00+05:30` }
+}
+
 export function buildEventSchema({ siteUrl, events }) {
   // Registration lives inside the home page as its own section, so every offer
   // points at that anchor and never at a route that no longer exists.
@@ -15,8 +31,9 @@ export function buildEventSchema({ siteUrl, events }) {
     "@type": "Event",
     "name": `${ev.title} — YUKTI ’27 Arena`,
     "description": ev.shortDesc || `${ev.domain || ev.category} competition at YUKTI '27.`,
-    "startDate": EVENT.startDate,
-    "endDate": EVENT.endDate,
+    // Its own day and reporting time where the site states them; no dates at
+    // all where it does not, rather than the whole fest's three days.
+    ...eventWindow(ev),
     "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
     "eventStatus": "https://schema.org/EventScheduled",
     "location": {
