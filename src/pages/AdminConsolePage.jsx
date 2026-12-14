@@ -1290,6 +1290,7 @@ export default function AdminConsolePage() {
           )}
         </div>
 
+        {showMoneyColumns && (
         <div style={{ ...card, padding: '16px', marginBottom: '12px' }}>
           <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '8px' }}>Money</div>
           <div style={{ display: 'grid', gap: '4px', fontSize: '0.85rem', color: '#cbb9a0' }}>
@@ -1316,6 +1317,7 @@ export default function AdminConsolePage() {
             )}
           </div>
         </div>
+        )}
 
         <div style={{ ...card, padding: '16px', marginBottom: '12px' }}>
           <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '8px' }}>Pass</div>
