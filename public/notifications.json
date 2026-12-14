@@ -3,7 +3,7 @@
     "id": "notif-1",
     "title": "Registrations are Open and Live Now!",
     "message": "Checkout the registrations page using the below link.",
-    "time": "Just now",
+    "time": "14 Dec 2026",
     "type": "info",
     "links": [
       {
@@ -16,7 +16,7 @@
     "id": "notif-2",
     "title": "YUKTI Hackathon — AI for Business Reinvention",
     "message": "Beyond limits, reinvent possibilities. Dates, prize and rounds for the flagship hackathon will be announced by the committee.",
-    "time": "Just now",
+    "time": "8 Dec 2026",
     "type": "info",
     "links": [
       {
@@ -28,12 +28,12 @@
   {
     "id": "notif-3",
     "title": "Management & Cultural Events",
-    "message": "The 29th edition runs 28, 29 & 30 January 2027 at TSM Madurai: 11 management tracks and 10 cultural tracks, each with its format, team size and rules on the site.",
-    "time": "Today",
+    "message": "The 29th edition runs 28, 29 & 30 January 2027 at TSM Madurai: 12 management tracks and 10 cultural tracks, each with its format, team size and rules on the site.",
+    "time": "6 Dec 2026",
     "type": "info",
     "links": [
       {
-        "label": "Management tracks (11)",
+        "label": "Management tracks (12)",
         "href": "/events/management"
       },
       {
