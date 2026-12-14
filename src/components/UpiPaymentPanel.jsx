@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   ensurePaymentCode,
@@ -9,6 +9,7 @@ import {
 } from '../utils/paymentProofService'
 import { ensureFreshSession } from '../utils/supabaseAuth'
 import { claimHandle } from '../utils/upiHandleService'
+import { canReadUtr, readUtrFromImage } from '../utils/utrOcr'
 
 const rupees = (value) => `\u20b9${Number(value || 0).toLocaleString('en-IN')}`
 
@@ -28,6 +29,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
   const [loading, setLoading] = useState(true)
   const [file, setFile] = useState(null)
   const [utr, setUtr] = useState('')
+  const [read, setRead] = useState({ state: 'idle', note: '' })
   const [codeEcho, setCodeEcho] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -72,19 +74,61 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
     return buildUpiUri({ vpa: upiHandle, amount, note: regId, payee: payee || 'YUKTI 27 TSM' })
   }, [upiHandle, code, amount, payee, regId])
 
+  // The read runs beside the form, never in front of it: the delegate can type
+  // the UTR and send while it is still going, exactly as before this existed.
+  const readRun = useRef(0)
+  const utrTyped = useRef(false)
+
+  const readScreenshot = async (picked) => {
+    const run = readRun.current + 1
+    readRun.current = run
+    if (!canReadUtr(picked)) {
+      setRead({
+        state: 'skipped',
+        note: 'For a PDF, type the UTR from your UPI app. We can only read it out of a picture.',
+      })
+      return
+    }
+    setRead({ state: 'reading', note: 'Reading the UTR from your screenshot\u2026' })
+    let found = null
+    try {
+      found = await readUtrFromImage(picked)
+    } catch {
+      found = null
+    }
+    if (readRun.current !== run) return
+    if (found && found.value) {
+      // A number the delegate has already typed themselves is never overwritten.
+      setUtr((current) => (current.trim() && utrTyped.current ? current : found.value))
+      setRead({
+        state: 'filled',
+        note: `Read from your screenshot: ${found.value}. Check it against your app before sending.`,
+      })
+      return
+    }
+    setRead({
+      state: 'empty',
+      note: 'Could not read the UTR from this screenshot. Type it from your app \u2014 it is on the same screen.',
+    })
+  }
+
   const pickFile = (event) => {
     const picked = event.target.files && event.target.files[0]
     setError('')
     if (!picked) {
       setFile(null)
+      readRun.current += 1
+      setRead({ state: 'idle', note: '' })
       return
     }
     if (picked.size > 5 * 1024 * 1024) {
       setError('That file is larger than 5 MB. Send a smaller screenshot.')
       setFile(null)
+      setRead({ state: 'idle', note: '' })
       return
     }
     setFile(picked)
+    readScreenshot(picked)
   }
 
   const submit = async (event) => {
@@ -220,10 +264,15 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
                 <input
                   className="portal-input"
                   value={utr}
-                  onChange={(e) => setUtr(e.target.value)}
+                  onChange={(e) => { utrTyped.current = true; setUtr(e.target.value) }}
                   placeholder="The 12-digit UTR from your UPI app"
                   inputMode="numeric"
                 />
+                {read.note && (
+                  <p className={`upi-fineprint upi-utr-read is-${read.state}`} role="status" aria-live="polite">
+                    {read.note}
+                  </p>
+                )}
               </div>
               <div className="field-group">
                 <label className="mono">Your payment code *</label>

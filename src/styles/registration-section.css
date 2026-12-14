@@ -601,6 +601,12 @@
 .upi-fineprint { color: var(--muted); font-size: 0.76rem; line-height: 1.6; }
 .upi-fineprint strong { color: var(--ink); }
 
+/* What the screenshot read gave the delegate: a number to check, or a word that
+   it could not be read and they should type it. */
+.upi-utr-read { margin: 6px 0 0; }
+.upi-utr-read.is-filled { color: var(--gold); }
+.upi-utr-read.is-reading { opacity: 0.8; }
+
 .upi-steps {
   margin: 0;
   padding-left: 20px;
