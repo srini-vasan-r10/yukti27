@@ -79,6 +79,11 @@ export async function ensurePaymentCode(regId, token) {
  * delegate's docket number already in the note, so the payment lands in the
  * committee's UPI statement against that docket. Nothing is charged by the link
  * itself: the delegate confirms inside their own app.
+ *
+ * The docket rides in two fields. tn is the plain note, which most apps keep.
+ * tr is the merchant transaction reference, the field NPCI lists for merchant
+ * collections, and the one most likely to survive to the payee's side; some
+ * apps (PhonePe among them) drop tn on a merchant QR but still carry tr.
  */
 export function buildUpiUri({ vpa, amount, note, payee = 'YUKTI 27 TSM' }) {
   const params = new URLSearchParams({
@@ -87,8 +92,11 @@ export function buildUpiUri({ vpa, amount, note, payee = 'YUKTI 27 TSM' }) {
     am: Number(amount).toFixed(2),
     cu: 'INR',
     tn: note,
+    tr: note,
   })
-  return `upi://pay?${params.toString()}`
+  // URLSearchParams writes a space as "+", which a strict UPI parser reads as a
+  // literal plus, so the payee would render as "YUKTI+27+TSM". Spaces go as %20.
+  return `upi://pay?${params.toString().replace(/\+/g, '%20')}`
 }
 
 /* ── where the screenshot goes ──────────────────────────────── */

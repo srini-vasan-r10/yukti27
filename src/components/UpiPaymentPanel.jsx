@@ -163,8 +163,9 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
             <div className="upi-code-label mono">Your payment code</div>
             <div className="upi-code">{code || '\u2014'}</div>
             <div className="upi-code-line">
-              Your docket number is already in the UPI note. Type your payment code back below with
-              the payment screenshot.
+              Your docket number goes into the UPI note where your app keeps it. Some apps drop the
+              note, so the UTR / reference number you type below is what the committee matches your
+              payment on.
             </div>
           </div>
 
@@ -182,8 +183,8 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
               <a className="btn upi-open" href={upiUri || '#'}>Open my UPI app</a>
               <p className="upi-fineprint">
                 The link carries the amount and your docket number. If your app asks, confirm the
-                payee name
-                before paying.
+                payee name before paying. If the note does not show up in your app, nothing is lost:
+                your UTR below is what we match on.
               </p>
               <p className="upi-fineprint">
                 You are paying YUKTI &rsquo;27 at TSM, to the committee&rsquo;s collection QR. A
@@ -194,9 +195,9 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
           </div>
 
           <ol className="upi-steps">
-            <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app, with your docket number <span className="mono">{regId}</span> in the note.</li>
+            <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app. Your docket number <span className="mono">{regId}</span> rides in the note when your app keeps it.</li>
             <li><strong>Take a screenshot</strong> of the payment confirmation.</li>
-            <li><strong>Upload the screenshot below</strong> and type the UTR / reference number and your code.</li>
+            <li><strong>Upload the screenshot below</strong>, then type the UTR / reference number from your app and your payment code. The UTR is how the committee finds your payment.</li>
             <li>A committee member checks it and marks it verified. <strong>That</strong> is what makes it paid.</li>
           </ol>
 
