@@ -3,6 +3,28 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.yuktitsm.com"
+        }
+      ],
+      "destination": "/yk27-admin-6d4f21c9",
+      "statusCode": 302
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "volunteer.yuktitsm.com"
+        }
+      ],
+      "destination": "/yk27-check-4b8e1d",
+      "statusCode": 302
+    },
+    {
       "source": "/portal",
       "destination": "/register",
       "statusCode": 302
