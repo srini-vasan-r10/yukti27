@@ -426,7 +426,7 @@ export default function App() {
                 {notifications.length === 0 ? (
                   <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0 }}>No new notifications.</p>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: 'min(360px, calc(100vh - 140px))', overflowY: 'auto' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: 'min(360px, calc(100vh - 140px))', overflowY: 'auto', paddingRight: '10px', scrollbarGutter: 'stable' }}>
                     {notifications.map((n) => (
                       <div
                         key={n.id}
@@ -436,9 +436,9 @@ export default function App() {
                         tabIndex={primaryLink(n) ? 0 : undefined}
                         style={{ padding: '8px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(197,155,60,0.15)', cursor: primaryLink(n) ? 'pointer' : 'default' }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '3px' }}>
                           <strong style={{ color: '#F5D77F', fontSize: '0.8rem' }}>{n.title}</strong>
-                          <span style={{ color: '#94a3b8', fontSize: '0.68rem' }}>{n.time}</span>
+                          <span style={{ color: '#94a3b8', fontSize: '0.68rem', whiteSpace: 'nowrap', flexShrink: 0, textAlign: 'right', minWidth: '62px', lineHeight: 1.6 }}>{n.time}</span>
                         </div>
                         <p style={{ color: '#cbd5e1', fontSize: '0.76rem', margin: 0, lineHeight: 1.4 }}>{n.message}</p>
                         {Array.isArray(n.links) && n.links.length > 0 && (
