@@ -651,6 +651,11 @@ export default function AdminConsolePage() {
     { id: 'accounts', show: role?.role === 'super_admin' },
   ].filter((t) => t.show)
 
+  // A tab this role cannot see must never stay open: signing out of one account
+  // and into another keeps the page mounted, and the last tab would otherwise
+  // render its shell to the new account.
+  const activeTab = tabs.some((t) => t.id === tab) ? tab : 'registrations'
+
   const showTotals = rolesWith(FINANCE_ROLES)
   const showMoneyColumns = rolesWith(CAN_MONEY)
 
@@ -1398,7 +1403,7 @@ export default function AdminConsolePage() {
 
       <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
         {tabs.map((t) => (
-          <button key={t.id} type="button" style={tab === t.id ? button : ghostButton} onClick={() => setTab(t.id)}>
+          <button key={t.id} type="button" style={activeTab === t.id ? button : ghostButton} onClick={() => setTab(t.id)}>
             {TAB_TITLES[t.id]}
           </button>
         ))}
@@ -1409,13 +1414,13 @@ export default function AdminConsolePage() {
 
       {tab !== 'accounts' && summaryCards}
 
-      {tab === 'registrations' && registrationTable}
-      {tab === 'events' && eventsView}
-      {tab === 'money' && moneyView}
-      {tab === 'handles' && handlesView}
-      {tab === 'audit' && auditView}
-      {tab === 'finance' && financeView}
-      {tab === 'accounts' && accountsView}
+      {activeTab === 'registrations' && registrationTable}
+      {activeTab === 'events' && eventsView}
+      {activeTab === 'money' && moneyView}
+      {activeTab === 'handles' && handlesView}
+      {activeTab === 'audit' && auditView}
+      {activeTab === 'finance' && financeView}
+      {activeTab === 'accounts' && accountsView}
 
       {drawer}
 
