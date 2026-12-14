@@ -14,7 +14,13 @@ as $function$
 declare
   v_rows jsonb;
 begin
-  if not public.has_role(array['super_admin']) then
+  if not exists (
+    select 1
+      from public.roles r
+     where lower(r.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+       and r.is_active
+       and r.role = 'super_admin'
+  ) then
     raise exception 'only the super admin sees account activity';
   end if;
 
