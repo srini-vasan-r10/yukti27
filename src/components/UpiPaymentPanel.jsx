@@ -17,7 +17,7 @@ const rupees = (value) => `\u20b9${Number(value || 0).toLocaleString('en-IN')}`
  *
  * Two ways to pay sit side by side. Online is not switched on until the gateway
  * keys arrive, so UPI is the live one: pay to the committee handle with the
- * docket code in the note, then send the screenshot and the UTR. Nothing here
+ * docket number in the note, then send the screenshot and the UTR. Nothing here
  * marks anything paid. A committee member does that after looking at the proof.
  */
 export default function UpiPaymentPanel({ regId, amount, email, session, onDone, onBack }) {
@@ -181,7 +181,8 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
               <div className="upi-handle mono">{upiHandle}</div>
               <a className="btn upi-open" href={upiUri || '#'}>Open my UPI app</a>
               <p className="upi-fineprint">
-                The link carries the amount and the code. If your app asks, confirm the payee name
+                The link carries the amount and your docket number. If your app asks, confirm the
+                payee name
                 before paying.
               </p>
               <p className="upi-fineprint">
