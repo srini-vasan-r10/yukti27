@@ -1,10 +1,16 @@
 [
   {
     "id": "notif-1",
-    "title": "Registrations will Open Soon",
-    "message": "Online registrations for YUKTI '27 will open soon.",
+    "title": "Registrations are Open and Live Now!",
+    "message": "Checkout the registrations page using the below link.",
     "time": "Just now",
-    "type": "info"
+    "type": "info",
+    "links": [
+      {
+      "label": "Click here to enter Registration Portal",
+      "href": "/register"
+      }
+    ]
   },
   {
     "id": "notif-2",
