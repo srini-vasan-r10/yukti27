@@ -66,10 +66,11 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
 
   const upiUri = useMemo(() => {
     if (!upiHandle || !code) return ''
-    // The payee name is the person the handle belongs to. It is a personal
-    // account, so the page never calls it the committee's own.
-    return buildUpiUri({ vpa: upiHandle, amount, code, payee: payee || 'YUKTI 27' })
-  }, [upiHandle, code, amount, payee])
+    // The note carries this delegate's docket number, so the payment shows up in
+    // the committee's UPI statement against that docket. The payee name is the
+    // committee's collection account.
+    return buildUpiUri({ vpa: upiHandle, amount, note: regId, payee: payee || 'YUKTI 27 TSM' })
+  }, [upiHandle, code, amount, payee, regId])
 
   const pickFile = (event) => {
     const picked = event.target.files && event.target.files[0]
@@ -162,7 +163,8 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
             <div className="upi-code-label mono">Your payment code</div>
             <div className="upi-code">{code || '\u2014'}</div>
             <div className="upi-code-line">
-              This code is already in the UPI note. Type it back below with the payment screenshot.
+              Your docket number is already in the UPI note. Type your payment code back below with
+              the payment screenshot.
             </div>
           </div>
 
@@ -183,14 +185,15 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
                 before paying.
               </p>
               <p className="upi-fineprint">
-                This is a personal UPI account, not a company account. A committee member checks
-                every payment against your screenshot and UTR before your seat is confirmed.
+                You are paying YUKTI &rsquo;27 at TSM, to the committee&rsquo;s collection QR. A
+                committee member checks every payment against your screenshot and UTR before your
+                seat is confirmed.
               </p>
             </div>
           </div>
 
           <ol className="upi-steps">
-            <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app, with <span className="mono">{code}</span> in the note.</li>
+            <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app, with your docket number <span className="mono">{regId}</span> in the note.</li>
             <li><strong>Take a screenshot</strong> of the payment confirmation.</li>
             <li><strong>Upload the screenshot below</strong> and type the UTR / reference number and your code.</li>
             <li>A committee member checks it and marks it verified. <strong>That</strong> is what makes it paid.</li>

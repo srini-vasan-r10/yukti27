@@ -76,16 +76,17 @@ export async function ensurePaymentCode(regId, token) {
 
 /**
  * The deep link a phone opens straight into a UPI app, with the amount and the
- * docket code already in the note. Nothing is charged by the link itself: the
- * delegate confirms inside their own app.
+ * delegate's docket number already in the note, so the payment lands in the
+ * committee's UPI statement against that docket. Nothing is charged by the link
+ * itself: the delegate confirms inside their own app.
  */
-export function buildUpiUri({ vpa, amount, code, payee = 'Srinivasan' }) {
+export function buildUpiUri({ vpa, amount, note, payee = 'YUKTI 27 TSM' }) {
   const params = new URLSearchParams({
     pa: vpa,
     pn: payee,
     am: Number(amount).toFixed(2),
     cu: 'INR',
-    tn: code,
+    tn: note,
   })
   return `upi://pay?${params.toString()}`
 }

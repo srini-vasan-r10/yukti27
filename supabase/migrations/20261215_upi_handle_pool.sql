@@ -179,6 +179,10 @@ grant execute on function public.claim_upi_handle(text) to authenticated;
 
 /* ── the handle that is live today ───────────────────────────── */
 
+-- The committee's final collection QR. It is bank-issued and takes unlimited
+-- payments, so it is seeded with caps far above what the fest can collect
+-- rather than the 15-payment default: the cap exists only to make the pool
+-- switch handles, and there is nothing to switch to.
 insert into public.upi_handles (handle, member_name, label, payment_cap, amount_cap)
-values ('sv100204-1@okaxis', 'Srinivasan R', 'Main collection account', 15, 80000)
+values ('20261214000042-qrp@cbin', 'YUKTI 27 TSM', 'Final collection QR (no daily cap)', 1000000, 100000000)
 on conflict (lower(handle)) do nothing;

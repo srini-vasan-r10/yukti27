@@ -110,7 +110,7 @@ $function$;
 revoke all on function public.upi_handle_totals() from public;
 grant execute on function public.upi_handle_totals() to authenticated;
 
--- The existing handle becomes the default row.
+-- The committee's collection QR becomes the default row.
 insert into public.upi_handles (handle, member_name, is_default, is_active)
-select 'sv100204-1@okaxis', 'Srinivasan', true, true
+select '20261214000042-qrp@cbin', 'YUKTI 27 TSM', true, true
 where not exists (select 1 from public.upi_handles);
