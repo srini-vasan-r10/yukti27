@@ -17,7 +17,7 @@ import DelegatePassCard from '../components/DelegatePassCard'
 import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive } from '../utils/paymentProofService'
 import { downloadPassPdf } from '../utils/passPdf'
 import { fetchPassByCode, passUrl, sendPass, checkInPass } from '../utils/passService'
-import { handleUsage, createHandle, saveHandle, deleteHandle } from '../utils/upiHandleService'
+import { collectionHandle, saveHandle } from '../utils/upiHandleService'
 import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminService'
 import { auditSummary, financeSummary } from '../utils/reportsService'
 import { EVENTS } from '../utils/eventsStore'
@@ -37,15 +37,20 @@ const ROLE_LABELS = {
   vice_president: 'Vice President',
   events: 'Events Team',
   operations: 'Operations Team',
-  finance: 'Finance Team',
+  treasurer: 'Treasurer',
+  joint_treasurer: 'Joint Treasurer',
 }
 
-// Who may do what. The database enforces the same split; these lists only
-// decide which buttons a role is shown.
-const CAN_VERIFY = ['super_admin', 'finance']
-const CAN_SEND = ['super_admin', 'president', 'vice_president', 'finance', 'events', 'operations']
-const CAN_MONEY = ['super_admin', 'finance']
-const CAN_REPORTS = ['super_admin', 'president', 'vice_president', 'finance']
+// Money belongs to three people: the treasurer, the joint treasurer and the
+// super admin. The database enforces the same split (public.can_read_finance),
+// so these lists only decide which tabs a role is shown.
+const FINANCE_ROLES = ['super_admin', 'treasurer', 'joint_treasurer']
+const CAN_VERIFY = FINANCE_ROLES
+const CAN_SEND = ['super_admin', 'president', 'vice_president', 'treasurer', 'joint_treasurer', 'events', 'operations']
+const CAN_MONEY = FINANCE_ROLES
+const CAN_REPORTS = FINANCE_ROLES
+// The audit names who approved what; the amounts in it stay with finance.
+const CAN_AUDIT = ['super_admin', 'president', 'vice_president', ...FINANCE_ROLES]
 const CAN_CHECK_IN = ['super_admin', 'president', 'vice_president', 'events', 'operations']
 
 const TAB_TITLES = {
@@ -54,7 +59,7 @@ const TAB_TITLES = {
   money: 'Money',
   audit: 'Audit',
   finance: 'Finance',
-  handles: 'UPI handles',
+  handles: 'Collection QR',
   accounts: 'Accounts',
 }
 
@@ -133,9 +138,8 @@ export default function AdminConsolePage() {
   const [actionBusy, setActionBusy] = useState('')
   const [actionError, setActionError] = useState('')
   const [actionNotice, setActionNotice] = useState('')
-  const [handles, setHandles] = useState([])
+  const [handle, setHandle] = useState(null)
   const [handleBusy, setHandleBusy] = useState('')
-  const [handleDraft, setHandleDraft] = useState({ handle: '', member_name: '', label: '', payment_cap: 15, amount_cap: 80000 })
   const [eventDraft, setEventDraft] = useState({})
   const [eventBusy, setEventBusy] = useState('')
   const [eventLog, setEventLog] = useState([])
@@ -191,9 +195,9 @@ export default function AdminConsolePage() {
         setRoles(await fetchRoles(fresh.access_token))
       }
       try {
-        setHandles(await handleUsage(fresh.access_token))
+        setHandle(await collectionHandle(fresh.access_token))
       } catch {
-        setHandles([])
+        setHandle(null)
       }
       try {
         setEventLog(await eventChanges(fresh.access_token))
@@ -642,12 +646,12 @@ export default function AdminConsolePage() {
     { id: 'events', show: true },
     { id: 'money', show: rolesWith(CAN_MONEY) },
     { id: 'handles', show: rolesWith(CAN_MONEY) },
-    { id: 'audit', show: rolesWith(CAN_REPORTS) },
+    { id: 'audit', show: rolesWith(CAN_AUDIT) },
     { id: 'finance', show: rolesWith(CAN_REPORTS) },
     { id: 'accounts', show: role?.role === 'super_admin' },
   ].filter((t) => t.show)
 
-  const showTotals = rolesWith(['super_admin', 'president', 'vice_president', 'finance'])
+  const showTotals = rolesWith(FINANCE_ROLES)
   const showMoneyColumns = rolesWith(CAN_MONEY)
 
   // Every arena the delegate picked, one line each. Older dockets carry a
@@ -912,45 +916,18 @@ export default function AdminConsolePage() {
     </>
   )
 
-  const saveHandleRow = async (row, patch) => {
-    setHandleBusy(row.id)
+  const saveHandleRow = async (patch) => {
+    if (!handle) return
+    setHandleBusy(handle.id)
     setActionError('')
     setActionNotice('')
     try {
       const fresh = (await ensureFreshSession(session)) || session
-      await saveHandle(row.id, patch, fresh.access_token)
-      setHandles(await handleUsage(fresh.access_token))
-      setActionNotice('Handle saved.')
+      await saveHandle(handle.id, patch, fresh.access_token)
+      setHandle(await collectionHandle(fresh.access_token))
+      setActionNotice('Saved.')
     } catch (err) {
-      setActionError(err.message || 'Could not save the handle.')
-    } finally {
-      setHandleBusy('')
-    }
-  }
-
-  const addHandleRow = async () => {
-    if (!handleDraft.handle.trim()) {
-      setActionError('A handle needs a UPI id, like name@bank.')
-      return
-    }
-    setHandleBusy('new')
-    setActionError('')
-    setActionNotice('')
-    try {
-      const fresh = (await ensureFreshSession(session)) || session
-      await createHandle({
-        handle: handleDraft.handle.trim(),
-        member_name: handleDraft.member_name.trim() || null,
-        label: handleDraft.label.trim() || null,
-        payment_cap: Number(handleDraft.payment_cap) || 15,
-        amount_cap: Number(handleDraft.amount_cap) || 80000,
-        is_active: true,
-      }, fresh.access_token)
-      setHandleDraft({ handle: '', member_name: '', label: '', payment_cap: 15, amount_cap: 80000 })
-      setHandles(await handleUsage(fresh.access_token))
-      setActionNotice('Handle added to the pool.')
-    } catch (err) {
-      setActionError(err.message || 'Could not add the handle.')
+      setActionError(err.message || 'Could not save the collection QR.')
     } finally {
       setHandleBusy('')
     }
@@ -1100,53 +1077,41 @@ export default function AdminConsolePage() {
   const handlesView = (
     <div>
       <div style={{ ...card, padding: '16px', marginBottom: '14px' }}>
-        <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '6px' }}>The pool</div>
+        <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '6px' }}>The collection QR</div>
         <p style={{ color: '#b9aecb', fontSize: '0.84rem', margin: '0 0 4px' }}>
-          A delegate is given the handle that still has room. A handle is filled until it reaches its cap, then the next one takes over; nothing switches early. The window rolls: a payment stops counting 24 hours after it was taken.
+          Every delegate pays into this one QR. It is bank-issued and takes unlimited payments, so there is nothing to rotate, cap or fill.
         </p>
         <p style={{ color: '#8d81a0', fontSize: '0.78rem', margin: 0 }}>
-          Defaults are 15 payments and {'\u20b9'}80,000 per handle per 24 hours. Edit them per handle below.
+          Turning it off stops new dockets from being given the handle. Dockets already stamped keep it.
         </p>
       </div>
 
-      <div style={{ display: 'grid', gap: '12px' }}>
-        {handles.length === 0 && <div style={{ ...card, padding: '16px', color: '#b9aecb' }}>No handles yet. Add the first one below.</div>}
-        {handles.map((h) => (
-          <div key={h.id} style={{ ...card, padding: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <div style={{ fontFamily: 'monospace', fontSize: '1rem', color: '#F5D77F' }}>{h.handle}</div>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                {h.full && <span style={{ color: '#ffb4a2', fontSize: '0.76rem', letterSpacing: '0.1em' }}>FULL</span>}
-                {!h.is_active && <span style={{ color: '#8d81a0', fontSize: '0.76rem', letterSpacing: '0.1em' }}>OFF</span>}
-                <span style={{ color: '#b9aecb', fontSize: '0.82rem' }}>
-                  {h.used_count}/{h.payment_cap} payments &middot; {'\u20b9'}{Number(h.used_amount).toLocaleString('en-IN')}/{Number(h.amount_cap).toLocaleString('en-IN')} in the last 24h
-                </span>
-              </div>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', marginTop: '12px' }}>
-              <input defaultValue={h.member_name || ''} placeholder="Member" onBlur={(e) => e.target.value !== (h.member_name || '') && saveHandleRow(h, { member_name: e.target.value })} style={fieldStyle} />
-              <input defaultValue={h.label || ''} placeholder="Label" onBlur={(e) => e.target.value !== (h.label || '') && saveHandleRow(h, { label: e.target.value })} style={fieldStyle} />
-              <input defaultValue={h.payment_cap} type="number" min="1" placeholder="Payments cap" onBlur={(e) => Number(e.target.value) !== h.payment_cap && saveHandleRow(h, { payment_cap: Number(e.target.value) })} style={fieldStyle} />
-              <input defaultValue={h.amount_cap} type="number" min="1" placeholder="Amount cap" onBlur={(e) => Number(e.target.value) !== Number(h.amount_cap) && saveHandleRow(h, { amount_cap: Number(e.target.value) })} style={fieldStyle} />
-              <button type="button" disabled={handleBusy === h.id} onClick={() => saveHandleRow(h, { is_active: !h.is_active })} style={ghostButton}>
-                {h.is_active ? 'Turn off' : 'Turn on'}
-              </button>
-            </div>
+      {!handle ? (
+        <div style={{ ...card, padding: '16px', color: '#b9aecb' }}>Could not read the collection QR. Reload the console.</div>
+      ) : (
+        <div style={{ ...card, padding: '16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ fontFamily: 'monospace', fontSize: '1.05rem', color: '#F5D77F' }}>{handle.handle}</div>
+            <span style={{ color: handle.is_active ? '#9be3a8' : '#ffb4a2', fontSize: '0.78rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              {handle.is_active ? 'Active' : 'Off'}
+            </span>
           </div>
-        ))}
-      </div>
-
-      <div style={{ ...card, padding: '16px', marginTop: '16px' }}>
-        <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '10px' }}>Add a handle</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
-          <input value={handleDraft.handle} onChange={(e) => setHandleDraft({ ...handleDraft, handle: e.target.value })} placeholder="name@bank" style={fieldStyle} />
-          <input value={handleDraft.member_name} onChange={(e) => setHandleDraft({ ...handleDraft, member_name: e.target.value })} placeholder="Member" style={fieldStyle} />
-          <input value={handleDraft.label} onChange={(e) => setHandleDraft({ ...handleDraft, label: e.target.value })} placeholder="Label" style={fieldStyle} />
-          <input value={handleDraft.payment_cap} onChange={(e) => setHandleDraft({ ...handleDraft, payment_cap: e.target.value })} type="number" placeholder="Payments cap" style={fieldStyle} />
-          <input value={handleDraft.amount_cap} onChange={(e) => setHandleDraft({ ...handleDraft, amount_cap: e.target.value })} type="number" placeholder="Amount cap" style={fieldStyle} />
-          <button type="button" disabled={handleBusy === 'new'} onClick={addHandleRow} style={button}>{handleBusy === 'new' ? 'Adding\u2026' : 'Add to the pool'}</button>
+          <div style={{ color: '#b9aecb', fontSize: '0.84rem', marginTop: '6px' }}>
+            Payee name on the QR: <span style={{ color: '#EDE6F5' }}>{handle.member_name || '\u2014'}</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginTop: '14px' }}>
+            <input
+              defaultValue={handle.member_name || ''}
+              placeholder="Payee name"
+              onBlur={(e) => e.target.value !== (handle.member_name || '') && saveHandleRow({ member_name: e.target.value.trim() || null })}
+              style={fieldStyle}
+            />
+            <button type="button" disabled={handleBusy === handle.id} onClick={() => saveHandleRow({ is_active: !handle.is_active })} style={ghostButton}>
+              {handle.is_active ? 'Turn off' : 'Turn on'}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 

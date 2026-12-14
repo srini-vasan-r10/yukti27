@@ -1,10 +1,10 @@
 /**
- * YUKTI '27 — the pool of UPI handles.
+ * YUKTI '27 — the one collection QR.
  *
- * Each handle carries a cap for a rolling 24 hours: 15 payments and Rs 80,000 by
- * default. The database decides which handle a delegate is given and keeps
- * filling one until it is full, so nothing switches early. The committee edits
- * the pool from the console; nothing here is hard-coded.
+ * There is a single bank-issued handle (20261214000042-qrp@cbin) and it takes
+ * unlimited payments, so there is nothing to pool, cap or rotate. The delegate's
+ * page asks the database where to pay; the console shows the same handle and
+ * whether it is switched on.
  */
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
 
@@ -36,20 +36,10 @@ const rpc = async (fn, body, token) => {
 /** Which handle this docket pays into. Idempotent: a docket keeps its handle. */
 export const claimHandle = (regId, token) => rpc('claim_upi_handle', { p_reg_id: regId }, token)
 
-/** Every handle with its count and total for the last 24 hours. */
-export async function handleUsage(token) {
-  const rows = await rpc('upi_handle_usage', {}, token)
-  return Array.isArray(rows) ? rows : []
-}
-
-export async function createHandle(row, token) {
-  const res = await fetch(`${REST}/upi_handles`, {
-    method: 'POST',
-    headers: { ...authHeaders(token), Prefer: 'return=representation' },
-    body: JSON.stringify([row]),
-  })
-  if (!res.ok) throw new Error(await failMessage(res, 'Could not add the handle'))
-  return (await res.json())[0]
+/** The collection handle and whether it is active. Treasurer and super admin only. */
+export async function collectionHandle(token) {
+  const row = await rpc('collection_upi_handle', {}, token)
+  return row && row.handle ? row : null
 }
 
 export async function saveHandle(id, patch, token) {
@@ -60,12 +50,4 @@ export async function saveHandle(id, patch, token) {
   })
   if (!res.ok) throw new Error(await failMessage(res, 'Could not save the handle'))
   return (await res.json())[0]
-}
-
-export async function deleteHandle(id, token) {
-  const res = await fetch(`${REST}/upi_handles?id=eq.${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: authHeaders(token),
-  })
-  if (!res.ok) throw new Error(await failMessage(res, 'Could not remove the handle'))
 }

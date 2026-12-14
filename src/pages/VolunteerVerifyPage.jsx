@@ -128,7 +128,7 @@ export default function VolunteerVerifyPage() {
       const next = await signIn(usernameToEmail(username), password)
       setSession(next)
       const row = await fetchMyRole(next.access_token)
-      if (!row || !['volunteer', 'super_admin', 'finance'].includes(row.role)) {
+      if (!row || !['volunteer', 'super_admin', 'treasurer', 'joint_treasurer'].includes(row.role)) {
         await signOut(next)
         setSession(null)
         throw new Error('This account is not a volunteer account.')
