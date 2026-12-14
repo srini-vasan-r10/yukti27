@@ -8,11 +8,14 @@ const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
 const Yukti26SponsorsPage = lazy(() => import('./pages/Yukti26SponsorsPage'))
 const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
+const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
+const VolunteerVerifyPage = lazy(() => import('./pages/VolunteerVerifyPage'))
 const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
 const PassViewPage = lazy(() => import('./pages/PassViewPage'))
 import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
+import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides } from './utils/eventsStore'
 
 /**
@@ -121,6 +124,24 @@ export default function App() {
     let cancelled = false
     loadEventOverrides().then(() => {
       if (!cancelled) setEventTick((n) => n + 1)
+    })
+    return () => { cancelled = true }
+  }, [])
+
+  // The console and volunteer paths are not in the bundle: ask the database for
+  // them once, then route if this load is one of them. These two are the real
+  // desks, not the old prototype routes, which stay out.
+  useEffect(() => {
+    let cancelled = false
+    loadAdminConsolePath().then((consolePath) => {
+      if (cancelled || !consolePath) return
+      const here = (window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
+      if (here === consolePath) setCurrentPage('console')
+    })
+    loadVolunteerPath().then((volPath) => {
+      if (cancelled || !volPath) return
+      const here = (window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
+      if (here === volPath) setCurrentPage('volunteerverify')
     })
     return () => { cancelled = true }
   }, [])
@@ -524,6 +545,9 @@ export default function App() {
       {currentPage === 'portal' && (
         <DelegateLoginPage onReceiptModalToggle={setHideGlobalFooter} />
       )}
+
+      {currentPage === 'console' && <AdminConsolePage />}
+      {currentPage === 'volunteerverify' && <VolunteerVerifyPage />}
 
       {currentPage === 'sponsors' && (
         <>
