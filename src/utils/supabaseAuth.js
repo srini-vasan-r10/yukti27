@@ -212,7 +212,9 @@ export async function fetchMyRole(accessToken) {
 }
 
 export async function fetchRegistrations(accessToken) {
-  const res = await fetch(`${REST}/registrations?select=*&order=created_at.desc&limit=1000`, {
+  // The console reads the view, not the table: it hides the money columns from
+  // anyone who is not the treasurer, the joint treasurer or the super admin.
+  const res = await fetch(`${REST}/console_dockets?select=*&order=created_at.desc&limit=1000`, {
     headers: authHeaders(accessToken),
   })
   if (!res.ok) throw new Error(await failMessage(res, 'Could not load registrations'))
