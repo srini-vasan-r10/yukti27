@@ -7,17 +7,12 @@ const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
 const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
 const Yukti26SponsorsPage = lazy(() => import('./pages/Yukti26SponsorsPage'))
 const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
-const OperationsPortalPage = lazy(() => import('./pages/OperationsPortalPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
-const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
-const VolunteerVerifyPage = lazy(() => import('./pages/VolunteerVerifyPage'))
 const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
 const PassViewPage = lazy(() => import('./pages/PassViewPage'))
 import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
-import { loadAdminConsolePath, cachedAdminConsolePath } from './utils/siteConfig'
-import { loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides } from './utils/eventsStore'
 
 /**
@@ -37,11 +32,6 @@ function pageFromLocation() {
   if (path.includes('sponsors')) return 'sponsors'
   if (path.startsWith('/p/')) return 'passview'
   if (path.includes('pass')) return 'pass'
-  if (path.includes('volunteer')) return 'volunteer'
-  if (path.includes('supervisor')) return 'supervisor'
-  if (path.includes('finance')) return 'finance'
-  if (path.includes('admin')) return 'admin'
-  if (path.includes('spot')) return 'spot'
   if (path.includes('login')) return 'login'
   return '404'
 }
@@ -112,13 +102,6 @@ export default function App() {
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
       else if (path.startsWith('/p/')) setCurrentPage('passview')
       else if (path.includes('pass')) setCurrentPage('pass')
-      else if (path.includes('volunteer')) setCurrentPage('volunteer')
-      else if (path.includes('supervisor')) setCurrentPage('supervisor')
-      else if (path.includes('finance')) setCurrentPage('finance')
-      else if (cachedVolunteerPath() && path === cachedVolunteerPath()) setCurrentPage('volunteerverify')
-      else if (cachedAdminConsolePath() && path === cachedAdminConsolePath()) setCurrentPage('console')
-      else if (path.includes('admin')) setCurrentPage('admin')
-      else if (path.includes('spot')) setCurrentPage('spot')
       else if (path.includes('login')) setCurrentPage('login')
       else setCurrentPage('404')
     }
@@ -142,23 +125,6 @@ export default function App() {
     return () => { cancelled = true }
   }, [])
 
-  // The console path is not in the bundle: ask the database for it once, then
-  // route if this load is the console.
-  useEffect(() => {
-    let cancelled = false
-    loadAdminConsolePath().then((consolePath) => {
-      if (cancelled || !consolePath) return
-      const here = (window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
-      if (here === consolePath) setCurrentPage('console')
-    })
-    loadVolunteerPath().then((volPath) => {
-      if (cancelled || !volPath) return
-      const here = (window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
-      if (here === volPath) setCurrentPage('volunteerverify')
-    })
-    return () => { cancelled = true }
-  }, [])
-
   const navigateTo = (pageId) => {
     // Every route into registration goes through here. While the flag is off
     // the click is inert: no page change, no URL change, no scroll.
@@ -174,11 +140,6 @@ export default function App() {
       portal: '/register',
       sponsors: '/sponsors',
       pass: '/pass',
-      volunteer: '/volunteer',
-      supervisor: '/supervisor',
-      finance: '/finance',
-      admin: '/admin',
-      spot: '/spot',
       login: '/login'
     }
     const targetPath = pathMap[pageId] || '/'
@@ -535,10 +496,6 @@ export default function App() {
 
       {currentPage === 'passview' && <PassViewPage />}
 
-      {['volunteer', 'supervisor', 'finance', 'admin', 'spot'].includes(currentPage) && (
-        <OperationsPortalPage mode={currentPage} navigateTo={navigateTo} />
-      )}
-
       {currentPage === 'login' && (
         <LoginPage navigateTo={navigateTo} onAuthChange={setUserSession} />
       )}
@@ -567,8 +524,6 @@ export default function App() {
       {currentPage === 'portal' && (
         <DelegateLoginPage onReceiptModalToggle={setHideGlobalFooter} />
       )}
-      {currentPage === 'console' && <AdminConsolePage />}
-      {currentPage === 'volunteerverify' && <VolunteerVerifyPage />}
 
       {currentPage === 'sponsors' && (
         <>
