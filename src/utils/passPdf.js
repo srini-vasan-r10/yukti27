@@ -14,6 +14,7 @@ import { createRoot } from 'react-dom/client'
 import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
 import PassPrintCard from '../components/PassPrintCard'
+import { SITE_ORIGIN } from '../../site.config.js'
 import '../styles/pass.css'
 
 const PAGE = { w: 210, h: 297, margin: 16 }
@@ -28,7 +29,9 @@ function qrTarget(pass, passUrl) {
   if (given) return given
   const code = String((pass && (pass.code || pass.reg_id)) || '').trim()
   if (!code) return ''
-  return `${window.location.origin}/p/${encodeURIComponent(code)}`
+  // Always the canonical host, so a pass printed from a staff subdomain still
+  // carries the delegate-facing www link.
+  return `${SITE_ORIGIN}/p/${encodeURIComponent(code)}`
 }
 
 /** Dark pixels on a canvas. Zero means the modules have not been painted yet. */
