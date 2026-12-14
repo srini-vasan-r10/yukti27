@@ -47,3 +47,15 @@ export async function financeSummary(token) {
   if (!res.ok) throw new Error(await failMessage(res, 'Could not load the money view'))
   return res.json()
 }
+
+/** When each console account was made and when it last signed in. Super admin only. */
+export async function accountActivity(token) {
+  const res = await fetch(`${REST}/rpc/account_activity`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({}),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not load the sign-in history'))
+  const rows = await res.json()
+  return Array.isArray(rows) ? rows : []
+}

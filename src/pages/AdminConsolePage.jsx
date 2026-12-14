@@ -19,7 +19,7 @@ import { downloadPassPdf } from '../utils/passPdf'
 import { fetchPassByCode, passUrl, sendPass, checkInPass } from '../utils/passService'
 import { collectionHandle, saveHandle } from '../utils/upiHandleService'
 import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminService'
-import { auditSummary, financeSummary } from '../utils/reportsService'
+import { auditSummary, financeSummary, accountActivity } from '../utils/reportsService'
 import { EVENTS } from '../utils/eventsStore'
 
 /**
@@ -125,6 +125,7 @@ export default function AdminConsolePage() {
   const [registrations, setRegistrations] = useState([])
   const [itemsByDocket, setItemsByDocket] = useState({})
   const [roles, setRoles] = useState([])
+  const [activity, setActivity] = useState({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -193,6 +194,12 @@ export default function AdminConsolePage() {
       }
       if (myRole.role === 'super_admin') {
         setRoles(await fetchRoles(fresh.access_token))
+        try {
+          const rows = await accountActivity(fresh.access_token)
+          setActivity(Object.fromEntries(rows.map((r) => [String(r.email || '').toLowerCase(), r])))
+        } catch {
+          setActivity({})
+        }
       }
       try {
         setHandle(await collectionHandle(fresh.access_token))
@@ -247,6 +254,7 @@ export default function AdminConsolePage() {
     setRegistrations([])
     setItemsByDocket({})
     setRoles([])
+    setActivity({})
     setNotice('Signed out.')
   }
 
@@ -1195,7 +1203,7 @@ export default function AdminConsolePage() {
     <div style={card}>
       <h2 style={{ fontSize: '1.05rem', marginBottom: '4px' }}>Console accounts</h2>
       <p style={{ color: '#b9aecb', fontSize: '0.85rem', marginBottom: '16px' }}>
-        These are the accounts that can open this page. To add one, create the auth user in Supabase and give it a row here.
+        These are the accounts that can open this page. To add one, create the auth user in Supabase and give it a row here. Last sign-in comes from the auth user, so a dash means the account has never signed in.
       </p>
       {roles.length === 0 ? (
         <p style={{ color: '#b9aecb' }}>No roles yet.</p>
@@ -1207,6 +1215,8 @@ export default function AdminConsolePage() {
               <th style={headCell}>Name</th>
               <th style={headCell}>Role</th>
               <th style={headCell}>Active</th>
+              <th style={headCell}>Created</th>
+              <th style={headCell}>Last sign-in</th>
             </tr>
           </thead>
           <tbody>
@@ -1216,6 +1226,8 @@ export default function AdminConsolePage() {
                 <td style={cell}>{row.display_name || '\u2014'}</td>
                 <td style={cell}>{ROLE_LABELS[row.role] || row.role}</td>
                 <td style={cell}>{row.is_active === false ? 'No' : 'Yes'}</td>
+                <td style={cell}>{when(activity[String(row.email || '').toLowerCase()]?.created_at)}</td>
+                <td style={cell}>{when(activity[String(row.email || '').toLowerCase()]?.last_sign_in_at)}</td>
               </tr>
             ))}
           </tbody>
