@@ -13,7 +13,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
-import PassPrintCard from '../components/PassPrintCard'
+import TicketPass from '../components/TicketPass'
 import { SITE_ORIGIN } from '../../site.config.js'
 import '../styles/pass.css'
 
@@ -66,10 +66,10 @@ export async function renderPassPdf(pass, passUrl) {
   if (!target) throw new Error('This pass has no code to put in a QR.')
 
   const host = document.createElement('div')
-  host.style.cssText = 'position:absolute;left:0;top:0;width:780px;background:#0b0514;z-index:-1;opacity:0.999;'
+  host.style.cssText = 'position:absolute;left:0;top:0;width:1000px;background:#0b0514;z-index:-1;opacity:0.999;'
   document.body.appendChild(host)
   const root = createRoot(host)
-  root.render(React.createElement(PassPrintCard, { pass, passUrl: target }))
+  root.render(React.createElement(TicketPass, { pass, passUrl: target }))
   try {
     // The QR paints after React commits; the capture waits for it.
     await waitForQr(host)
