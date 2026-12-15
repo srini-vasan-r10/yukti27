@@ -334,10 +334,31 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
               Check your email. We sent a sign-in link to{' '}
               <strong style={{ color: '#F5D77F' }}>{otpEmail}</strong>.
             </p>
-            <ol style={{ color: '#cbd5e1', fontSize: '0.88rem', lineHeight: 1.7, paddingLeft: '20px', margin: '0 0 16px' }}>
-              <li>Open the mail from YUKTI ’27 (noreply@yuktitsm.com).</li>
-              <li>Tap “Sign in”. You land back here, signed in on this device.</li>
-            </ol>
+            <div style={{ marginBottom: '16px' }}>
+              <label style={labelStyle} htmlFor="dl-code">Six-digit code</label>
+              <input
+                id="dl-code"
+                style={{ ...fieldStyle, letterSpacing: '0.4em', fontFamily: "'JetBrains Mono',monospace", fontSize: '1.15rem' }}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+              />
+              <button
+                type="button"
+                className="btn"
+                style={{ width: '100%', justifyContent: 'center', marginTop: '12px' }}
+                onClick={verifyCode}
+                disabled={busy}
+              >
+                {busy ? 'Checking…' : 'Sign in with the code'}
+              </button>
+            </div>
+            <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, margin: '0 0 16px' }}>
+              Or open the mail and tap “Sign in” instead. Both work, once each.
+            </p>
             <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, margin: '0 0 16px' }}>
               Nothing in the inbox? Look in spam, or send a new link below. The link works once and expires within the hour.
             </p>

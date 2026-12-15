@@ -85,30 +85,55 @@ const toSession = (data, fallbackEmail) => ({
   college: meta(data.user).college || '',
 })
 
+const FUNCTIONS = `${SUPABASE_URL}/functions/v1/signin-code`
+
 /**
- * A one-time sign-in code by email. No password anywhere: the code goes to the
- * address, the person types it back on the page they are already on, and the
- * session that comes back lasts until it is signed out (the refresh token is
- * what keeps it alive, not the hour-long access token).
+ * Mails a six-digit sign-in code. Our own function sends it, so the mail says
+ * what we want it to say; Supabase's own magic link stays as the fallback when
+ * the function is unreachable, because that path is known to work.
  */
 export async function requestEmailCode(email) {
+  const target = String(email || '').trim().toLowerCase()
+  try {
+    const res = await fetch(FUNCTIONS, {
+      method: 'POST',
+      headers: baseHeaders(),
+      body: JSON.stringify({ action: 'send', email: target }),
+    })
+    if (res.ok) return { channel: 'code' }
+    const body = await res.json().catch(() => ({}))
+    if (body && body.error === 'wait') {
+      const err = new Error('A code went out moments ago. Wait a minute, then ask for another.')
+      err.code = 'over_email_send_rate_limit'
+      throw err
+    }
+  } catch (err) {
+    if (err && err.code === 'over_email_send_rate_limit') throw err
+    /* fall through to the link */
+  }
   const res = await fetch(`${AUTH}/otp?redirect_to=${encodeURIComponent(`${window.location.origin}/register`)}`, {
     method: 'POST',
     headers: baseHeaders(),
-    body: JSON.stringify({ email: String(email || '').trim().toLowerCase(), create_user: true }),
+    body: JSON.stringify({ email: target, create_user: true }),
   })
   if (!res.ok) throw await authError(res, 'Could not send the sign-in code')
+  return { channel: 'link' }
 }
 
-/** Exchanges the code for a session. */
+/** Exchanges the six-digit code for a session. */
 export async function verifyEmailCode(email, code) {
   const clean = String(code || '').replace(/\D/g, '')
-  const res = await fetch(`${AUTH}/verify`, {
+  const res = await fetch(FUNCTIONS, {
     method: 'POST',
     headers: baseHeaders(),
-    body: JSON.stringify({ type: 'email', email: String(email || '').trim().toLowerCase(), token: clean }),
+    body: JSON.stringify({ action: 'verify', email: String(email || '').trim().toLowerCase(), code: clean }),
   })
-  if (!res.ok) throw await authError(res, 'That code did not work')
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    const err = new Error(body && body.error ? String(body.error) : 'That code did not work')
+    err.code = (body && body.error) || 'bad_code'
+    throw err
+  }
   const data = await res.json()
   const session = toSession(data, email)
   saveSession(session)
