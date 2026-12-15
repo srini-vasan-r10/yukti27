@@ -16,6 +16,7 @@ import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides } from './utils/eventsStore'
+import { readEmailLink } from './utils/supabaseAuth'
 
 /**
  * The page a deep link asks for, worked out before the first render.
@@ -112,6 +113,15 @@ export default function App() {
     if (window.location.hash) scrollToHash(window.location.hash.slice(1))
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  // A tapped sign-in link comes back to the site with the session in the
+  // fragment. Take it, then put the person on the registration page signed in.
+  useEffect(() => {
+    const signedIn = readEmailLink()
+    if (!signedIn) return
+    window.history.replaceState(null, '', '/register')
+    setCurrentPage(REGISTRATION_OPEN ? 'portal' : 'home')
   }, [])
 
   // Event edits live in the database, not in the bundle: fold them in on load
