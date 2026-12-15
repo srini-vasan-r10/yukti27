@@ -536,10 +536,10 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
                 <span className="reg-pill mono">{selectedEvents.length} selected</span>
               </div>
 
-              <div className="reg-track mono">Management arenas &middot; 12</div>
+              <div className="reg-track mono">Management tracks &middot; 12</div>
               <div className="reg-event-grid">{MANAGEMENT_REGISTRATION_EVENTS.map(renderEventCard)}</div>
 
-              <div className="reg-track mono">Cultural confluence &middot; 10</div>
+              <div className="reg-track mono">Cultural tracks &middot; 10</div>
               <div className="reg-event-grid">{CULTURAL_REGISTRATION_EVENTS.map(renderEventCard)}</div>
             </div>
 

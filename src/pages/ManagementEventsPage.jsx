@@ -39,7 +39,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
 
           <div className="subpage-quick-stats">
             <div>
-              <strong>11 Management Events</strong>
+              <strong>12 Management Tracks</strong>
               <small>11 arenas plus the flagship hackathon, listed separately below</small>
             </div>
             <div>
@@ -97,7 +97,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
               <p className="hack-tagline">// Beyond limits, reinvent possibilities.</p>
 
               <p className="hack-lede">
-                A build track of its own, run apart from the eleven management events and open to engineering
+                A build track of its own, run apart from the eleven arenas and open to engineering
                 students. Teams take a real business problem and answer it with code, using AI as the tool rather
                 than the subject. Management students compete in the arenas above; this one is for the engineers.
               </p>

@@ -480,7 +480,7 @@ export default function App() {
       {currentPage === 'home' && (
         <SEOHead
           title="YUKTI ’27 — National Management Fest | TSM Madurai"
-          description="YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 12 management tracks, 10 cultural events, 22 arenas."
+          description="YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 12 management tracks, 10 cultural tracks, 22 arenas."
           path="/"
         />
       )}
@@ -526,7 +526,7 @@ export default function App() {
       {currentPage === 'portal' && (
         <SEOHead
           title="Delegate Registration | YUKTI ’27 · TSM Madurai"
-          description="Register for YUKTI ’27 at TSM Madurai: 12 management tracks, 10 cultural events, 22 arenas. Pick your events, one docket, one fee."
+          description="Register for YUKTI ’27 at TSM Madurai: 12 management tracks, 10 cultural tracks, 22 arenas. Pick your events, one docket, one fee."
           path="/register"
         />
       )}
@@ -836,10 +836,10 @@ export default function App() {
                 <div className="portal-card-top">
                   <span className="mono gold">TRACK DOMAIN 01</span>
                   <h3>Management Arenas</h3>
-                  <p>8 intense trials testing operational stress, quant valuation, brand resurgence, human systems, and best manager leadership.</p>
+                  <p>Eleven arenas testing operational stress, quant valuation, brand resurgence, human systems and best-manager leadership, plus the flagship hackathon as the twelfth management track.</p>
                 </div>
                 <div className="portal-card-foot">
-                  <span>Explore 8 Arenas & Rulebooks</span>
+                  <span>Explore 12 Management Tracks</span>
                 </div>
               </div>
 
@@ -847,10 +847,10 @@ export default function App() {
                 <div className="portal-card-top">
                   <span className="mono gold">TRACK DOMAIN 02</span>
                   <h3>Cultural Confluence</h3>
-                  <p>5 creative arenas spanning runway haute couture, battle of the bands, photojournalism, thematic dance, and street drama.</p>
+                  <p>Ten cultural tracks spanning runway haute couture, battle of the bands, photojournalism, thematic dance and street drama.</p>
                 </div>
                 <div className="portal-card-foot">
-                  <span>Explore 10 Cultural Events</span>
+                  <span>Explore 10 Cultural Tracks</span>
                 </div>
               </div>
             </div>
@@ -944,8 +944,8 @@ export default function App() {
             <div className="footer-links-group">
               <div className="footer-col-block">
                 <span className="mono gold col-title">Confluences</span>
-                <a href="/events/management" onClick={(e) => { e.preventDefault(); navigateTo('management') }}>Management Arenas (12)</a>
-                <a href="/events/cultural" onClick={(e) => { e.preventDefault(); navigateTo('cultural') }}>Cultural Confluence (10)</a>
+                <a href="/events/management" onClick={(e) => { e.preventDefault(); navigateTo('management') }}>Management Tracks (12)</a>
+                <a href="/events/cultural" onClick={(e) => { e.preventDefault(); navigateTo('cultural') }}>Cultural Tracks (10)</a>
                 {REGISTRATION_OPEN ? (
                   <a href="/register" onClick={(e) => { e.preventDefault(); navigateTo('portal') }}>Registration Portal</a>
                 ) : (

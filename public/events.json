@@ -607,7 +607,7 @@
   {
     "type": "cul",
     "id": "meltyrag",
-    "num": "12",
+    "num": "01",
     "title": "MELTYRAG",
     "category": "Solo Singing",
     "club": "Symphonies",
@@ -665,7 +665,7 @@
   {
     "type": "cul",
     "id": "riff-rumbles",
-    "num": "13",
+    "num": "02",
     "title": "RIFF RUMBLES",
     "category": "Battle of Bands",
     "club": "Symphonies",
@@ -727,7 +727,7 @@
   {
     "type": "cul",
     "id": "floor-faceoff",
-    "num": "14",
+    "num": "03",
     "title": "FLOOR FACEOFF",
     "category": "One-on-One Freestyle Dance Battle",
     "club": "Xtreme Moves",
@@ -782,7 +782,7 @@
   {
     "type": "cul",
     "id": "groove-gala",
-    "num": "15",
+    "num": "04",
     "title": "GROOVE GALA",
     "category": "Group Dance",
     "club": "Xtreme Moves",
@@ -836,7 +836,7 @@
   {
     "type": "cul",
     "id": "rampherit",
-    "num": "16",
+    "num": "05",
     "title": "RAMPHERIT",
     "category": "The Artisan Runway",
     "club": "WDC",
@@ -896,7 +896,7 @@
   {
     "type": "cul",
     "id": "adgenix",
-    "num": "17",
+    "num": "06",
     "title": "ADGENIX",
     "category": "The Adzap Showdown",
     "club": "Navras",
@@ -944,7 +944,7 @@
   {
     "type": "cul",
     "id": "cineverse",
-    "num": "18",
+    "num": "07",
     "title": "CINEVERSE",
     "category": "The Ultimate Cinema Challenge",
     "club": "Navras",
@@ -1007,7 +1007,7 @@
   {
     "type": "cul",
     "id": "frame-x",
-    "num": "19",
+    "num": "08",
     "title": "FRAME X",
     "category": "Reel Making Event",
     "club": "Impressions",
@@ -1070,7 +1070,7 @@
   {
     "type": "cul",
     "id": "rolling-shutter",
-    "num": "20",
+    "num": "09",
     "title": "ROLLING SHUTTER",
     "category": "Beyond the Lens",
     "club": "Impressions",
@@ -1132,7 +1132,7 @@
   {
     "type": "cul",
     "id": "operation-z",
-    "num": "21",
+    "num": "10",
     "title": "OPERATION Z",
     "category": "The Cipher Hunt",
     "club": "Zero Gravity",
@@ -1190,7 +1190,7 @@
   {
     "type": "man",
     "id": "hackathon-nexus",
-    "num": "22",
+    "num": "12",
     "title": "HACKATHON",
     "domain": "AI for Business Reinvention",
     "club": "Incubation Cell",

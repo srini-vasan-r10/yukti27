@@ -61,7 +61,7 @@ export const SITE_CONFIG = {
   email: "yukti@tsm.ac.in",
   socialHandle: "@yukti.tsm",
   socialLinks: EVENT.socialLinks,
-  metaDescription: "YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 12 management tracks, 10 cultural events, 22 arenas.",
+  metaDescription: "YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 12 management tracks, 10 cultural tracks, 22 arenas.",
   stats: {
     prizePool: "₹3.5L Prize Pool",
     institutions: "60+ Premier B-Schools",
