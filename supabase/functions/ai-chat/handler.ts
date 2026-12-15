@@ -18,8 +18,8 @@
  */
 
 const CF_MODELS = [
-  '@cf/meta/llama-3.2-3b-instruct',
   '@cf/meta/llama-3.1-8b-instruct-fast',
+  '@cf/meta/llama-3.2-3b-instruct',
 ]
 
 const FREE_MODELS = [
