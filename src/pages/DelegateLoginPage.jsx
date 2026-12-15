@@ -219,6 +219,16 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
                     ₹{Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')}
                     {row.participants ? ` · ${row.participants} participant${row.participants > 1 ? 's' : ''}` : ''}
                   </div>
+                  {String(row.status || '').toLowerCase().includes('verified') && row.payment_code && (
+                    <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                      <a className="btn" href={`/p/${encodeURIComponent(row.payment_code)}`} style={{ textDecoration: 'none' }}>
+                        Open your pass
+                      </a>
+                      <span style={{ color: '#94a3b8', fontSize: '0.76rem', alignSelf: 'center' }}>
+                        Download it as a PDF there, or ask for it by mail.
+                      </span>
+                    </div>
+                  )}
                   {!String(row.status || '').toLowerCase().includes('verified') && (
                     <div style={{ marginTop: '10px' }}>
                       <button

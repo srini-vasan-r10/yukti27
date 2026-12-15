@@ -666,7 +666,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
               <p className="reg-fineprint">
                 {razorpayReady
                   ? 'Payment runs through Razorpay. Your docket is saved first, so a dropped payment never loses your seats.'
-                  : 'Your docket is saved first, then you pay by UPI QR with a code we give you. A committee member verifies the payment, and your delegate pass follows by mail.'}
+                  : 'Your docket is saved first, then you pay by UPI QR with a code we give you. A committee member verifies the payment, and the pass then shows in your account: download it as a PDF, or ask for it by mail.'}
               </p>
               <p className="reg-fineprint">
                 {hackathonOnly
