@@ -6,7 +6,6 @@
  * - /events/management/index.html
  * - /events/cultural/index.html
  * - /register/index.html
- * - /login/index.html (noindex)
  *
  * Each file carries the route's real content inside #root, not an empty div and
  * not a separately written <noscript>. A crawler that never runs JavaScript
@@ -197,20 +196,9 @@ ${hackathonBlock}
     content: `
       <p>All-Arena delegate security pass with the scannable gate entry QR code for Thiagarajar School of Management (TSM), Madurai. A delegate's own pass opens only inside their own signed-in account.</p>`,
   },
-  {
-    path: 'login',
-    outputPath: 'login/index.html',
-    title: "Staff & Delegate Sign-in | YUKTI ’27 · TSM Madurai",
-    description: "Sign-in for the YUKTI ’27 delegate account and the committee, volunteer and finance desks at Thiagarajar School of Management, Madurai.",
-    canonical: `${siteUrl}/login`,
-    robots: 'noindex, follow',
-    heading: "Sign in — YUKTI ’27",
-    content: `
-      <p>Sign-in for the YUKTI ’27 delegate account and the committee, volunteer and finance desks. Delegates register at <a href="/register">the registration page</a>.</p>`,
-  },
 ]
 
-const activeRoutes = routes.filter((route) => REGISTRATION_OPEN || (route.path !== 'register' && route.path !== 'login'))
+const activeRoutes = routes.filter((route) => REGISTRATION_OPEN || (route.path !== 'register'))
 
 activeRoutes.forEach((route) => {
   const destPath = path.join(distDir, route.outputPath)

@@ -33,6 +33,16 @@
       "source": "/portal/",
       "destination": "/register",
       "statusCode": 302
+    },
+    {
+      "source": "/login",
+      "destination": "/register",
+      "statusCode": 302
+    },
+    {
+      "source": "/login/",
+      "destination": "/register",
+      "statusCode": 302
     }
   ],
   "rewrites": [
@@ -71,10 +81,6 @@
     {
       "source": "/register",
       "destination": "/register/index.html"
-    },
-    {
-      "source": "/login",
-      "destination": "/login/index.html"
     },
     {
       "source": "/events/management",
@@ -121,7 +127,7 @@
       ]
     },
     {
-      "source": "/(volunteer|volunteerverify|supervisor|finance|admin|spot|login|console|yk27-admin-6d4f21c9|yk27-check-4b8e1d|pass|p)(.*)",
+      "source": "/(volunteer|volunteerverify|supervisor|finance|admin|spot|login|confirm|console|yk27-admin-6d4f21c9|yk27-check-4b8e1d|pass|p)(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

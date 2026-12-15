@@ -10,7 +10,15 @@
 import React, { useEffect, useState } from 'react'
 import RegistrationSection from '../components/RegistrationSection'
 import UpiPaymentPanel from '../components/UpiPaymentPanel'
-import { signIn, signUp, signOut, loadSession, requestPasswordReset, fetchMyDocket } from '../utils/supabaseAuth'
+import {
+  signIn,
+  signUp,
+  signOut,
+  loadSession,
+  requestPasswordReset,
+  fetchMyDocket,
+  resendConfirmation,
+} from '../utils/supabaseAuth'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
 
@@ -46,6 +54,10 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  // The address a confirmation mail was just sent to. While it is set, the
+  // page shows what to do with that mail instead of the sign-in form.
+  const [awaiting, setAwaiting] = useState('')
+  const [cooldown, setCooldown] = useState(0)
   const [payRow, setPayRow] = useState(null)
   const [docketTick, setDocketTick] = useState(0)
 
@@ -54,6 +66,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
   }, [])
 
   const reset = () => { setError(''); setNotice('') }
+
+  // Back to the form, keeping the typed address, when the mail went to the wrong place.
+  const useDifferentEmail = () => { setAwaiting(''); reset(); setTab('signup') }
 
   // A delegate who signs back in later sees the docket they already booked,
   // keyed to their own signed-in email. RLS does the filtering; if the read
@@ -65,6 +80,12 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
     return () => { cancelled = true }
   }, [session, docketTick])
 
+  useEffect(() => {
+    if (cooldown <= 0) return undefined
+    const timer = setTimeout(() => setCooldown((n) => n - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [cooldown])
+
   const handleSignIn = async (e) => {
     e.preventDefault()
     reset()
@@ -75,7 +96,20 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
       setSession(next)
       setPassword('')
     } catch (err) {
-      setError(err.message || 'Sign-in failed. Check your email and password.')
+      // Say what actually happened. An unconfirmed address used to read as a
+      // wrong password, which sent people round the signup loop again.
+      const code = (err && err.code) || ''
+      const target = email.trim().toLowerCase()
+      if (code === 'email_not_confirmed') {
+        setAwaiting(target)
+        setError('That address is not confirmed yet. Open the link in the mail we sent, or send it again below.')
+      } else if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') {
+        setError('Too many attempts just now. Wait a minute, then try again.')
+      } else if (code === 'invalid_credentials') {
+        setError('Email or password is wrong. If you signed up a moment ago, confirm your email first.')
+      } else {
+        setError((err && err.message) || 'Sign-in failed. Check your email and password.')
+      }
     } finally {
       setBusy(false)
     }
@@ -95,7 +129,10 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
       if (out && out.access_token) {
         setSession(out)
       } else {
-        setNotice('Account created. Check your email for the confirmation link, then sign in here.')
+        // Confirmation is on: the account exists but nobody is signed in until
+        // the link in the mail is opened, so say exactly that.
+        setAwaiting(email.trim().toLowerCase())
+        setCooldown(60)
         setTab('signin')
       }
       setPassword('')
@@ -114,6 +151,35 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
       setNotice('If that address has an account, a reset link is on its way.')
     } catch (err) {
       setError(err.message || 'Could not send the reset link.')
+    }
+  }
+
+  const handleResend = async () => {
+    const target = (awaiting || email).trim().toLowerCase()
+    setError('')
+    setNotice('')
+    if (!target) {
+      setError('Enter your email address first.')
+      return
+    }
+    setBusy(true)
+    try {
+      await resendConfirmation(target)
+      setAwaiting(target)
+      setNotice(`Sent again. Open the mail at ${target} and click "Confirm email address".`)
+      setCooldown(60)
+    } catch (err) {
+      const code = (err && err.code) || ''
+      if (code === 'over_email_send_rate_limit') {
+        setError('A mail went out moments ago. Wait a minute, then ask for another.')
+        setCooldown(60)
+      } else if (code === 'user_not_found' || code === 'email_not_found') {
+        setError('No account uses that address yet. Create one below.')
+      } else {
+        setError((err && err.message) || 'Could not send the confirmation mail.')
+      }
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -248,14 +314,14 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
           <button
             type="button"
             className={`delegate-tab ${tab === 'signin' ? 'is-on' : ''}`}
-            onClick={() => { setTab('signin'); reset() }}
+            onClick={() => { setTab('signin'); setAwaiting(''); reset() }}
           >
             Sign In
           </button>
           <button
             type="button"
             className={`delegate-tab ${tab === 'signup' ? 'is-on' : ''}`}
-            onClick={() => { setTab('signup'); reset() }}
+            onClick={() => { setTab('signup'); setAwaiting(''); reset() }}
           >
             Create Account
           </button>
@@ -264,7 +330,36 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
         {error && <p className="delegate-msg is-error">{error}</p>}
         {notice && <p className="delegate-msg is-ok">{notice}</p>}
 
-        {tab === 'signin' ? (
+        {awaiting ? (
+          <div>
+            <p style={{ color: '#f8fafc', fontSize: '0.95rem', lineHeight: 1.6, margin: '0 0 12px' }}>
+              Check your email. We sent a confirmation link to{' '}
+              <strong style={{ color: '#F5D77F' }}>{awaiting}</strong>.
+            </p>
+            <ol style={{ color: '#cbd5e1', fontSize: '0.88rem', lineHeight: 1.7, paddingLeft: '20px', margin: '0 0 16px' }}>
+              <li>Open the mail from YUKTI ’27 (noreply@yuktitsm.com).</li>
+              <li>Click “Confirm email address”. You land back on this site, confirmed and signed in.</li>
+              <li>Then pick your arenas and pay once for the docket.</li>
+            </ol>
+            <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, margin: '0 0 18px' }}>
+              Nothing in the inbox? Look in spam, or send it again below.
+            </p>
+            <button
+              type="button"
+              className="btn"
+              style={{ width: '100%', justifyContent: 'center' }}
+              onClick={handleResend}
+              disabled={busy || cooldown > 0}
+            >
+              {busy ? 'Sending…' : cooldown > 0 ? `Send it again in ${cooldown}s` : 'Send the confirmation email again'}
+            </button>
+            <div style={{ textAlign: 'center', marginTop: '14px' }}>
+              <button type="button" className="delegate-link" onClick={useDifferentEmail}>
+                Wrong address? Use a different one
+              </button>
+            </div>
+          </div>
+        ) : tab === 'signin' ? (
           <form onSubmit={handleSignIn} noValidate>
             <div style={{ marginBottom: '16px' }}>
               <label style={labelStyle} htmlFor="dl-email">Email</label>
@@ -276,7 +371,10 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
               <input id="dl-pass" style={fieldStyle} type="password" autoComplete="current-password"
                 value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" />
             </div>
-            <div style={{ textAlign: 'right', marginBottom: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', marginBottom: '20px' }}>
+              <button type="button" className="delegate-link" onClick={handleResend} disabled={busy}>
+                Resend confirmation email
+              </button>
               <button type="button" className="delegate-link" onClick={handleReset}>Forgot password?</button>
             </div>
             <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={busy}>

@@ -23,15 +23,25 @@ const authHeaders = (token) => ({
   Authorization: `Bearer ${token}`,
 })
 
-async function failMessage(res, fallback) {
+/**
+ * An error the screens can act on. It carries the sentence Supabase sent and
+ * its error code, so a screen can tell "that password is wrong" apart from
+ * "that address was never confirmed" instead of showing one message for both.
+ */
+async function authError(res, fallback) {
   let detail = ''
+  let code = ''
   try {
     const body = await res.json()
     detail = body.error_description || body.msg || body.message || body.error || ''
+    code = body.error_code || body.code || ''
   } catch {
     detail = ''
   }
-  return detail || `${fallback} (HTTP ${res.status})`
+  const error = new Error(detail || `${fallback} (HTTP ${res.status})`)
+  error.code = String(code || '')
+  error.status = res.status
+  return error
 }
 
 /* ── session storage ─────────────────────────────────────────── */
@@ -78,7 +88,7 @@ export async function signIn(email, password) {
     headers: baseHeaders(),
     body: JSON.stringify({ email: String(email || '').trim().toLowerCase(), password }),
   })
-  if (!res.ok) throw new Error(await failMessage(res, 'Sign-in failed'))
+  if (!res.ok) throw await authError(res, 'Sign-in failed')
   const data = await res.json()
   const session = toSession(data, email)
   saveSession(session)
@@ -99,9 +109,18 @@ async function refreshSession(session) {
   return next
 }
 
-/** Returns a session with a usable token, refreshing it when it is close to expiry. */
+/** Where the confirmation mail sends a delegate back to. */
+export function confirmRedirectUrl() {
+  return `${window.location.origin}/confirm`
+}
+
+/**
+ * The confirmation link lands on /confirm, not on the home page: the tokens
+ * Supabase hands back in the URL fragment are what tell a delegate the address
+ * is confirmed, and the home page threw them away.
+ */
 export async function signUp({ email, password, fullName, phone, college }) {
-  const res = await fetch(`${AUTH}/signup`, {
+  const res = await fetch(`${AUTH}/signup?redirect_to=${encodeURIComponent(confirmRedirectUrl())}`, {
     method: 'POST',
     headers: baseHeaders(),
     body: JSON.stringify({
@@ -110,13 +129,75 @@ export async function signUp({ email, password, fullName, phone, college }) {
       data: { full_name: fullName || '', phone: phone || '', college: college || '' },
     }),
   })
-  if (!res.ok) throw new Error(await failMessage(res, 'Could not create the account'))
+  if (!res.ok) throw await authError(res, 'Could not create the account')
   const data = await res.json()
   // A project with email confirmation on returns the user but no token yet.
   if (!data.access_token) return null
   const session = toSession(data, email)
   saveSession(session)
   return session
+}
+
+/** Sends the signup confirmation mail again, for one that was missed. */
+export async function resendConfirmation(email) {
+  const res = await fetch(`${AUTH}/resend?redirect_to=${encodeURIComponent(confirmRedirectUrl())}`, {
+    method: 'POST',
+    headers: baseHeaders(),
+    body: JSON.stringify({ type: 'signup', email: String(email || '').trim().toLowerCase() }),
+  })
+  if (!res.ok) throw await authError(res, 'Could not send the confirmation mail')
+}
+
+function jwtEmail(token) {
+  try {
+    const part = String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const payload = JSON.parse(atob(part))
+    return payload.email || ''
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * Reads what Supabase put in the URL when its confirmation link came back.
+ * Returns { session } when the address is confirmed and the tokens are usable,
+ * { error, description } when the link was expired or already used, and null
+ * when the page was opened without a link.
+ */
+export function readEmailConfirmation() {
+  if (typeof window === 'undefined') return null
+  const hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''))
+  const query = new URLSearchParams(window.location.search || '')
+  const type = hash.get('type') || ''
+  const token = hash.get('access_token')
+  if (token && ['signup', 'invite', 'email_change'].includes(type)) {
+    const email = jwtEmail(token)
+    const session = toSession(
+      {
+        access_token: token,
+        refresh_token: hash.get('refresh_token') || '',
+        expires_in: hash.get('expires_in'),
+        user: { email },
+      },
+      email,
+    )
+    saveSession(session)
+    return { session, type }
+  }
+  if (query.get('error') || query.get('error_code')) {
+    return {
+      error: query.get('error_code') || query.get('error') || 'link_failed',
+      description: (query.get('error_description') || '').replace(/\+/g, ' '),
+    }
+  }
+  return null
+}
+
+/** Drops the tokens from the address bar once they have been read. */
+export function clearAuthHash() {
+  if (typeof window !== 'undefined' && window.location.hash) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
 }
 
 export async function ensureFreshSession(session) {
@@ -174,7 +255,7 @@ export async function requestPasswordReset(email) {
     headers: baseHeaders(),
     body: JSON.stringify({ email: String(email || '').trim().toLowerCase() }),
   })
-  if (!res.ok) throw new Error(await failMessage(res, 'Could not send the reset mail'))
+  if (!res.ok) throw await authError(res, 'Could not send the reset mail')
 }
 
 export async function setNewPassword(accessToken, password) {
@@ -183,7 +264,7 @@ export async function setNewPassword(accessToken, password) {
     headers: authHeaders(accessToken),
     body: JSON.stringify({ password }),
   })
-  if (!res.ok) throw new Error(await failMessage(res, 'Could not change the password'))
+  if (!res.ok) throw await authError(res, 'Could not change the password')
 }
 
 /** Reads the access token Supabase puts in the URL after a reset mail link. */
@@ -206,7 +287,7 @@ export async function fetchMyRole(accessToken) {
   const res = await fetch(`${REST}/roles?select=email,display_name,role,is_active&limit=1`, {
     headers: authHeaders(accessToken),
   })
-  if (!res.ok) throw new Error(await failMessage(res, 'Could not read your console role'))
+  if (!res.ok) throw await authError(res, 'Could not read your console role')
   const rows = await res.json()
   return Array.isArray(rows) && rows.length ? rows[0] : null
 }
@@ -217,7 +298,7 @@ export async function fetchRegistrations(accessToken) {
   const res = await fetch(`${REST}/console_dockets?select=*&order=created_at.desc&limit=1000`, {
     headers: authHeaders(accessToken),
   })
-  if (!res.ok) throw new Error(await failMessage(res, 'Could not load registrations'))
+  if (!res.ok) throw await authError(res, 'Could not load registrations')
   const rows = await res.json()
   return Array.isArray(rows) ? rows : []
 }

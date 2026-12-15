@@ -7,7 +7,7 @@ const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
 const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
 const Yukti26SponsorsPage = lazy(() => import('./pages/Yukti26SponsorsPage'))
 const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
-const LoginPage = lazy(() => import('./pages/LoginPage'))
+const ConfirmEmailPage = lazy(() => import('./pages/ConfirmEmailPage'))
 const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
 const VolunteerVerifyPage = lazy(() => import('./pages/VolunteerVerifyPage'))
 const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
@@ -31,11 +31,11 @@ function pageFromLocation() {
   if (path === '/') return 'home'
   if (path.includes('management')) return 'management'
   if (path.includes('cultural')) return 'cultural'
-  if (path.includes('register') || path.includes('portal')) return REGISTRATION_OPEN ? 'portal' : 'home'
+  if (path.includes('confirm')) return 'confirm'
+  if (path.includes('register') || path.includes('portal') || path.includes('login')) return REGISTRATION_OPEN ? 'portal' : 'home'
   if (path.includes('sponsors')) return 'sponsors'
   if (path.startsWith('/p/')) return 'passview'
   if (path.includes('pass')) return 'pass'
-  if (path.includes('login')) return 'login'
   return '404'
 }
 
@@ -97,7 +97,8 @@ export default function App() {
       if (path === '/' || path === '') setCurrentPage('home')
       else if (path.includes('management')) setCurrentPage('management')
       else if (path.includes('cultural')) setCurrentPage('cultural')
-      else if (path.includes('register') || path.includes('portal')) {
+      else if (path.includes('confirm')) setCurrentPage('confirm')
+      else if (path.includes('register') || path.includes('portal') || path.includes('login')) {
         // /register is the delegate's own page. Nothing about a delegate shows
         // anywhere else on the site.
         setCurrentPage(REGISTRATION_OPEN ? 'portal' : 'home')
@@ -105,7 +106,6 @@ export default function App() {
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
       else if (path.startsWith('/p/')) setCurrentPage('passview')
       else if (path.includes('pass')) setCurrentPage('pass')
-      else if (path.includes('login')) setCurrentPage('login')
       else setCurrentPage('404')
     }
 
@@ -115,6 +115,21 @@ export default function App() {
     if (window.location.hash) scrollToHash(window.location.hash.slice(1))
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  // A confirmation link that came back to any other page (an older mail, or a
+  // redirect Supabase had to fall back on) still gets the confirmation screen:
+  // the tokens are in the fragment and /confirm is the page that reads them.
+  useEffect(() => {
+    const raw = (window.location.hash || '').replace(/^#/, '')
+    if (!raw) return
+    const params = new URLSearchParams(raw)
+    const type = params.get('type') || ''
+    if (!params.get('access_token')) return
+    if (!['signup', 'invite', 'email_change'].includes(type)) return
+    if (window.location.pathname.toLowerCase().startsWith('/confirm')) return
+    window.history.replaceState(null, '', `/confirm#${raw}`)
+    setCurrentPage('confirm')
   }, [])
 
   // Event edits live in the database, not in the bundle: fold them in on load
@@ -160,8 +175,7 @@ export default function App() {
       cultural: '/events/cultural',
       portal: '/register',
       sponsors: '/sponsors',
-      pass: '/pass',
-      login: '/login'
+      pass: '/pass'
     }
     const targetPath = pathMap[pageId] || '/'
     if (window.location.pathname !== targetPath) {
@@ -517,10 +531,6 @@ export default function App() {
 
       {currentPage === 'passview' && <PassViewPage />}
 
-      {currentPage === 'login' && (
-        <LoginPage navigateTo={navigateTo} onAuthChange={setUserSession} />
-      )}
-
       {currentPage === 'portal' && (
         <SEOHead
           title="Delegate Registration | YUKTI ’27 · TSM Madurai"
@@ -529,13 +539,16 @@ export default function App() {
         />
       )}
 
-      {currentPage === 'login' && (
-        <SEOHead
-          title="Staff & Delegate Sign-in | YUKTI ’27 · TSM Madurai"
-          description="Sign-in for the YUKTI ’27 delegate account and the committee, volunteer and finance desks at Thiagarajar School of Management, Madurai."
-          path="/login"
-          noindex
-        />
+      {currentPage === 'confirm' && (
+        <>
+          <SEOHead
+            title="Confirm your email | YUKTI ’27 · TSM Madurai"
+            description="Confirm the email address on a YUKTI ’27 delegate account."
+            path="/confirm"
+            noindex
+          />
+          <ConfirmEmailPage navigateTo={navigateTo} />
+        </>
       )}
 
       {/* No inner Suspense here: its null fallback let the global footer render
