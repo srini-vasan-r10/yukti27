@@ -17,8 +17,8 @@
  */
 
 const FREE_MODELS = [
-  'z-ai/glm-5.3:free',
   'nvidia/nemotron-3.5-lightning:free',
+  'z-ai/glm-5.3:free',
   'google/gemma-4-31b-it:free',
 ]
 
