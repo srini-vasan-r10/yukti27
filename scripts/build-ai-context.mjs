@@ -89,6 +89,17 @@ if (Array.isArray(notifs) && notifs.length) {
   lines.push('')
 }
 
+// The hackathon section carries its own eligibility line, and it is stricter
+// than the target audience field in events.json: the hackathon is for
+// engineering students, UG and PG. The section is what the page shows, so it
+// wins for this one event.
+const hackathonPage = read('src/pages/ManagementEventsPage.jsx')
+let hackathonEligibility = ''
+{
+  const m = hackathonPage.match(/<span>Open to<\/span>\s*<strong>([^<]+)<\/strong>/)
+  if (m) hackathonEligibility = m[1].replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+}
+
 // ── Every track, straight out of events.json ───────────────────────────────
 const events = readJson('public/events.json')
 if (Array.isArray(events)) {
@@ -105,7 +116,12 @@ if (Array.isArray(events)) {
       if (e.teamSize) bits.push(`team: ${e.teamSize}`)
       if (e.fee) bits.push(`entry fee: ${e.fee}`)
       if (e.prizes) bits.push(`prize: ${e.prizes}`)
-      if (e.eligibility?.targetAudience) bits.push(`open to: ${e.eligibility.targetAudience}`)
+      const isHackathon = /hackathon/i.test(e.id || '') || /hackathon/i.test(e.title || '')
+      if (isHackathon && hackathonEligibility) {
+        bits.push(`open to: ${hackathonEligibility} only (from the hackathon section of the site; management students cannot enter)`)
+      } else if (e.eligibility?.targetAudience) {
+        bits.push(`open to: ${e.eligibility.targetAudience}`)
+      }
       if (e.eligibility?.idCardRequired) bits.push('college ID required')
       if (e.scheduleMeta?.mode) bits.push(`mode: ${e.scheduleMeta.mode}`)
       if (e.poc) bits.push(`POC: ${e.poc}`)
