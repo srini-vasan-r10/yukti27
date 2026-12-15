@@ -120,22 +120,42 @@ export async function requestEmailCode(email) {
   return { channel: 'link' }
 }
 
-/** Exchanges the six-digit code for a session. */
+/**
+ * Exchanges the mailed code for a session. Our function mints it; if the
+ * function cannot be reached, Supabase's own verify does the same job with the
+ * code its mailer sent.
+ */
 export async function verifyEmailCode(email, code) {
+  const target = String(email || '').trim().toLowerCase()
   const clean = String(code || '').replace(/\D/g, '')
-  const res = await fetch(FUNCTIONS, {
+  try {
+    const res = await fetch(FUNCTIONS, {
+      method: 'POST',
+      headers: baseHeaders(),
+      body: JSON.stringify({ action: 'verify', email: target, code: clean }),
+    })
+    if (res.ok) {
+      const data = await res.json()
+      const session = toSession(data, target)
+      saveSession(session)
+      return session
+    }
+  } catch {
+    /* fall through to Supabase's verify */
+  }
+  const res = await fetch(`${AUTH}/verify`, {
     method: 'POST',
     headers: baseHeaders(),
-    body: JSON.stringify({ action: 'verify', email: String(email || '').trim().toLowerCase(), code: clean }),
+    body: JSON.stringify({ type: 'email', email: target, token: clean }),
   })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    const err = new Error(body && body.error ? String(body.error) : 'That code did not work')
-    err.code = (body && body.error) || 'bad_code'
+    const err = new Error(body.msg || 'That code did not work')
+    err.code = body.error_code || 'bad_code'
     throw err
   }
   const data = await res.json()
-  const session = toSession(data, email)
+  const session = toSession(data, target)
   saveSession(session)
   return session
 }

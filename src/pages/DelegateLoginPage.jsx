@@ -127,8 +127,8 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
     event.preventDefault()
     setError('')
     setNotice('')
-    if (String(code).replace(/\D/g, '').length !== 6) {
-      setError('Type the six digits from the mail.')
+    if (String(code).replace(/\D/g, '').length < 6) {
+      setError('Type the code from the mail.')
       return
     }
     setBusy(true)
@@ -335,15 +335,15 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
               <strong style={{ color: '#F5D77F' }}>{otpEmail}</strong>.
             </p>
             <div style={{ marginBottom: '16px' }}>
-              <label style={labelStyle} htmlFor="dl-code">Six-digit code</label>
+              <label style={labelStyle} htmlFor="dl-code">Code from the mail</label>
               <input
                 id="dl-code"
                 style={{ ...fieldStyle, letterSpacing: '0.4em', fontFamily: "'JetBrains Mono',monospace", fontSize: '1.15rem' }}
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
+                maxLength={8}
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
                 placeholder="000000"
               />
               <button
