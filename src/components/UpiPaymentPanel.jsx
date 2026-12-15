@@ -272,13 +272,15 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
             }}
             role="note"
           >
-            <strong>Take a screenshot of the payment.</strong> Pay with any UPI app, then screenshot
-            the confirmation and upload it below with the UTR. Your docket stays pending until a
-            volunteer verifies it.
+            <strong>Pay, note the UTR, then screenshot the payment.</strong> Pay with any UPI app.
+            Before you leave the app, note or copy the UTR / reference number of that transaction.
+            Then screenshot the confirmation and upload it below with the UTR. Your docket stays
+            pending until a volunteer verifies it.
           </div>
 
           <ol className="upi-steps">
             <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app. Your docket number <span className="mono">{regId}</span> rides in the note when your app keeps it.</li>
+            <li><strong>Note the UTR / reference number</strong> of that transaction before you leave the UPI app. It is on the payment confirmation screen.</li>
             <li><strong>Take a screenshot</strong> of the payment confirmation.</li>
             <li><strong>Upload the screenshot below</strong>, then type the UTR / reference number from your app and the six-character code shown beside it. The UTR is how the committee finds your payment.</li>
             <li>A committee member checks it and marks it verified. <strong>That</strong> is what makes it paid.</li>
