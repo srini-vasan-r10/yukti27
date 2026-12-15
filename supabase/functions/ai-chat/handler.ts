@@ -1,20 +1,26 @@
 /**
  * YUKTI '27 — private AI chat relay.
  *
- * The hidden page talks to this function; this function talks to OpenRouter.
- * OPENROUTER_API_KEY lives here as an edge function secret and never reaches a
- * browser: the page holds no key at all, only this function's URL.
+ * The hidden page talks to this function; this function talks to the models.
+ * Both keys live here as edge function secrets and never reach a browser:
+ * the page holds nothing but this function's URL.
  *
- * Free OpenRouter models are fussy in three ways, all handled below:
- *  - a free endpoint answers only when the request names the calling site
- *    (HTTP-Referer) and a title (X-Title);
- *  - a free model that has been delisted answers 404 "No endpoints found", so a
- *    short ordered fallback list rides along in `models` and OpenRouter routes
- *    to the first one that is actually serving;
- *  - an account with prompt logging switched off gets 404 with the data-policy
- *    message. That is a dashboard setting on the account, not something this
- *    function can change, so the error is passed through with that hint.
+ * Order of business:
+ *  1. Cloudflare Workers AI first (CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID),
+ *     because its free allowance is far larger than OpenRouter's free tier.
+ *  2. OpenRouter's free models as the fallback (OPENROUTER_API_KEY). Free
+ *     OpenRouter endpoints only answer when the request names the calling site
+ *     (HTTP-Referer) and a title, so both are set; a delisted model answers 404
+ *     "No endpoints found", so an ordered list rides along and OpenRouter routes
+ *     to the first one that is actually serving.
+ *
+ * Whichever provider answers, the page shows the model name it came from.
  */
+
+const CF_MODELS = [
+  '@cf/meta/llama-3.2-3b-instruct',
+  '@cf/meta/llama-3.1-8b-instruct-fast',
+]
 
 const FREE_MODELS = [
   'nvidia/nemotron-3.5-lightning:free',
@@ -43,8 +49,11 @@ const SYSTEM_PROMPT =
 
 const MAX_MESSAGES = 40
 const MAX_CHARS = 8000
+const MAX_TOKENS = 1024
 
 type Msg = { role: 'user' | 'assistant' | 'system'; content: string }
+
+type Answer = { reply: string; model: string; provider: string }
 
 function json(body: unknown, status: number, origin: string | null) {
   return new Response(JSON.stringify(body), {
@@ -83,6 +92,127 @@ function cleanMessages(input: unknown): Msg[] {
   return out
 }
 
+/** Cloudflare answers with { result: { response } }, older shapes with choices. */
+function readCloudflare(payload: any): string {
+  const result = payload?.result
+  if (typeof result === 'string') return result.trim()
+  if (typeof result?.response === 'string') return result.response.trim()
+  const choice = result?.choices?.[0]?.message?.content
+  if (typeof choice === 'string') return choice.trim()
+  return ''
+}
+
+async function askCloudflare(
+  accountId: string,
+  token: string,
+  messages: Msg[],
+): Promise<{ answer?: Answer; errors: string[] }> {
+  const errors: string[] = []
+  for (const model of CF_MODELS) {
+    try {
+      const res = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+            max_tokens: MAX_TOKENS,
+          }),
+        },
+      )
+      const text = await res.text()
+      if (!res.ok) {
+        errors.push(`${model}: ${res.status} ${text.slice(0, 300)}`)
+        continue
+      }
+      let payload: any
+      try {
+        payload = JSON.parse(text)
+      } catch {
+        errors.push(`${model}: answer was not JSON`)
+        continue
+      }
+      if (payload?.success === false) {
+        errors.push(`${model}: ${JSON.stringify(payload.errors).slice(0, 300)}`)
+        continue
+      }
+      const reply = readCloudflare(payload)
+      if (!reply) {
+        errors.push(`${model}: empty answer`)
+        continue
+      }
+      return { answer: { reply, model, provider: 'cloudflare' }, errors }
+    } catch (err) {
+      errors.push(`${model}: ${String(err).slice(0, 200)}`)
+    }
+  }
+  return { errors }
+}
+
+async function askOpenRouter(
+  key: string,
+  messages: Msg[],
+): Promise<{ answer?: Answer; error?: string; detail?: string; hint?: string }> {
+  let upstream: Response
+  try {
+    upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': SITE,
+        'X-Title': TITLE,
+      },
+      body: JSON.stringify({
+        model: FREE_MODELS[0],
+        models: FREE_MODELS,
+        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+        max_tokens: MAX_TOKENS,
+        temperature: 0.6,
+      }),
+    })
+  } catch (err) {
+    return { error: 'Could not reach OpenRouter.', detail: String(err) }
+  }
+
+  const text = await upstream.text()
+  if (!upstream.ok) {
+    let hint: string | undefined
+    if (upstream.status === 404 && /data policy|prompt logging|privacy/i.test(text)) {
+      hint =
+        'The OpenRouter account has prompt logging off, and free models need it on. ' +
+        'Turn it on at openrouter.ai/settings/privacy.'
+    } else if (upstream.status === 401) {
+      hint = 'The OpenRouter key was refused. Check the OPENROUTER_API_KEY secret.'
+    } else if (upstream.status === 402) {
+      hint = 'This model wants credits the account does not have. A free model should not.'
+    } else if (upstream.status === 429) {
+      hint = 'Free models are rate limited (about 20 a minute). Wait a moment and send again.'
+    } else if (upstream.status === 406 || upstream.status === 407) {
+      hint = 'OpenRouter refused this request. Check the key and the privacy setting.'
+    }
+    return {
+      error: `OpenRouter answered ${upstream.status}.`,
+      detail: text.slice(0, 600),
+      hint,
+    }
+  }
+
+  let data: any
+  try {
+    data = JSON.parse(text)
+  } catch {
+    return { error: 'OpenRouter sent something that is not JSON.' }
+  }
+  const reply = data?.choices?.[0]?.message?.content?.trim()
+  if (!reply) return { error: 'The model returned an empty answer.' }
+  return { answer: { reply, model: data.model || FREE_MODELS[0], provider: 'openrouter' } }
+}
+
 export default async function handler(req: Request) {
   const origin = req.headers.get('origin')
 
@@ -108,73 +238,41 @@ export default async function handler(req: Request) {
     return json({ error: 'There is no question in that request.' }, 400, origin)
   }
 
-  const key = Deno.env.get('OPENROUTER_API_KEY')
-  if (!key) {
-    return json({ error: 'The AI key is not set on the server yet.' }, 500, origin)
+  const cfToken = Deno.env.get('CLOUDFLARE_API_TOKEN')
+  const cfAccount = Deno.env.get('CLOUDFLARE_ACCOUNT_ID')
+  const orKey = Deno.env.get('OPENROUTER_API_KEY')
+
+  if (!cfToken && !orKey) {
+    return json({ error: 'No AI key is set on the server yet.' }, 500, origin)
   }
 
-  let upstream: Response
-  try {
-    upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${key}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': SITE,
-        'X-Title': TITLE,
-      },
-      body: JSON.stringify({
-        model: FREE_MODELS[0],
-        models: FREE_MODELS,
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
-        max_tokens: 1024,
-        temperature: 0.6,
-      }),
-    })
-  } catch (err) {
-    return json({ error: 'Could not reach the model.', detail: String(err) }, 502, origin)
+  // 1. Cloudflare Workers AI.
+  let cloudflareErrors: string[] = []
+  if (cfToken && cfAccount) {
+    const attempt = await askCloudflare(cfAccount, cfToken, messages)
+    if (attempt.answer) return json(attempt.answer, 200, origin)
+    cloudflareErrors = attempt.errors
   }
 
-  const text = await upstream.text()
-  if (!upstream.ok) {
-    // OpenRouter explains itself in the body; keep it short but real so the page
-    // can show what actually went wrong instead of "something failed".
-    let detail = text.slice(0, 600)
-    let hint: string | undefined
-    if (upstream.status === 404 && /data policy|prompt logging|privacy/i.test(text)) {
-      hint =
-        'The OpenRouter account has prompt logging off, and free models need it on. ' +
-        'Turn it on at openrouter.ai/settings/privacy.'
-    } else if (upstream.status === 401) {
-      hint = 'The OpenRouter key was refused. Check the OPENROUTER_API_KEY secret.'
-    } else if (upstream.status === 402) {
-      hint = 'This model wants credits the account does not have. A free model should not.'
-    } else if (upstream.status === 429) {
-      hint = 'Free models are rate limited (about 20 a minute). Wait a moment and send again.'
-    } else if (upstream.status === 406 || upstream.status === 407) {
-      hint = 'OpenRouter refused this request. Check the key and the privacy setting.'
-    }
+  // 2. OpenRouter's free models.
+  if (orKey) {
+    const attempt = await askOpenRouter(orKey, messages)
+    if (attempt.answer) return json(attempt.answer, 200, origin)
     return json(
-      { error: `OpenRouter answered ${upstream.status}.`, detail, hint },
+      {
+        error: attempt.error || 'No model answered.',
+        detail: attempt.detail,
+        hint: attempt.hint,
+        cloudflare: cloudflareErrors.slice(0, 3),
+      },
       502,
       origin,
     )
   }
 
-  let data: {
-    model?: string
-    choices?: { message?: { content?: string } }[]
-  }
-  try {
-    data = JSON.parse(text)
-  } catch {
-    return json({ error: 'OpenRouter sent something that is not JSON.' }, 502, origin)
-  }
-
-  const reply = data?.choices?.[0]?.message?.content?.trim()
-  if (!reply) {
-    return json({ error: 'The model returned an empty answer.' }, 502, origin)
-  }
-
-  return json({ reply, model: data.model || FREE_MODELS[0] }, 200, origin)
+  return json(
+    { error: 'No model answered.', cloudflare: cloudflareErrors.slice(0, 3) },
+    502,
+    origin,
+  )
 }
