@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { loadSession, ensureFreshSession, signIn, signOut, fetchMyRole } from '../utils/supabaseAuth'
+import { loadSession, ensureFreshSession, signOut, fetchMyRole, requestEmailCode, verifyEmailCode } from '../utils/supabaseAuth'
 import GateScanDesk from '../components/GateScanDesk'
 import {
   listPendingPayments,
@@ -57,7 +57,8 @@ export default function VolunteerVerifyPage() {
       return null
     }
   })
-  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -123,9 +124,21 @@ export default function VolunteerVerifyPage() {
       setError('Put your name and your register number in, so the payment shows who checked it.')
       return
     }
+    const mail = usernameToEmail(username)
+    if (!mail || mail.endsWith('@volunteers.yuktitsm.local')) {
+      setError('This desk needs a volunteer account with a real email address. Ask the tech team to set one for you.')
+      return
+    }
     setBusy('signin')
     try {
-      const next = await signIn(usernameToEmail(username), password)
+      if (!otpSent) {
+        await requestEmailCode(mail)
+        setOtpSent(true)
+        setCode('')
+        setNotice(`Code sent to ${mail}. Type the six digits below.`)
+        return
+      }
+      const next = await verifyEmailCode(mail, code)
       setSession(next)
       const row = await fetchMyRole(next.access_token)
       if (!row || !['volunteer', 'super_admin', 'treasurer', 'joint_treasurer'].includes(row.role)) {
@@ -134,7 +147,7 @@ export default function VolunteerVerifyPage() {
         throw new Error('This account is not a volunteer account.')
       }
       setRole(row.role)
-      setPassword('')
+      setCode('')
       const person = { name: myName.trim(), regno: myRegno.trim(), username: username.trim().toLowerCase() }
       setWho(person)
       try {
@@ -229,14 +242,20 @@ export default function VolunteerVerifyPage() {
             autoComplete="username"
             style={inputStyle}
           />
-          <input
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            type="password"
-            autoComplete="current-password"
-            style={{ ...inputStyle, marginTop: '10px' }}
-          />
+          {otpSent && (
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="Six-digit code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              style={{ ...inputStyle, marginTop: '10px', letterSpacing: '0.35em' }}
+            />
+          )}
+          <div style={{ color: '#b9aecb', fontSize: '0.78rem', margin: '10px 0 0' }}>
+            {otpSent ? 'Type the code we mailed to your volunteer address.' : 'No password: we mail a six-digit code to your volunteer address.'}
+          </div>
           <div style={{ color: '#b9aecb', fontSize: '0.78rem', margin: '14px 0 8px' }}>
             The login is shared, so say who you are. This is what the sheet records.
           </div>

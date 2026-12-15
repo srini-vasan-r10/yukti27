@@ -51,14 +51,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/confirm/(.*)",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/confirm",
-      "destination": "/index.html"
-    },
-    {
       "source": "/yk27-check-4b8e1d/(.*)",
       "destination": "/"
     },
@@ -139,7 +131,7 @@
       ]
     },
     {
-      "source": "/(volunteer|volunteerverify|supervisor|finance|admin|spot|login|confirm|console|yk27-admin-6d4f21c9|yk27-check-4b8e1d|pass|p)(.*)",
+      "source": "/(volunteer|volunteerverify|supervisor|finance|admin|spot|login|console|yk27-admin-6d4f21c9|yk27-check-4b8e1d|pass|p)(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

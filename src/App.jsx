@@ -7,7 +7,6 @@ const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
 const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
 const Yukti26SponsorsPage = lazy(() => import('./pages/Yukti26SponsorsPage'))
 const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
-const ConfirmEmailPage = lazy(() => import('./pages/ConfirmEmailPage'))
 const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
 const VolunteerVerifyPage = lazy(() => import('./pages/VolunteerVerifyPage'))
 const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
@@ -31,7 +30,6 @@ function pageFromLocation() {
   if (path === '/') return 'home'
   if (path.includes('management')) return 'management'
   if (path.includes('cultural')) return 'cultural'
-  if (path.includes('confirm')) return 'confirm'
   if (path.includes('register') || path.includes('portal') || path.includes('login')) return REGISTRATION_OPEN ? 'portal' : 'home'
   if (path.includes('sponsors')) return 'sponsors'
   if (path.startsWith('/p/')) return 'passview'
@@ -97,7 +95,6 @@ export default function App() {
       if (path === '/' || path === '') setCurrentPage('home')
       else if (path.includes('management')) setCurrentPage('management')
       else if (path.includes('cultural')) setCurrentPage('cultural')
-      else if (path.includes('confirm')) setCurrentPage('confirm')
       else if (path.includes('register') || path.includes('portal') || path.includes('login')) {
         // /register is the delegate's own page. Nothing about a delegate shows
         // anywhere else on the site.
@@ -115,21 +112,6 @@ export default function App() {
     if (window.location.hash) scrollToHash(window.location.hash.slice(1))
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
-
-  // A confirmation link that came back to any other page (an older mail, or a
-  // redirect Supabase had to fall back on) still gets the confirmation screen:
-  // the tokens are in the fragment and /confirm is the page that reads them.
-  useEffect(() => {
-    const raw = (window.location.hash || '').replace(/^#/, '')
-    if (!raw) return
-    const params = new URLSearchParams(raw)
-    const type = params.get('type') || ''
-    if (!params.get('access_token')) return
-    if (!['signup', 'invite', 'email_change'].includes(type)) return
-    if (window.location.pathname.toLowerCase().startsWith('/confirm')) return
-    window.history.replaceState(null, '', `/confirm#${raw}`)
-    setCurrentPage('confirm')
   }, [])
 
   // Event edits live in the database, not in the bundle: fold them in on load
@@ -539,22 +521,6 @@ export default function App() {
         />
       )}
 
-      {currentPage === 'confirm' && (
-        <>
-          <SEOHead
-            title="Confirm your email | YUKTI ’27 · TSM Madurai"
-            description="Confirm the email address on a YUKTI ’27 delegate account."
-            path="/confirm"
-            noindex
-          />
-          <ConfirmEmailPage navigateTo={navigateTo} />
-        </>
-      )}
-
-      {/* No inner Suspense here: its null fallback let the global footer render
-          while the registration page was still loading, and the footer then
-          jumped a full screen down when the page arrived. The outer boundary
-          holds both. */}
       {currentPage === 'portal' && (
         <DelegateLoginPage onReceiptModalToggle={setHideGlobalFooter} />
       )}

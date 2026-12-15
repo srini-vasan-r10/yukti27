@@ -73,12 +73,60 @@ function clearStoredSession() {
   }
 }
 
+const meta = (user) => (user && user.user_metadata) || {}
+
 const toSession = (data, fallbackEmail) => ({
   access_token: data.access_token,
   refresh_token: data.refresh_token,
   expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
   email: (data.user && data.user.email) || fallbackEmail || '',
+  fullName: meta(data.user).full_name || '',
+  phone: meta(data.user).phone || '',
+  college: meta(data.user).college || '',
 })
+
+/**
+ * A one-time sign-in code by email. No password anywhere: the code goes to the
+ * address, the person types it back on the page they are already on, and the
+ * session that comes back lasts until it is signed out (the refresh token is
+ * what keeps it alive, not the hour-long access token).
+ */
+export async function requestEmailCode(email) {
+  const res = await fetch(`${AUTH}/otp?redirect_to=${encodeURIComponent(`${window.location.origin}/register`)}`, {
+    method: 'POST',
+    headers: baseHeaders(),
+    body: JSON.stringify({ email: String(email || '').trim().toLowerCase(), create_user: true }),
+  })
+  if (!res.ok) throw await authError(res, 'Could not send the sign-in code')
+}
+
+/** Exchanges the code for a session. */
+export async function verifyEmailCode(email, code) {
+  const clean = String(code || '').replace(/\D/g, '')
+  const res = await fetch(`${AUTH}/verify`, {
+    method: 'POST',
+    headers: baseHeaders(),
+    body: JSON.stringify({ type: 'email', email: String(email || '').trim().toLowerCase(), token: clean }),
+  })
+  if (!res.ok) throw await authError(res, 'That code did not work')
+  const data = await res.json()
+  const session = toSession(data, email)
+  saveSession(session)
+  return session
+}
+
+/** Writes the name, phone and college a delegate gives on first sign-in. */
+export async function updateProfile(session, { fullName, phone, college }) {
+  const res = await fetch(`${AUTH}/user`, {
+    method: 'PUT',
+    headers: authHeaders(session.access_token),
+    body: JSON.stringify({ data: { full_name: fullName || '', phone: phone || '', college: college || '' } }),
+  })
+  if (!res.ok) throw await authError(res, 'Could not save your details')
+  const next = { ...session, fullName: fullName || '', phone: phone || '', college: college || '' }
+  saveSession(next)
+  return next
+}
 
 /* ── auth ────────────────────────────────────────────────────── */
 
@@ -107,97 +155,6 @@ async function refreshSession(session) {
   const next = toSession(data, session.email)
   saveSession(next)
   return next
-}
-
-/** Where the confirmation mail sends a delegate back to. */
-export function confirmRedirectUrl() {
-  return `${window.location.origin}/confirm`
-}
-
-/**
- * The confirmation link lands on /confirm, not on the home page: the tokens
- * Supabase hands back in the URL fragment are what tell a delegate the address
- * is confirmed, and the home page threw them away.
- */
-export async function signUp({ email, password, fullName, phone, college }) {
-  const res = await fetch(`${AUTH}/signup?redirect_to=${encodeURIComponent(confirmRedirectUrl())}`, {
-    method: 'POST',
-    headers: baseHeaders(),
-    body: JSON.stringify({
-      email: String(email || '').trim().toLowerCase(),
-      password,
-      data: { full_name: fullName || '', phone: phone || '', college: college || '' },
-    }),
-  })
-  if (!res.ok) throw await authError(res, 'Could not create the account')
-  const data = await res.json()
-  // A project with email confirmation on returns the user but no token yet.
-  if (!data.access_token) return null
-  const session = toSession(data, email)
-  saveSession(session)
-  return session
-}
-
-/** Sends the signup confirmation mail again, for one that was missed. */
-export async function resendConfirmation(email) {
-  const res = await fetch(`${AUTH}/resend?redirect_to=${encodeURIComponent(confirmRedirectUrl())}`, {
-    method: 'POST',
-    headers: baseHeaders(),
-    body: JSON.stringify({ type: 'signup', email: String(email || '').trim().toLowerCase() }),
-  })
-  if (!res.ok) throw await authError(res, 'Could not send the confirmation mail')
-}
-
-function jwtEmail(token) {
-  try {
-    const part = String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    const payload = JSON.parse(atob(part))
-    return payload.email || ''
-  } catch {
-    return ''
-  }
-}
-
-/**
- * Reads what Supabase put in the URL when its confirmation link came back.
- * Returns { session } when the address is confirmed and the tokens are usable,
- * { error, description } when the link was expired or already used, and null
- * when the page was opened without a link.
- */
-export function readEmailConfirmation() {
-  if (typeof window === 'undefined') return null
-  const hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''))
-  const query = new URLSearchParams(window.location.search || '')
-  const type = hash.get('type') || ''
-  const token = hash.get('access_token')
-  if (token && ['signup', 'invite', 'email_change'].includes(type)) {
-    const email = jwtEmail(token)
-    const session = toSession(
-      {
-        access_token: token,
-        refresh_token: hash.get('refresh_token') || '',
-        expires_in: hash.get('expires_in'),
-        user: { email },
-      },
-      email,
-    )
-    saveSession(session)
-    return { session, type }
-  }
-  if (query.get('error') || query.get('error_code')) {
-    return {
-      error: query.get('error_code') || query.get('error') || 'link_failed',
-      description: (query.get('error_description') || '').replace(/\+/g, ' '),
-    }
-  }
-  return null
-}
-
-/** Drops the tokens from the address bar once they have been read. */
-export function clearAuthHash() {
-  if (typeof window !== 'undefined' && window.location.hash) {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search)
-  }
 }
 
 export async function ensureFreshSession(session) {

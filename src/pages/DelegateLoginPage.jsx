@@ -11,13 +11,13 @@ import React, { useEffect, useState } from 'react'
 import RegistrationSection from '../components/RegistrationSection'
 import UpiPaymentPanel from '../components/UpiPaymentPanel'
 import {
-  signIn,
-  signUp,
   signOut,
   loadSession,
-  requestPasswordReset,
+  ensureFreshSession,
   fetchMyDocket,
-  resendConfirmation,
+  requestEmailCode,
+  verifyEmailCode,
+  updateProfile,
 } from '../utils/supabaseAuth'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
@@ -43,21 +43,22 @@ const labelStyle = {
 }
 
 export default function DelegateLoginPage({ onReceiptModalToggle }) {
-  const [tab, setTab] = useState('signin') // 'signin' | 'signup'
+  // No passwords on this page: an email, a six-digit code, and the profile a
+  // first-time delegate fills in before their docket opens.
+  const [step, setStep] = useState('email') // 'email' | 'code' | 'profile'
   const [session, setSession] = useState(() => loadSession())
+  const [pending, setPending] = useState(null)
   const [docket, setDocket] = useState(null)
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [otpEmail, setOtpEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [cooldown, setCooldown] = useState(0)
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [college, setCollege] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  // The address a confirmation mail was just sent to. While it is set, the
-  // page shows what to do with that mail instead of the sign-in form.
-  const [awaiting, setAwaiting] = useState('')
-  const [cooldown, setCooldown] = useState(0)
   const [payRow, setPayRow] = useState(null)
   const [docketTick, setDocketTick] = useState(0)
 
@@ -67,8 +68,6 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
 
   const reset = () => { setError(''); setNotice('') }
 
-  // Back to the form, keeping the typed address, when the mail went to the wrong place.
-  const useDifferentEmail = () => { setAwaiting(''); reset(); setTab('signup') }
 
   // A delegate who signs back in later sees the docket they already booked,
   // keyed to their own signed-in email. RLS does the filtering; if the read
@@ -80,104 +79,96 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
     return () => { cancelled = true }
   }, [session, docketTick])
 
+  // The stored session is what keeps a delegate signed in between visits; a
+  // stale access token is refreshed here rather than dropped.
+  useEffect(() => {
+    let cancelled = false
+    if (!session) return undefined
+    ensureFreshSession(session).then((fresh) => {
+      if (!cancelled && fresh && fresh.access_token !== session.access_token) setSession(fresh)
+    })
+    return () => { cancelled = true }
+  }, [])
+
   useEffect(() => {
     if (cooldown <= 0) return undefined
     const timer = setTimeout(() => setCooldown((n) => n - 1), 1000)
     return () => clearTimeout(timer)
   }, [cooldown])
 
-  const handleSignIn = async (e) => {
-    e.preventDefault()
-    reset()
-    if (!email.trim() || !password) { setError('Enter your email and password.'); return }
-    setBusy(true)
-    try {
-      const next = await signIn(email, password)
-      setSession(next)
-      setPassword('')
-    } catch (err) {
-      // Say what actually happened. An unconfirmed address used to read as a
-      // wrong password, which sent people round the signup loop again.
-      const code = (err && err.code) || ''
-      const target = email.trim().toLowerCase()
-      if (code === 'email_not_confirmed') {
-        setAwaiting(target)
-        setError('That address is not confirmed yet. Open the link in the mail we sent, or send it again below.')
-      } else if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') {
-        setError('Too many attempts just now. Wait a minute, then try again.')
-      } else if (code === 'invalid_credentials') {
-        setError('Email or password is wrong. If you signed up a moment ago, confirm your email first.')
-      } else {
-        setError((err && err.message) || 'Sign-in failed. Check your email and password.')
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const handleSignUp = async (e) => {
-    e.preventDefault()
-    reset()
-    if (!fullName.trim() || !email.trim() || !password) {
-      setError('Name, email and password are required.')
-      return
-    }
-    if (password.length < 8) { setError('Use at least 8 characters for the password.'); return }
-    setBusy(true)
-    try {
-      const out = await signUp({ email, password, fullName, phone, college })
-      if (out && out.access_token) {
-        setSession(out)
-      } else {
-        // Confirmation is on: the account exists but nobody is signed in until
-        // the link in the mail is opened, so say exactly that.
-        setAwaiting(email.trim().toLowerCase())
-        setCooldown(60)
-        setTab('signin')
-      }
-      setPassword('')
-    } catch (err) {
-      setError(err.message || 'Could not create the account.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const handleReset = async () => {
-    reset()
-    if (!email.trim()) { setError('Enter your email first, then choose Forgot password.'); return }
-    try {
-      await requestPasswordReset(email)
-      setNotice('If that address has an account, a reset link is on its way.')
-    } catch (err) {
-      setError(err.message || 'Could not send the reset link.')
-    }
-  }
-
-  const handleResend = async () => {
-    const target = (awaiting || email).trim().toLowerCase()
+  const sendCode = async (event) => {
+    if (event) event.preventDefault()
     setError('')
     setNotice('')
-    if (!target) {
-      setError('Enter your email address first.')
+    const target = (otpEmail || email).trim().toLowerCase()
+    if (!target) { setError('Enter your email address.'); return }
+    setBusy(true)
+    try {
+      await requestEmailCode(target)
+      setOtpEmail(target)
+      setStep('code')
+      setCode('')
+      setCooldown(60)
+      setNotice(`Code sent to ${target}. It is in the mail from YUKTI ’27.`)
+    } catch (err) {
+      const c = (err && err.code) || ''
+      if (c === 'over_email_send_rate_limit' || c === 'over_request_rate_limit') {
+        setError('A code went out moments ago. Wait a minute, then ask for another.')
+        setCooldown(60)
+      } else {
+        setError((err && err.message) || 'Could not send the code.')
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const verifyCode = async (event) => {
+    event.preventDefault()
+    setError('')
+    setNotice('')
+    if (String(code).replace(/\D/g, '').length !== 6) {
+      setError('Type the six digits from the mail.')
       return
     }
     setBusy(true)
     try {
-      await resendConfirmation(target)
-      setAwaiting(target)
-      setNotice(`Sent again. Open the mail at ${target} and click "Confirm email address".`)
-      setCooldown(60)
-    } catch (err) {
-      const code = (err && err.code) || ''
-      if (code === 'over_email_send_rate_limit') {
-        setError('A mail went out moments ago. Wait a minute, then ask for another.')
-        setCooldown(60)
-      } else if (code === 'user_not_found' || code === 'email_not_found') {
-        setError('No account uses that address yet. Create one below.')
+      const next = await verifyEmailCode(otpEmail, code)
+      if (next.fullName) {
+        setSession(next)
+        setCode('')
       } else {
-        setError((err && err.message) || 'Could not send the confirmation mail.')
+        // First time here: the docket and pass need a name, a phone and a college.
+        setPending(next)
+        setStep('profile')
       }
+    } catch (err) {
+      const c = (err && err.code) || ''
+      if (c === 'otp_expired') {
+        setError('That code has expired. Send a new one below.')
+      } else if (c === 'over_request_rate_limit' || c === 'over_email_send_rate_limit') {
+        setError('Too many tries. Wait a minute, then send a new code.')
+      } else {
+        setError((err && err.message) || 'That code did not work. Ask for a new one.')
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const saveProfile = async (event) => {
+    event.preventDefault()
+    setError('')
+    if (!fullName.trim() || !phone.trim()) { setError('Name and phone are required.'); return }
+    setBusy(true)
+    try {
+      const next = await updateProfile(pending, { fullName, phone, college })
+      setPending(null)
+      setSession(next)
+      setStep('email')
+      setCode('')
+    } catch (err) {
+      setError((err && err.message) || 'Could not save your details.')
     } finally {
       setBusy(false)
     }
@@ -310,89 +301,80 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
           </h2>
         </div>
 
-        <div className="delegate-tabs">
-          <button
-            type="button"
-            className={`delegate-tab ${tab === 'signin' ? 'is-on' : ''}`}
-            onClick={() => { setTab('signin'); setAwaiting(''); reset() }}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            className={`delegate-tab ${tab === 'signup' ? 'is-on' : ''}`}
-            onClick={() => { setTab('signup'); setAwaiting(''); reset() }}
-          >
-            Create Account
-          </button>
-        </div>
-
         {error && <p className="delegate-msg is-error">{error}</p>}
         {notice && <p className="delegate-msg is-ok">{notice}</p>}
 
-        {awaiting ? (
-          <div>
-            <p style={{ color: '#f8fafc', fontSize: '0.95rem', lineHeight: 1.6, margin: '0 0 12px' }}>
-              Check your email. We sent a confirmation link to{' '}
-              <strong style={{ color: '#F5D77F' }}>{awaiting}</strong>.
-            </p>
-            <ol style={{ color: '#cbd5e1', fontSize: '0.88rem', lineHeight: 1.7, paddingLeft: '20px', margin: '0 0 16px' }}>
-              <li>Open the mail from YUKTI ’27 (noreply@yuktitsm.com).</li>
-              <li>Click “Confirm email address”. You land back on this site, confirmed and signed in.</li>
-              <li>Then pick your arenas and pay once for the docket.</li>
-            </ol>
-            <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, margin: '0 0 18px' }}>
-              Nothing in the inbox? Look in spam, or send it again below.
-            </p>
-            <button
-              type="button"
-              className="btn"
-              style={{ width: '100%', justifyContent: 'center' }}
-              onClick={handleResend}
-              disabled={busy || cooldown > 0}
-            >
-              {busy ? 'Sending…' : cooldown > 0 ? `Send it again in ${cooldown}s` : 'Send the confirmation email again'}
-            </button>
-            <div style={{ textAlign: 'center', marginTop: '14px' }}>
-              <button type="button" className="delegate-link" onClick={useDifferentEmail}>
-                Wrong address? Use a different one
-              </button>
-            </div>
-          </div>
-        ) : tab === 'signin' ? (
-          <form onSubmit={handleSignIn} noValidate>
-            <div style={{ marginBottom: '16px' }}>
+        {step === 'email' && (
+          <form onSubmit={sendCode} noValidate>
+            <div style={{ marginBottom: '14px' }}>
               <label style={labelStyle} htmlFor="dl-email">Email</label>
-              <input id="dl-email" style={fieldStyle} type="email" autoComplete="email"
-                value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@institution.edu" />
+              <input
+                id="dl-email"
+                style={fieldStyle}
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@institution.edu"
+              />
             </div>
-            <div style={{ marginBottom: '10px' }}>
-              <label style={labelStyle} htmlFor="dl-pass">Password</label>
-              <input id="dl-pass" style={fieldStyle} type="password" autoComplete="current-password"
-                value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', marginBottom: '20px' }}>
-              <button type="button" className="delegate-link" onClick={handleResend} disabled={busy}>
-                Resend confirmation email
-              </button>
-              <button type="button" className="delegate-link" onClick={handleReset}>Forgot password?</button>
-            </div>
+            <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, margin: '0 0 18px' }}>
+              No password. We mail a six-digit code to that address; type it on the next screen and you are in.
+              A new address creates the account in the same step.
+            </p>
             <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={busy}>
-              {busy ? 'Signing in…' : 'Sign In'}
+              {busy ? 'Sending…' : 'Email me a sign-in code'}
             </button>
           </form>
-        ) : (
-          <form onSubmit={handleSignUp} noValidate>
+        )}
+
+        {step === 'code' && (
+          <form onSubmit={verifyCode} noValidate>
+            <p style={{ color: '#cbd5e1', fontSize: '0.9rem', lineHeight: 1.65, margin: '0 0 16px' }}>
+              Code sent to <strong style={{ color: '#F5D77F' }}>{otpEmail}</strong>. It is in the mail from YUKTI ’27
+              (noreply@yuktitsm.com), good for an hour and usable once.
+            </p>
+            <div style={{ marginBottom: '16px' }}>
+              <label style={labelStyle} htmlFor="dl-code">Six-digit code</label>
+              <input
+                id="dl-code"
+                style={{ ...fieldStyle, letterSpacing: '0.4em', fontFamily: "'JetBrains Mono',monospace", fontSize: '1.15rem' }}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+              />
+            </div>
+            <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={busy}>
+              {busy ? 'Checking…' : 'Verify and sign in'}
+            </button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', marginTop: '16px' }}>
+              <button type="button" className="delegate-link" onClick={sendCode} disabled={busy || cooldown > 0}>
+                {cooldown > 0 ? `New code in ${cooldown}s` : 'Send a new code'}
+              </button>
+              <button
+                type="button"
+                className="delegate-link"
+                onClick={() => { setStep('email'); setCode(''); reset() }}
+              >
+                Use a different email
+              </button>
+            </div>
+          </form>
+        )}
+
+        {step === 'profile' && (
+          <form onSubmit={saveProfile} noValidate>
+            <p style={{ color: '#cbd5e1', fontSize: '0.9rem', lineHeight: 1.65, margin: '0 0 16px' }}>
+              One last step. These three go on your docket and your gate pass.
+            </p>
             <div style={{ marginBottom: '14px' }}>
               <label style={labelStyle} htmlFor="dl-name">Full name</label>
               <input id="dl-name" style={fieldStyle} value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your name" />
             </div>
-            <div style={{ marginBottom: '14px' }}>
-              <label style={labelStyle} htmlFor="dl-email2">Email</label>
-              <input id="dl-email2" style={fieldStyle} type="email" autoComplete="email"
-                value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@institution.edu" />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '18px' }}>
               <div>
                 <label style={labelStyle} htmlFor="dl-phone">Phone</label>
                 <input id="dl-phone" style={fieldStyle} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit number" />
@@ -402,13 +384,8 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
                 <input id="dl-college" style={fieldStyle} value={college} onChange={(e) => setCollege(e.target.value)} placeholder="Your college" />
               </div>
             </div>
-            <div style={{ marginBottom: '20px' }}>
-              <label style={labelStyle} htmlFor="dl-pass2">Password</label>
-              <input id="dl-pass2" style={fieldStyle} type="password" autoComplete="new-password"
-                value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
-            </div>
             <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={busy}>
-              {busy ? 'Creating…' : 'Create Account'}
+              {busy ? 'Saving…' : 'Save and continue'}
             </button>
           </form>
         )}
