@@ -181,7 +181,7 @@ export default function TicketPass({ pass, passUrl }) {
         <span
           style={{
             position: 'absolute',
-            top: '10px',
+            top: '22px',
             left: '-14px',
             width: '26px',
             height: '26px',
