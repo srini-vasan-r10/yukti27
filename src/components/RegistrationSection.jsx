@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import ReceiptModal from './ReceiptModal'
 import UpiPaymentPanel from './UpiPaymentPanel'
-import { generateRandomTeamName } from '../utils/teamNameGenerator'
+import { generateRandomTeamName, suggestUniqueTeamName } from '../utils/teamNameGenerator'
 import { submitToGoogleSheets } from '../utils/googleSheetsService'
 import { submitToPostgres } from '../utils/postgresService'
 import {
@@ -64,14 +64,23 @@ const emptyTeams = (ids, previous = {}) => {
   return next
 }
 
-export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, delegate = null, headingLevel = 2 }) {
+export default function RegistrationSection({
+  onOpenPass,
+  onReceiptModalToggle,
+  delegate = null,
+  headingLevel = 2,
+  // A docket being changed: its row from the delegate's own list, with items.
+  editDocket = null,
+  onDocketEdited = null,
+  onBackToDockets = null,
+}) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
   const [selectedIds, setSelectedIds] = useState([])
   const [form, setForm] = useState({
     name: delegate?.fullName || '',
     email: delegate?.email || '',
-    phone: '',
-    college: '',
+    phone: delegate?.phone || '',
+    college: delegate?.college || '',
     year: ACADEMIC_YEARS[2],
     teamName: '',
     requirements: '',
@@ -81,6 +90,9 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
   const [showReceipt, setShowReceipt] = useState(false)
+  // Set while a delegate is changing an existing docket, so the write lands on
+  // that docket instead of opening a second one for the same person.
+  const [editRegId, setEditRegId] = useState(null)
 
   useEffect(() => {
     if (onReceiptModalToggle) onReceiptModalToggle(showReceipt)
@@ -100,6 +112,36 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
       /* private mode: nothing to preselect */
     }
   }, [])
+
+  // Changing a pending docket: put it back on the form exactly as it was saved,
+  // so nothing is retyped and the same reg_id is written again.
+  useEffect(() => {
+    if (!editDocket || !editDocket.reg_id) return
+    const items = Array.isArray(editDocket.items) ? editDocket.items : []
+    const ids = items.map((item) => item.event_id).filter((id) => eventById(id))
+    setSelectedIds(ids)
+    const nextTeams = {}
+    items.forEach((item) => {
+      const names = String(item.team_members || '')
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean)
+      nextTeams[item.event_id] = names.map((name) => ({ name, role: '' }))
+    })
+    setTeams(nextTeams)
+    setForm((prev) => ({
+      ...prev,
+      name: editDocket.lead_name || editDocket.name || prev.name,
+      email: editDocket.email || prev.email,
+      phone: editDocket.phone || prev.phone,
+      college: editDocket.college || prev.college,
+      teamName: editDocket.team_name || '',
+    }))
+    setEditRegId(editDocket.reg_id)
+    setPhase('form')
+    setResult(null)
+    setError('')
+  }, [editDocket])
 
   const selectedEvents = useMemo(
     () => selectedIds.map((id) => eventById(id)).filter(Boolean),
@@ -160,6 +202,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
   }
 
   const resetForm = () => {
+    setEditRegId(null)
     setSelectedIds([])
     setTeams({})
     setForm({ name: '', email: '', phone: '', college: '', year: ACADEMIC_YEARS[2], teamName: '', requirements: '' })
@@ -180,7 +223,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
     return Math.max(1, names.size)
   }
 
-  const buildDossier = (regId) => {
+  const buildDossier = (regId, teamName) => {
     const items = selectedEvents.map((event) => ({
       eventId: event.id,
       eventTitle: event.title,
@@ -199,7 +242,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
       phone: form.phone.trim(),
       college: form.college.trim(),
       year: form.year,
-      teamName: form.teamName.trim() || generateRandomTeamName(),
+      teamName: teamName || form.teamName.trim() || generateRandomTeamName(),
       members: [...everyMember],
       participants: docketPeople(),
       payableAmount: total,
@@ -256,8 +299,10 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
     setError('')
     setPhase('paying')
 
-    const regId = newDocketId()
-    const dossier = buildDossier(regId)
+    const regId = editRegId || newDocketId()
+    // A blank name gets a suggestion nobody else is using.
+    const teamName = form.teamName.trim() || (await suggestUniqueTeamName())
+    const dossier = buildDossier(regId, teamName)
     const pending = {
       ...dossier,
       status: 'Pending Payment',
@@ -273,6 +318,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
 
     rememberLocally(pending)
     submitToGoogleSheets(pending)
+    if (editRegId && onDocketEdited) onDocketEdited()
 
     if (!razorpayReady) {
       // The docket is written. The delegate now pays: UPI QR with their code,
@@ -429,7 +475,7 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
               setResult(submitted)
               setPhase('done')
             }}
-            onBack={resetForm}
+            onBack={() => setPhase('done')}
           />
         </div>
       </section>
@@ -487,8 +533,13 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
                   Open my delegate pass
                 </button>
               )}
-              <button type="button" className="btn ghost" onClick={resetForm}>
-                Register another delegate
+              {onBackToDockets && (
+                <button type="button" className="btn ghost" onClick={onBackToDockets}>
+                  Back to my dockets
+                </button>
+              )}
+              <button type="button" className="btn ghost" onClick={() => { setEditRegId(null); resetForm(); if (onDocketEdited) onDocketEdited() }}>
+                Start another docket
               </button>
             </div>
           </div>
@@ -590,7 +641,10 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
                       type="button"
                       className="reg-dice"
                       title="Generate a team name"
-                      onClick={() => setForm((prev) => ({ ...prev, teamName: generateRandomTeamName() }))}
+                      onClick={async () => {
+                        const suggestion = await suggestUniqueTeamName()
+                        setForm((prev) => ({ ...prev, teamName: suggestion }))
+                      }}
                     >
                       &#9889;
                     </button>
@@ -656,9 +710,11 @@ export default function RegistrationSection({ onOpenPass, onReceiptModalToggle, 
               <button type="submit" className="btn reg-submit" disabled={phase === 'paying'}>
                 {phase === 'paying'
                   ? 'Saving your docket'
-                  : razorpayReady
-                    ? `Pay ${formatRupees(total)}`
-                    : `Continue to payment \u00b7 ${formatRupees(total)}`}
+                  : editRegId
+                    ? `Update docket and continue \u00b7 ${formatRupees(total)}`
+                    : razorpayReady
+                      ? `Pay ${formatRupees(total)}`
+                      : `Continue to payment \u00b7 ${formatRupees(total)}`}
               </button>
 
               {error && <p className="reg-error">{error}</p>}

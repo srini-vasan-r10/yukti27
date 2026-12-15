@@ -1,3 +1,5 @@
+import { teamNameTaken } from './supabaseAuth'
+
 /**
  * Team Name Generator for YUKTI '27
  * Combines 100 executive/strategic power adjectives (Set 1) with 100 arena/conclave nouns (Set 2)
@@ -38,3 +40,27 @@ export const generateRandomTeamName = () => {
   const suffix = TEAM_NAME_SUFFIXES[Math.floor(Math.random() * TEAM_NAME_SUFFIXES.length)];
   return `${prefix} ${suffix}`;
 };
+
+/** Names this browser has already offered, so the same one is never shown twice. */
+const offeredThisSession = new Set()
+
+/**
+ * A suggestion nobody else is using. The pool is large but not unique by itself,
+ * so each draw is checked against the dockets already in the database and
+ * against the names this session has offered. When the draws keep landing on
+ * taken names, a numbered variant is returned rather than a duplicate.
+ */
+export async function suggestUniqueTeamName(alsoTaken = new Set()) {
+  for (let i = 0; i < 24; i += 1) {
+    const name = generateRandomTeamName()
+    if (offeredThisSession.has(name) || alsoTaken.has(name)) continue
+    // eslint-disable-next-line no-await-in-loop
+    const taken = await teamNameTaken(name)
+    if (taken) continue
+    offeredThisSession.add(name)
+    return name
+  }
+  const fallback = `${generateRandomTeamName()} ${Math.floor(Math.random() * 900) + 100}`
+  offeredThisSession.add(fallback)
+  return fallback
+}

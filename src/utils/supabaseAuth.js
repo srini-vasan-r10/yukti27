@@ -88,6 +88,32 @@ const toSession = (data, fallbackEmail) => ({
 const FUNCTIONS = `${SUPABASE_URL}/functions/v1/signin-code`
 
 /**
+ * The name, phone and college saved on the account. The code function answers
+ * with tokens only, so a session built from it used to arrive with no profile:
+ * the page then asked a returning delegate for their details all over again.
+ * This reads them back off the account.
+ */
+export async function hydrateProfile(session) {
+  if (!session || !session.access_token) return session
+  try {
+    const res = await fetch(`${AUTH}/user`, { headers: authHeaders(session.access_token) })
+    if (!res.ok) return session
+    const user = await res.json()
+    const profile = meta(user)
+    const next = {
+      ...session,
+      fullName: profile.full_name || session.fullName || '',
+      phone: profile.phone || session.phone || '',
+      college: profile.college || session.college || '',
+    }
+    saveSession(next)
+    return next
+  } catch {
+    return session
+  }
+}
+
+/**
  * Mails a six-digit sign-in code. Our own function sends it, so the mail says
  * what we want it to say; Supabase's own magic link stays as the fallback when
  * the function is unreachable, because that path is known to work.
@@ -138,7 +164,7 @@ export async function verifyEmailCode(email, code) {
       const data = await res.json()
       const session = toSession(data, target)
       saveSession(session)
-      return session
+      return hydrateProfile(session)
     }
   } catch {
     /* fall through to Supabase's verify */
@@ -157,7 +183,7 @@ export async function verifyEmailCode(email, code) {
   const data = await res.json()
   const session = toSession(data, target)
   saveSession(session)
-  return session
+  return hydrateProfile(session)
 }
 
 /** Writes the name, phone and college a delegate gives on first sign-in. */
@@ -274,7 +300,7 @@ export async function fetchMyDocket(session) {
   if (ids.length) {
     const list = ids.map((id) => `"${String(id).replace(/"/g, '')}"`).join(',')
     const res2 = await fetch(
-      `${SUPABASE_URL}/rest/v1/registration_items?select=reg_id,event_id,event_title,fee_amount,quantity&reg_id=in.(${list})`,
+      `${SUPABASE_URL}/rest/v1/registration_items?select=reg_id,event_id,event_title,fee_amount,quantity,team_members&reg_id=in.(${list})`,
       { headers },
     )
     if (res2.ok) {
@@ -283,6 +309,35 @@ export async function fetchMyDocket(session) {
     }
   }
   return rows.map((row) => ({ ...row, items: items.filter((i) => i.reg_id === row.reg_id) }))
+}
+
+/** Marks the caller's own unverified docket cancelled. */
+export async function cancelDocket(regId, session) {
+  if (!session || !session.access_token) throw new Error('Sign in again to cancel this docket.')
+  const res = await fetch(`${REST}/rpc/cancel_pending_docket`, {
+    method: 'POST',
+    headers: authHeaders(session.access_token),
+    body: JSON.stringify({ p_reg_id: regId }),
+  })
+  if (!res.ok) throw await authError(res, 'Could not cancel this docket')
+  return res.json()
+}
+
+/** Whether another docket already carries this team name. */
+export async function teamNameTaken(name) {
+  const clean = String(name || '').trim()
+  if (!clean) return false
+  try {
+    const res = await fetch(`${REST}/rpc/team_name_taken`, {
+      method: 'POST',
+      headers: baseHeaders(),
+      body: JSON.stringify({ p_name: clean }),
+    })
+    if (!res.ok) return false
+    return (await res.json()) === true
+  } catch {
+    return false
+  }
 }
 
 export async function requestPasswordReset(email) {

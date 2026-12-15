@@ -18,6 +18,8 @@ import {
   requestEmailCode,
   verifyEmailCode,
   updateProfile,
+  hydrateProfile,
+  cancelDocket,
 } from '../utils/supabaseAuth'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
@@ -61,6 +63,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const [notice, setNotice] = useState('')
   const [payRow, setPayRow] = useState(null)
   const [docketTick, setDocketTick] = useState(0)
+  const [editDocket, setEditDocket] = useState(null)
+  const [cancelConfirm, setCancelConfirm] = useState('')
+  const [cancelBusy, setCancelBusy] = useState(false)
 
   useEffect(() => {
     document.title = "Delegate Registration | YUKTI ’27 · TSM Madurai"
@@ -90,9 +95,14 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   useEffect(() => {
     let cancelled = false
     if (!session) return undefined
-    ensureFreshSession(session).then((fresh) => {
-      if (!cancelled && fresh && fresh.access_token !== session.access_token) setSession(fresh)
-    })
+    ;(async () => {
+      const fresh = (await ensureFreshSession(session)) || session
+      // A session opened from the mailed link carries no profile, and one from
+      // the code carries tokens only. Read the name, phone and college off the
+      // account so a returning delegate is never asked for them again.
+      const complete = fresh.fullName && fresh.phone && fresh.college ? fresh : await hydrateProfile(fresh)
+      if (!cancelled && complete) setSession(complete)
+    })()
     return () => { cancelled = true }
   }, [])
 
@@ -183,6 +193,34 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     }
   }
 
+  const startEdit = (row) => {
+    setError('')
+    setNotice('')
+    setEditDocket(row)
+    setPayRow(null)
+    if (typeof document !== 'undefined') {
+      const form = document.getElementById('register')
+      if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  const doCancel = async (regId) => {
+    setError('')
+    setCancelBusy(true)
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      await cancelDocket(regId, fresh)
+      setCancelConfirm('')
+      setNotice('Docket cancelled. Nothing was charged for it, and the committee can still see it.')
+      if (editDocket && editDocket.reg_id === regId) setEditDocket(null)
+      setDocketTick((n) => n + 1)
+    } catch (err) {
+      setError(err.message || 'Could not cancel this docket.')
+    } finally {
+      setCancelBusy(false)
+    }
+  }
+
   const handleSignOut = async () => {
     try { await signOut(session) } catch { /* the session is dropped locally either way */ }
     setSession(null)
@@ -214,7 +252,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
             <button type="button" className="btn ghost" onClick={handleSignOut}>Sign out</button>
           </div>
           {Array.isArray(docket) && docket.length > 0 && (
-            <div className="about-frosted-container" style={{ marginBottom: '26px', padding: '26px 28px' }}>
+            <div id="my-docket" className="about-frosted-container" style={{ marginBottom: '26px', padding: '26px 28px' }}>
               <span className="mono gold">Your docket</span>
               <p style={{ color: '#cbd5e1', fontSize: '0.85rem', margin: '6px 0 18px' }}>
                 What you have already registered for, on this account.
@@ -250,8 +288,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       </span>
                     </div>
                   )}
-                  {!String(row.status || '').toLowerCase().includes('verified') && (
-                    <div style={{ marginTop: '10px' }}>
+                  {!String(row.status || '').toLowerCase().includes('verified') &&
+                    !String(row.status || '').toLowerCase().includes('cancelled') && (
+                    <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
                       <button
                         type="button"
                         className="btn ghost"
@@ -263,7 +302,29 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                             ? 'Send the proof again'
                             : `Pay \u20b9${Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')} and send the proof`}
                       </button>
+                      <button type="button" className="btn ghost" onClick={() => startEdit(row)}>
+                        Update docket
+                      </button>
+                      {cancelConfirm === row.reg_id ? (
+                        <>
+                          <button type="button" className="btn ghost" disabled={cancelBusy} onClick={() => doCancel(row.reg_id)}>
+                            {cancelBusy ? 'Cancelling\u2026' : 'Yes, cancel it'}
+                          </button>
+                          <button type="button" className="delegate-link" onClick={() => setCancelConfirm('')}>
+                            Keep it
+                          </button>
+                        </>
+                      ) : (
+                        <button type="button" className="delegate-link" onClick={() => setCancelConfirm(row.reg_id)}>
+                          Cancel docket
+                        </button>
+                      )}
                     </div>
+                  )}
+                  {String(row.status || '').toLowerCase().includes('cancelled') && (
+                    <p style={{ color: '#94a3b8', fontSize: '0.78rem', marginTop: '8px' }}>
+                      Cancelled by you. Nothing was charged; start a new docket below if you want to enter again.
+                    </p>
                   )}
                   {payRow === row.reg_id && (
                     <div style={{ marginTop: '14px' }}>
@@ -287,6 +348,15 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
               delegate={session}
               headingLevel={1}
               onReceiptModalToggle={onReceiptModalToggle}
+              editDocket={editDocket}
+              onDocketEdited={() => { setEditDocket(null); setDocketTick((n) => n + 1) }}
+              onBackToDockets={() => {
+                setDocketTick((n) => n + 1)
+                if (typeof document !== 'undefined') {
+                  const panel = document.getElementById('my-docket')
+                  if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+              }}
             />
           ) : (
             <p style={{ color: '#cbd5e1' }}>Registration is closed at the moment.</p>
