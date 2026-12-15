@@ -103,15 +103,18 @@ let hackathonEligibility = ''
 // ── Every track, straight out of events.json ───────────────────────────────
 const events = readJson('public/events.json')
 if (Array.isArray(events)) {
+  const isHack = (e) => /hackathon/i.test(e.id || '') || /hackathon/i.test(e.title || '')
   const groups = [
-    ['MANAGEMENT TRACKS (12: 11 arenas plus the flagship hackathon)', events.filter((e) => e.type === 'man')],
+    ['MANAGEMENT ARENAS (the numbered arenas)', events.filter((e) => e.type === 'man' && !isHack(e))],
+    ['FLAGSHIP HACKATHON (the flagship track, not one of the numbered arenas)', events.filter((e) => e.type === 'man' && isHack(e))],
     ['CULTURAL TRACKS (10)', events.filter((e) => e.type === 'cul')],
   ]
   for (const [heading, list] of groups) {
     if (!list.length) continue
     lines.push(heading)
     for (const e of list) {
-      const bits = [`${e.num ? e.num + '. ' : ''}${e.title}`]
+      const isHackathonRow = /hackathon/i.test(e.id || '') || /hackathon/i.test(e.title || '')
+      const bits = [`${e.num && !isHackathonRow ? e.num + '. ' : ''}${e.title}`]
       if (e.domain) bits.push(`domain: ${e.domain}`)
       if (e.teamSize) bits.push(`team: ${e.teamSize}`)
       if (e.fee) bits.push(`entry fee: ${e.fee}`)
@@ -152,12 +155,22 @@ for (const file of copySources) {
     // Fallback copy shown only when a payment handle is missing: it would tell a
     // delegate that UPI is off, which is not true of the live site.
     if (/not switched on|not configured|below, or at the campus/i.test(text)) continue
+    // The site still calls the hackathon "the twelfth management track" in a
+    // couple of places; the naming rule below supersedes that, and leaving both
+    // in the facts lets the model pick the wrong one.
+    if (/twelfth management track|as the twelfth/i.test(text)) continue
     const key = text.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
     prose.push(text)
   }
 }
+lines.push('HOW TO NAME THE HACKATHON')
+lines.push('- It is the flagship hackathon: a separate flagship track run alongside the management and cultural tracks.')
+lines.push('- It is not a numbered management arena and never "Management Track 12". It carries no event number.')
+lines.push('- When asked who can enter: engineering students, undergraduate and postgraduate only. A management, commerce or arts graduate cannot enter it.')
+lines.push('')
+
 if (prose.length) {
   lines.push('COPY THE SITE PAGES SHOW (registration, payment, pass)')
   for (const p of prose.slice(0, 40)) lines.push(`- ${p}`)
