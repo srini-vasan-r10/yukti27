@@ -143,7 +143,52 @@ if (Array.isArray(events)) {
       }
       if (e.poc) bits.push(`POC: ${e.poc}`)
       lines.push(`- ${bits.join(' | ')}`)
+      if (Array.isArray(e.rounds) && e.rounds.length) {
+        bits.push(`rounds: ${e.rounds.map((r) => r.name).join('; ')}`)
+      }
+      lines.pop()
+      lines.push(`- ${bits.join(' | ')}`)
       if (e.shortDesc) lines.push(`  ${e.shortDesc}`)
+    }
+    lines.push('')
+  }
+}
+
+// ── The schedule as three days, so a day question cannot be scrambled ───────
+if (Array.isArray(events)) {
+  const days = new Map()
+  for (const e of events) {
+    const d = e.scheduleMeta?.date
+    if (!d) continue
+    if (!days.has(d)) days.set(d, [])
+    days.get(d).push(`${e.num ? e.num + ' ' : ''}${e.title}${e.type === 'cul' ? ' (cultural)' : ''}${/hackathon/i.test(e.title) ? ' (flagship hackathon)' : ''}`)
+  }
+  if (days.size) {
+    lines.push('SCHEDULE BY DAY (from each track\'s own date)')
+    for (const d of [...days.keys()].sort()) {
+      lines.push(`- ${prettyDate(d)}: ${days.get(d).join(', ')}`)
+    }
+    lines.push('- The hackathon\'s own dates are not decided yet; the committee will announce them. Do not use the fest dates as the hackathon\'s dates.')
+    lines.push('')
+  }
+}
+
+// ── The biggest prize, and every track that shares it ──────────────────────
+if (Array.isArray(events)) {
+  const prizeOf = (e) => {
+    const m = /([\d,]+)/.exec(String(e.prizes || '').replace(/₹/g, ''))
+    return m ? Number(m[1].replace(/,/g, '')) : 0
+  }
+  const isH = (e) => /hackathon/i.test(e.id || '') || /hackathon/i.test(e.title || '')
+  const arenas = events.filter((e) => !isH(e))
+  const topArena = Math.max(...arenas.map(prizeOf))
+  if (topArena > 0) {
+    const holders = arenas.filter((e) => prizeOf(e) === topArena).map((e) => e.title)
+    lines.push('BIGGEST PRIZE')
+    lines.push(`- Among the eleven management arenas and ten cultural tracks, the biggest prize is ₹${topArena.toLocaleString('en-IN')}, shared by ${holders.join(', ')}${holders.length > 1 ? ' - a tie between them' : ''}.`)
+    const hack = events.find(isH)
+    if (hack && prizeOf(hack) > 0) {
+      lines.push(`- The flagship hackathon's own prize is ₹${prizeOf(hack).toLocaleString('en-IN')}, separate from those.`)
     }
     lines.push('')
   }
@@ -180,9 +225,9 @@ for (const file of copySources) {
   }
 }
 lines.push('THE HACKATHON: WHO CAN ENTER AND HOW TO NAME IT')
-lines.push('- Twelve management tracks: eleven arenas plus the flagship hackathon. The hackathon is part of the twelve and runs apart from the eleven arenas.')
-lines.push('- Do not call it "track 12" as if that were its name, and do not say it is outside the twelve. It is the flagship hackathon.')
-lines.push('- Who can enter: any engineering student, undergraduate or postgraduate, in any year of the course. First year and final year both qualify; there is no year-of-study restriction.')
+lines.push('- Twelve management tracks: eleven arenas plus the flagship hackathon, and the hackathon runs apart from the eleven arenas. It is the twelfth management track, not a thirteenth event.')
+lines.push('- Do not call it "track 12" as if that were its name.')
+lines.push('- Who can enter: engineering students, undergraduate and postgraduate.')
 lines.push('- Who cannot enter: management, commerce, arts and any other non-engineering student.')
 lines.push('')
 
@@ -231,7 +276,7 @@ if (/No refund will be given once registration is done/i.test(culturalSrc)) {
   flat.push('No refund is given once registration is done.')
 }
 if (/\u20b950 food coupon|₹50 food coupon/i.test(read('src/components/RegistrationSection.jsx')) || /complimentary ₹50 food coupon/i.test(loginSrc)) {
-  flat.push('Every registered participant gets a complimentary ₹50 food coupon, single use only, included in the management fee.')
+  flat.push('Every registered participant gets a complimentary ₹50 food coupon, single use only, included in the management fee. That coupon is the food included with registration; meals beyond it are not covered.')
   flat.push('The hackathon does not carry the food coupon.')
 }
 flat.push('A team total is the per-participant fee multiplied by the number of members. Work it out and state the total plainly.')
@@ -269,6 +314,28 @@ if (brochures.length) {
   lines.push('BROCHURES ON THE SITE')
   for (const b of [...new Set(brochures)]) lines.push(`- https://www.yuktitsm.com${b}`)
   lines.push('')
+}
+
+
+// ── What the home page promises, and who sponsors the fest ─────────────────
+const homeCopy = appSrc
+for (const phrase of [/a 24-hour AI Hackathon/, /verified academic certification/, /verified participation certificate/]) {
+  const m = homeCopy.match(new RegExp(`[^<>{}]{0,120}${phrase.source}[^<>{}]{0,160}`))
+  if (m) lines.push(`- Home page: ${m[0].replace(/\s+/g, ' ').trim()}`)
+}
+if (lines[lines.length - 1].startsWith('- Home page')) lines.push('')
+
+const sponsorBlock = read('src/utils/confluenceData.js').match(/SPONSORS_DATA = \[([\s\S]*?)\]/s)
+if (sponsorBlock) {
+  const sponsors = []
+  for (const m of sponsorBlock[1].matchAll(/name:\s*"([^"]+)"[\s\S]*?type:\s*"([^"]+)"/g)) {
+    sponsors.push(`${m[1]} (${m[2]})`)
+  }
+  if (sponsors.length) {
+    lines.push('SPONSORS ON THE HOME PAGE')
+    lines.push(`- ${sponsors.join(', ')}`)
+    lines.push('')
+  }
 }
 
 // ── Write it out ───────────────────────────────────────────────────────────
