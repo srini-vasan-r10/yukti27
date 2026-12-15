@@ -265,14 +265,14 @@ export default async function handler(req: Request) {
   let cloudflareErrors: string[] = []
   if (cfToken && cfAccount) {
     const attempt = await askCloudflare(cfAccount, cfToken, messages)
-    if (attempt.answer) return json(attempt.answer, 200, origin)
+    if (attempt.answer) return json({ ...attempt.answer, ctx: SITE_CONTEXT.length }, 200, origin)
     cloudflareErrors = attempt.errors
   }
 
   // 2. OpenRouter's free models.
   if (orKey) {
     const attempt = await askOpenRouter(orKey, messages)
-    if (attempt.answer) return json(attempt.answer, 200, origin)
+    if (attempt.answer) return json({ ...attempt.answer, ctx: SITE_CONTEXT.length }, 200, origin)
     return json(
       {
         error: attempt.error || 'No model answered.',
