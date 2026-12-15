@@ -88,6 +88,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
 
       {/* ═══ FLAGSHIP HACKATHON — the twelfth management track, given its own band ═══ */}
       {HACKATHON_EVENT && (
+        <div className="subpage-content-container hack-track-wrap">
         <section className="hack-flagship" id="hackathon" aria-labelledby="hackathon-title">
           <div className="hack-flagship-head">
             <span className="hack-dot gold" />
@@ -163,9 +164,10 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
             </div>
           </div>
         </section>
+        </div>
       )}
 
-      <div className="arenas-list-head">
+      <div className="arenas-list-head" style={{ padding: '0 7vw' }}>
         <span className="mono gold">The {MANAGEMENT_EVENTS.length} management arenas</span>
         <span className="arenas-list-sub">The hackathon above is the twelfth management track; these are the arenas inside it.</span>
       </div>
