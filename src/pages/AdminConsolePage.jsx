@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   loadSession,
   ensureFreshSession,
@@ -1197,7 +1198,12 @@ export default function AdminConsolePage() {
 
   const detailItems = detail ? (itemsByDocket[detail.reg_id] || []) : []
 
-  const drawer = detail && (
+  // The drawer is rendered through a portal, straight into <body>. The console
+  // page sits inside a wrapper that carries its own stacking context, so a
+  // z-index here could never beat the site footer and the footer painted over
+  // the panel: on a laptop the bottom buttons (Send pass) were unclickable.
+  const drawer = detail && createPortal(
+    (
     <div
       role="dialog"
       aria-label="Docket detail"
@@ -1205,7 +1211,9 @@ export default function AdminConsolePage() {
         position: 'fixed',
         inset: 0,
         background: 'rgba(6,3,14,0.72)',
-        zIndex: 40,
+        // Above the site topbar (100) and footer (20) now that the portal puts
+        // this outside the page wrapper's stacking context.
+        zIndex: 140,
         display: 'flex',
         justifyContent: 'flex-end',
       }}
@@ -1356,6 +1364,8 @@ export default function AdminConsolePage() {
         </div>
       </div>
     </div>
+    ),
+    document.body,
   )
 
   return pageShell(
