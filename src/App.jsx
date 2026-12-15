@@ -184,7 +184,7 @@ export default function App() {
 
   const openHackathonBrief = () => {
     navigateTo('management')
-    scrollToHash('hackathon-title')
+    scrollToHash('hackathon')
   }
 
   // A notification row with links in public/notifications.json opens the page it

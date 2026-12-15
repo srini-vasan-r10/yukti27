@@ -88,7 +88,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
 
       {/* ═══ FLAGSHIP HACKATHON — the twelfth management track, given its own band ═══ */}
       {HACKATHON_EVENT && (
-        <section className="hack-flagship" aria-labelledby="hackathon-title">
+        <section className="hack-flagship" id="hackathon" aria-labelledby="hackathon-title">
           <div className="hack-flagship-head">
             <span className="hack-dot gold" />
             <span className="hack-dot" />
