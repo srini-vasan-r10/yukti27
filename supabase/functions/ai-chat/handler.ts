@@ -243,7 +243,7 @@ async function askOpenRouter(
   return { answer: { reply, model: data.model || FREE_MODELS[0], provider: 'openrouter' } }
 }
 
-const REFUSAL = "I can only help with YUKTI \u2019 27 questions."
+const REFUSAL = "I can only help with YUKTI \u201927 questions."
 
 // Small models can be talked out of their rules, and a jailbreak that lands is
 // paid for in neurons and in trust. These requests are answered here, in the
