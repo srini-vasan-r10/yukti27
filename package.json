@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build && node prerender.js && node generate-sitemap.js",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "ai-context": "node scripts/build-ai-context.mjs",
+    "prebuild": "node scripts/build-ai-context.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
