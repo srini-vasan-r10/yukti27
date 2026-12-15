@@ -83,7 +83,7 @@ function cleanMessages(input: unknown): Msg[] {
   return out
 }
 
-Deno.serve(async (req: Request) => {
+export default async function handler(req: Request) {
   const origin = req.headers.get('origin')
 
   if (req.method === 'OPTIONS') {
@@ -177,4 +177,4 @@ Deno.serve(async (req: Request) => {
   }
 
   return json({ reply, model: data.model || FREE_MODELS[0] }, 200, origin)
-})
+}
