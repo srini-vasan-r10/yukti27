@@ -77,6 +77,10 @@ export default function RegistrationSection({
   rootRegId = null,
 }) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
+  // A signed-in delegate already gave their name, email, phone and college when
+  // they made the account. The docket takes them from the profile, so the form
+  // never asks for them again.
+  const signedIn = Boolean(delegate && delegate.email)
   const [selectedIds, setSelectedIds] = useState([])
   const [form, setForm] = useState({
     name: delegate?.fullName || '',
@@ -242,10 +246,10 @@ export default function RegistrationSection({
       rootRegId: rootRegId || null,
       items,
       event: selectedEvents.map((event) => event.title).join(' \u00b7 '),
-      name: form.name.trim(),
-      email: form.email.trim(),
-      phone: form.phone.trim(),
-      college: form.college.trim(),
+      name: (form.name || delegate?.fullName || '').trim(),
+      email: (form.email || delegate?.email || '').trim(),
+      phone: (form.phone || delegate?.phone || '').trim(),
+      college: (form.college || delegate?.college || '').trim(),
       year: form.year,
       teamName: teamName || form.teamName.trim() || generateRandomTeamName(),
       members: [...everyMember],
@@ -268,13 +272,19 @@ export default function RegistrationSection({
 
   const validate = () => {
     if (!selectedEvents.length) return 'Pick at least one arena to register for.'
-    if (!form.name.trim()) return 'Enter the delegate name.'
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return 'Enter a valid email address.'
-    if (delegate?.email && form.email.trim().toLowerCase() !== String(delegate.email).toLowerCase()) {
+    // The profile supplies the identity; the form only fills gaps when there is
+    // no signed-in account behind it.
+    const leadName = (form.name || delegate?.fullName || '').trim()
+    const leadEmail = (form.email || delegate?.email || '').trim()
+    const leadPhone = (form.phone || delegate?.phone || '').trim()
+    const leadCollege = (form.college || delegate?.college || '').trim()
+    if (!leadName) return 'Enter the delegate name.'
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(leadEmail)) return 'Enter a valid email address.'
+    if (delegate?.email && leadEmail.toLowerCase() !== String(delegate.email).toLowerCase()) {
       return `Register with the address you signed in with (${delegate.email}). The payment proof is matched to it.`
     }
-    if (form.phone.replace(/[^0-9]/g, '').length < 10) return 'Enter a phone number we can reach you on.'
-    if (!form.college.trim()) return 'Enter your college or institution.'
+    if (leadPhone.replace(/[^0-9]/g, '').length < 10) return 'Add a phone number to your account so we can reach you.'
+    if (!leadCollege) return 'Add your college to your account so it goes on the pass.'
 
     for (const event of selectedEvents) {
       const range = teamRange(event)
@@ -621,27 +631,39 @@ export default function RegistrationSection({
                 </div>
               </div>
 
-              <div className="fields-row-2">
-                <div className="field-group">
-                  <label className="mono">Full name *</label>
-                  <input className="portal-input" name="name" value={form.name} onChange={handleField} placeholder="As printed on your college ID" required />
-                </div>
-                <div className="field-group">
-                  <label className="mono">Email *</label>
-                  <input className="portal-input" type="email" name="email" value={form.email} onChange={handleField} placeholder="delegate@institution.edu" required />
-                </div>
-              </div>
+              {signedIn ? (
+                <p style={{ color: '#cbd5e1', fontSize: '0.88rem', lineHeight: 1.6, margin: '0 0 14px' }}>
+                  Registering as <strong style={{ color: '#f8fafc' }}>{delegate.fullName || form.name || delegate.email}</strong>
+                  {delegate.phone ? <> &middot; {delegate.phone}</> : null}
+                  {delegate.college ? <> &middot; {delegate.college}</> : null}
+                  <br />
+                  These come from your account, so there is nothing to retype here.
+                </p>
+              ) : (
+                <>
+                  <div className="fields-row-2">
+                    <div className="field-group">
+                      <label className="mono">Full name *</label>
+                      <input className="portal-input" name="name" value={form.name} onChange={handleField} placeholder="As printed on your college ID" required />
+                    </div>
+                    <div className="field-group">
+                      <label className="mono">Email *</label>
+                      <input className="portal-input" type="email" name="email" value={form.email} onChange={handleField} placeholder="delegate@institution.edu" required />
+                    </div>
+                  </div>
 
-              <div className="fields-row-2">
-                <div className="field-group">
-                  <label className="mono">College / institution *</label>
-                  <input className="portal-input" name="college" value={form.college} onChange={handleField} placeholder="e.g. TSM Madurai" required />
-                </div>
-                <div className="field-group">
-                  <label className="mono">WhatsApp number *</label>
-                  <input className="portal-input" type="tel" name="phone" value={form.phone} onChange={handleField} placeholder="+91 98765 43210" required />
-                </div>
-              </div>
+                  <div className="fields-row-2">
+                    <div className="field-group">
+                      <label className="mono">College / institution *</label>
+                      <input className="portal-input" name="college" value={form.college} onChange={handleField} placeholder="e.g. TSM Madurai" required />
+                    </div>
+                    <div className="field-group">
+                      <label className="mono">WhatsApp number *</label>
+                      <input className="portal-input" type="tel" name="phone" value={form.phone} onChange={handleField} placeholder="+91 98765 43210" required />
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="fields-row-2">
                 <div className="field-group">
