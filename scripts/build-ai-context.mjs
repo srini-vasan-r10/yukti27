@@ -135,7 +135,12 @@ if (Array.isArray(events)) {
         bits.push(`open to: ${e.eligibility.targetAudience}`)
       }
       if (e.eligibility?.idCardRequired) bits.push('college ID required')
-      if (e.scheduleMeta?.mode) bits.push(`mode: ${e.scheduleMeta.mode}`)
+      if (e.scheduleMeta?.mode) {
+        const mode = /offline/i.test(e.scheduleMeta.mode)
+          ? 'held offline on campus at TSM Madurai (attendance in person is required; no remote entry)'
+          : e.scheduleMeta.mode
+        bits.push(`mode: ${mode}`)
+      }
       if (e.poc) bits.push(`POC: ${e.poc}`)
       lines.push(`- ${bits.join(' | ')}`)
       if (e.shortDesc) lines.push(`  ${e.shortDesc}`)
