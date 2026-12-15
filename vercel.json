@@ -83,6 +83,18 @@
       "destination": "/"
     },
     {
+      "source": "/yk27-chat-9c4d7e12",
+      "destination": "/"
+    },
+    {
+      "source": "/yk27-chat-9c4d7e12/",
+      "destination": "/"
+    },
+    {
+      "source": "/yk27-chat-9c4d7e12/(.*)",
+      "destination": "/"
+    },
+    {
       "source": "/register",
       "destination": "/register/index.html"
     },
