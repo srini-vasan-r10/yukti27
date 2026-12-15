@@ -135,12 +135,10 @@ export default function VolunteerVerifyPage() {
         await requestEmailCode(mail)
         setOtpSent(true)
         setCode('')
-        setNotice(`Sign-in link sent to ${mail}. Open it from that inbox and you land back here signed in.`)
+        setNotice(`Code sent to ${mail}. Type it below.`)
         return
       }
-      await requestEmailCode(mail)
-      setNotice('Link sent again.')
-      return
+      const next = await verifyEmailCode(mail, code)
       setSession(next)
       const row = await fetchMyRole(next.access_token)
       if (!row || !['volunteer', 'super_admin', 'treasurer', 'joint_treasurer'].includes(row.role)) {
@@ -248,15 +246,15 @@ export default function VolunteerVerifyPage() {
             <input
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="Six-digit code"
+              placeholder="Code from the mail"
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
+              maxLength={8}
               style={{ ...inputStyle, marginTop: '10px', letterSpacing: '0.35em' }}
             />
           )}
           <div style={{ color: '#b9aecb', fontSize: '0.78rem', margin: '10px 0 0' }}>
-            {otpSent ? 'Type the code we mailed to your volunteer address.' : 'No password: we mail a six-digit code to your volunteer address.'}
+            {otpSent ? 'Type the code we mailed to your volunteer address.' : 'No password: we mail a sign-in code to your volunteer address.'}
           </div>
           <div style={{ color: '#b9aecb', fontSize: '0.78rem', margin: '14px 0 8px' }}>
             The login is shared, so say who you are. This is what the sheet records.
