@@ -259,6 +259,24 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
             </div>
           </div>
 
+          <div
+            style={{
+              margin: '16px 0 6px',
+              padding: '12px 14px',
+              border: '1px solid rgba(245,215,127,0.6)',
+              borderRadius: '10px',
+              background: 'rgba(245,215,127,0.09)',
+              color: '#F5D77F',
+              fontSize: '0.92rem',
+              lineHeight: 1.5,
+            }}
+            role="note"
+          >
+            <strong>Take a screenshot of the payment.</strong> Pay with any UPI app, then screenshot
+            the confirmation and upload it below with the UTR. Your docket stays pending until a
+            volunteer verifies it.
+          </div>
+
           <ol className="upi-steps">
             <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app. Your docket number <span className="mono">{regId}</span> rides in the note when your app keeps it.</li>
             <li><strong>Take a screenshot</strong> of the payment confirmation.</li>
