@@ -119,7 +119,6 @@ if (Array.isArray(events)) {
 // ── The prose the pages show (registration, payment, pass, events) ─────────
 const copySources = [
   'src/components/RegistrationSection.jsx',
-  'src/components/UpiPaymentPanel.jsx',
   'src/pages/DelegatePassPage.jsx',
   'src/pages/ManagementEventsPage.jsx',
   'src/pages/CulturalEventsPage.jsx',
@@ -134,6 +133,9 @@ for (const file of copySources) {
     if (!text.includes(' ')) continue
     if (/https?:|className|props|=>|\$|import |export /.test(text)) continue
     if (/^(Try adjusting|Loading|Viewing|Search|No results|Showing|Sort by)/i.test(text)) continue
+    // Fallback copy shown only when a payment handle is missing: it would tell a
+    // delegate that UPI is off, which is not true of the live site.
+    if (/not switched on|not configured|below, or at the campus/i.test(text)) continue
     const key = text.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
