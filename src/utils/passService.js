@@ -96,12 +96,18 @@ export const checkInPass = (code, token) => rpc('check_in_pass', { p_code: code 
 /** The configured provider, or null. Read before the send is claimed. */
 async function mailProvider(token) {
   // The key is hidden from anyone who is not signed in to the console, so the
-  // operator's own token has to travel with the read.
-  const endpoint = ((await readSiteValue('pass_mail_endpoint', token)) || '').trim()
-  const key = ((await readSiteValue('pass_mail_key', token)) || '').trim()
+  // operator's own token has to travel with the read. All three go at once:
+  // three round trips one after another was most of the wait before the mail
+  // even started.
+  const [endpointRaw, keyRaw, fromRaw] = await Promise.all([
+    readSiteValue('pass_mail_endpoint', token),
+    readSiteValue('pass_mail_key', token),
+    readSiteValue('pass_mail_from', token),
+  ])
+  const endpoint = (endpointRaw || '').trim()
+  const key = (keyRaw || '').trim()
   if (!endpoint || !key) return null
-  const from = ((await readSiteValue('pass_mail_from', token)) || '').trim() || DEFAULT_MAIL_FROM
-  return { endpoint, key, from }
+  return { endpoint, key, from: (fromRaw || '').trim() || DEFAULT_MAIL_FROM }
 }
 
 export async function sendPassEmail(pass, provider, pdf) {
@@ -203,34 +209,52 @@ export async function emailMyPass(pass, url, token) {
 }
 
 /**
- * Verify-then-send in one press: issue the pass, claim the send, mail it, and
- * give the claim back if the mail did not go.
+ * The console's press: issue the pass, then hand the screen back at once so the
+ * operator is not held on a spinner while the pass is drawn and mailed. `done`
+ * resolves with the result the waiting version used to return.
+ *
+ * The send is claimed in the database only once the PDF is drawn, so a tab
+ * closed mid-draw leaves the docket unsent and the button working; a claim taken
+ * just before the mail goes is given back if the mail fails.
+ */
+export async function startPassSend(regId, token, email) {
+  // The provider lookup and the pass itself do not depend on each other, so they
+  // travel together instead of one after the other.
+  const [provider, pass] = await Promise.all([mailProvider(token), issuePass(regId, token)])
+  const target = (pass && pass.email) || email || ''
+  const done = (async () => {
+    // Draw the PDF before the claim: a pass that cannot be attached is not sent.
+    let pdf
+    try {
+      pdf = await renderPassPdf(pass, await passUrl(pass.code || pass.reg_id))
+    } catch {
+      return { sent: false, already: false, pass, reason: 'pdf_failed' }
+    }
+    const claim = await claimPassSend(regId, target, token)
+    if (!claim || claim.sent !== true) {
+      return { sent: false, already: true, pass, reason: 'already_sent' }
+    }
+    const passSentAt = claim.sent_at || ''
+    // A configured Apps Script endpoint wins; otherwise our own function sends it.
+    const mail = provider ? await sendPassEmail(pass, provider, pdf) : await mailThroughFunction(pass, pdf, token)
+    if (!mail.sent) {
+      try {
+        await releasePassSend(regId, token)
+      } catch {
+        /* the operator can retry; the pass still exists */
+      }
+      return { sent: false, already: false, pass, reason: mail.reason }
+    }
+    return { sent: true, pass, passSentAt }
+  })()
+  return { started: true, pass, target, done }
+}
+
+/**
+ * Verify-then-send in one press, waiting for the mail to leave. Kept for callers
+ * that want the finished answer rather than the immediate one.
  */
 export async function sendPass(regId, token, email) {
-  const provider = await mailProvider(token)
-  const pass = await issuePass(regId, token)
-  const target = (pass && pass.email) || email || ''
-  // Draw the PDF before the claim: a pass that cannot be attached is not sent.
-  let pdf
-  try {
-    pdf = await renderPassPdf(pass, await passUrl(pass.code || pass.reg_id))
-  } catch {
-    return { sent: false, already: false, pass, reason: 'pdf_failed' }
-  }
-  const claim = await claimPassSend(regId, target, token)
-  if (!claim || claim.sent !== true) {
-    return { sent: false, already: true, pass, reason: 'already_sent' }
-  }
-  const passSentAt = claim.sent_at || ''
-  // A configured Apps Script endpoint wins; otherwise our own function sends it.
-  const mail = provider ? await sendPassEmail(pass, provider, pdf) : await mailThroughFunction(pass, pdf, token)
-  if (!mail.sent) {
-    try {
-      await releasePassSend(regId, token)
-    } catch {
-      /* the operator can retry; the pass still exists */
-    }
-    return { sent: false, already: false, pass, reason: mail.reason }
-  }
-  return { sent: true, pass, passSentAt }
+  const started = await startPassSend(regId, token, email)
+  return started.done ? started.done : started
 }

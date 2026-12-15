@@ -106,7 +106,10 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     if (event) event.preventDefault()
     setError('')
     setNotice('')
-    const target = (otpEmail || email).trim().toLowerCase()
+    // The address typed on this screen is the one that gets the code. otpEmail
+    // only stands in when the request comes from the code screen, where there is
+    // no address field: a resend keeps going to the inbox already waiting.
+    const target = (step === 'code' ? (otpEmail || email) : email).trim().toLowerCase()
     if (!target) { setError('Enter your email address.'); return }
     setBusy(true)
     try {
@@ -183,7 +186,19 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const handleSignOut = async () => {
     try { await signOut(session) } catch { /* the session is dropped locally either way */ }
     setSession(null)
+    // Nothing about the last delegate may survive a sign-out. A leftover
+    // otpEmail here is what sent the next delegate's code to the old address.
     setEmail('')
+    setOtpEmail('')
+    setCode('')
+    setStep('email')
+    setCooldown(0)
+    setPending(null)
+    setFullName('')
+    setPhone('')
+    setCollege('')
+    setDocket(null)
+    reset()
   }
 
   /* ── signed in: the delegate's own registration ─────────────────── */
@@ -391,7 +406,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
               <button
                 type="button"
                 className="delegate-link"
-                onClick={() => { setStep('email'); setCode(''); reset() }}
+                onClick={() => { setStep('email'); setCode(''); setOtpEmail(''); reset() }}
               >
                 Use a different email
               </button>

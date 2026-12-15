@@ -578,6 +578,38 @@
 }
 .upi-code-line { color: var(--ink); font-size: 0.86rem; }
 
+/* The payment code where the delegate types it, with a copy button: the code
+   used to sit only at the top of the panel, so typing it meant scrolling. */
+.upi-code-echo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px dashed rgba(197, 155, 60, 0.5);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  background: rgba(12, 6, 26, 0.55);
+}
+.upi-code-echo .mono {
+  font-size: 1rem;
+  letter-spacing: 0.14em;
+  color: var(--gold-figure);
+  word-break: break-all;
+}
+.upi-copy {
+  flex-shrink: 0;
+  background: none;
+  border: 1px solid rgba(197, 155, 60, 0.45);
+  border-radius: 999px;
+  color: var(--gold-border);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.upi-copy:hover { color: var(--gold-figure); border-color: rgba(197, 155, 60, 0.8); }
+
 .upi-pay {
   display: flex;
   gap: 22px;

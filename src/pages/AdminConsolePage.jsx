@@ -13,7 +13,7 @@ import {
 import DelegatePassCard from '../components/DelegatePassCard'
 import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive } from '../utils/paymentProofService'
 import { downloadPassPdf } from '../utils/passPdf'
-import { fetchPassByCode, passUrl, sendPass, checkInPass } from '../utils/passService'
+import { fetchPassByCode, passUrl, startPassSend, checkInPass } from '../utils/passService'
 import { collectionHandle, saveHandle } from '../utils/upiHandleService'
 import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminService'
 import { auditSummary, financeSummary, accountActivity } from '../utils/reportsService'
@@ -491,11 +491,23 @@ export default function AdminConsolePage() {
     setActionError('')
     setActionNotice('')
     setActionBusy('send')
+    let started = null
     try {
       const fresh = (await ensureFreshSession(session)) || session
-      const result = await sendPass(row.reg_id, fresh.access_token, row.email)
+      // Issuing the pass is the only part the operator waits on. The PDF and the
+      // mail finish behind the screen, so the button comes back at once.
+      started = await startPassSend(row.reg_id, fresh.access_token, row.email)
+    } catch (err) {
+      setActionError(err.message || 'Could not send the pass.')
+      setActionBusy('')
+      return null
+    }
+    setActionBusy('')
+    setActionNotice(`Pass ready for ${started.target || row.email}. Mailing it now\u2026`)
+    try {
+      const result = await started.done
       if (result.sent) {
-        setActionNotice(`Pass mailed to ${row.email}.`)
+        setActionNotice(`Pass mailed to ${(result.pass && result.pass.email) || started.target || row.email}.`)
       } else if (result.reason === 'already_sent') {
         setActionNotice('A pass was already sent for this docket, so nothing was mailed again.')
       } else if (result.reason === 'no_mail_provider') {

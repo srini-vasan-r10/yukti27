@@ -31,6 +31,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
   const [utr, setUtr] = useState('')
   const [read, setRead] = useState({ state: 'idle', note: '' })
   const [codeEcho, setCodeEcho] = useState('')
+  const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -131,6 +132,32 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
     readScreenshot(picked)
   }
 
+  /** Copies the payment code, so nobody has to read it off the top of the panel
+   *  and retype it from memory. Falls back to a selectable range where the
+   *  clipboard API is blocked. */
+  const copyCode = async () => {
+    const value = String(code || '')
+    if (!value) return
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(value)
+      } else {
+        const box = document.createElement('textarea')
+        box.value = value
+        box.style.position = 'fixed'
+        box.style.opacity = '0'
+        document.body.appendChild(box)
+        box.select()
+        document.execCommand('copy')
+        box.remove()
+      }
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setError(`Could not copy. The code is ${value}`)
+    }
+  }
+
   const submit = async (event) => {
     event.preventDefault()
     setError('')
@@ -206,6 +233,11 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
           <div className="upi-code-block">
             <div className="upi-code-label mono">Your payment code</div>
             <div className="upi-code">{code || '\u2014'}</div>
+            {code && (
+              <button type="button" className="upi-copy" onClick={copyCode}>
+                {copied ? 'Copied' : 'Copy this code'}
+              </button>
+            )}
             <div className="upi-code-line">
               Your docket number goes into the UPI note where your app keeps it. Some apps drop the
               note, so the UTR / reference number you type below is what the committee matches your
@@ -276,11 +308,22 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
               </div>
               <div className="field-group">
                 <label className="mono">Your payment code *</label>
+                {/* The code itself sits on the field it is typed into, so nobody
+                    scrolls up to read it and back down to type it. */}
+                <div className="upi-code-echo">
+                  <span className="mono">{code || '\u2014'}</span>
+                  {code && (
+                    <button type="button" className="upi-copy" onClick={copyCode}>
+                      {copied ? 'Copied' : 'Copy'}
+                    </button>
+                  )}
+                </div>
                 <input
                   className="portal-input mono"
                   value={codeEcho}
                   onChange={(e) => setCodeEcho(e.target.value)}
                   placeholder={code || 'YKT-XXXXXX'}
+                  aria-label="Type your payment code to confirm"
                 />
               </div>
             </div>

@@ -7,8 +7,8 @@
     "type": "info",
     "links": [
       {
-      "label": "Click here to enter Registration Portal",
-      "href": "/register"
+        "label": "Click here to enter Registration Portal",
+        "href": "/register"
       }
     ]
   },
@@ -28,12 +28,12 @@
   {
     "id": "notif-3",
     "title": "Management & Cultural Events",
-    "message": "The 29th edition runs 28, 29 & 30 January 2027 at TSM Madurai: 12 management tracks and 10 cultural tracks, each with its format, team size and rules on the site.",
+    "message": "The 29th edition runs 28, 29 & 30 January 2027 at TSM Madurai: 11 management tracks plus the flagship hackathon, and 10 cultural tracks, each with its format, team size and rules on the site.",
     "time": "6 Dec 2026",
     "type": "info",
     "links": [
       {
-        "label": "Management tracks (12)",
+        "label": "Management tracks (11 + hackathon)",
         "href": "/events/management"
       },
       {
