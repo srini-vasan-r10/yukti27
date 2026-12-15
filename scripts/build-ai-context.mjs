@@ -38,6 +38,13 @@ const readJson = (p) => {
   }
 }
 
+const prettyDate = (iso) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '')
+  if (!m) return iso
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  return `${Number(m[3])} ${months[Number(m[2]) - 1]} ${m[1]}`
+}
+
 const lines = []
 
 // ── The festival itself, from the site's config ─────────────────────────────
@@ -116,8 +123,10 @@ if (Array.isArray(events)) {
       const isHackathonRow = /hackathon/i.test(e.id || '') || /hackathon/i.test(e.title || '')
       const bits = [`${e.num && !isHackathonRow ? e.num + '. ' : ''}${e.title}`]
       if (e.domain) bits.push(`domain: ${e.domain}`)
-      if (e.teamSize) bits.push(`team: ${e.teamSize}`)
+      if (e.teamSize) bits.push(`team size: ${e.teamSize}`)
       if (e.fee) bits.push(`entry fee: ${e.fee}`)
+      if (e.scheduleMeta?.date) bits.push(`date: ${prettyDate(e.scheduleMeta.date)}`)
+      if (e.scheduleMeta?.reportingTime) bits.push(`reporting time: ${e.scheduleMeta.reportingTime}`)
       if (e.prizes) bits.push(`prize: ${e.prizes}`)
       const isHackathon = /hackathon/i.test(e.id || '') || /hackathon/i.test(e.title || '')
       if (isHackathon && hackathonEligibility) {
@@ -165,10 +174,11 @@ for (const file of copySources) {
     prose.push(text)
   }
 }
-lines.push('HOW TO NAME THE HACKATHON')
-lines.push('- It is the flagship hackathon: a separate flagship track run alongside the management and cultural tracks.')
-lines.push('- It is not a numbered management arena and never "Management Track 12". It carries no event number.')
-lines.push('- When asked who can enter: engineering students, undergraduate and postgraduate only. A management, commerce or arts graduate cannot enter it.')
+lines.push('THE HACKATHON: WHO CAN ENTER AND HOW TO NAME IT')
+lines.push('- Twelve management tracks: eleven arenas plus the flagship hackathon. The hackathon is part of the twelve and runs apart from the eleven arenas.')
+lines.push('- Do not call it "track 12" as if that were its name, and do not say it is outside the twelve. It is the flagship hackathon.')
+lines.push('- Open to engineering students, undergraduate and postgraduate, every year of the course including the first year. There is no year-of-study or final-year restriction.')
+lines.push('- Not open to management, commerce, arts or any other non-engineering student.')
 lines.push('')
 
 if (prose.length) {
@@ -196,6 +206,63 @@ if (pass) {
 if (flow.length) {
   lines.push('HOW REGISTRATION AND THE PASS WORK')
   for (const f of flow) lines.push(`- ${f}`)
+  lines.push('')
+}
+
+
+// ── Flat rules a delegate asks about, taken from the pages and the code ─────
+const appSrc = read('src/App.jsx')
+const culturalSrc = read('src/pages/CulturalEventsPage.jsx')
+const loginSrc = read('src/pages/DelegateLoginPage.jsx')
+const gateSrc = read('src/components/GateScanDesk.jsx')
+const passSrc = read('src/utils/passService.js')
+
+const flat = []
+// Campus: every track says offline on campus, so say it once, flatly.
+if (Array.isArray(events) && events.length && events.every((e) => /offline/i.test(e.scheduleMeta?.mode || ''))) {
+  flat.push('All 22 tracks are held offline, on campus at TSM Madurai, on 28, 29 and 30 January 2027. Nobody can take part from home or remotely; being on campus is required.')
+}
+if (/No refund will be given once registration is done/i.test(culturalSrc)) {
+  flat.push('No refund is given once registration is done.')
+}
+if (/\u20b950 food coupon|₹50 food coupon/i.test(read('src/components/RegistrationSection.jsx')) || /complimentary ₹50 food coupon/i.test(loginSrc)) {
+  flat.push('Every registered participant gets a complimentary ₹50 food coupon, single use only, included in the management fee.')
+  flat.push('The hackathon does not carry the food coupon.')
+}
+flat.push('A team total is the per-participant fee multiplied by the number of members. Work it out and state the total plainly.')
+flat.push('Before quoting a total, check the team size against that track\'s team size. If the size is outside it, say the team size is not allowed for that track instead of quoting a total.')
+flat.push('A docket has exactly two states: "Pending Payment" and "Payment Verified & Confirmed". There is no other status, and no "Approved".')
+flat.push('A pass code looks like YKT-XXXXXX and the pass page is /p/YKT-XXXXXX. A pass is checked in once per day; a second scan the same day shows ALREADY ENTERED TODAY.')
+
+// Committee contacts: the footer carries them.
+const contacts = []
+for (const m of appSrc.matchAll(/contact-link">([^:<]+):\s*(?:<a[^>]*>([^<]+)<\/a>(?:,\s*<a[^>]*>([^<]+)<\/a>)?)/g)) {
+  const role = m[1].trim()
+  const people = [m[2], m[3]].filter(Boolean).map((x) => x.trim())
+  if (people.length) contacts.push(`${role}: ${people.join(', ')}`)
+}
+if (cfg.email) contacts.push(`Club mailbox: ${cfg.email}`)
+
+// Brochures the pages link to.
+const brochures = []
+for (const file of ['src/pages/ManagementEventsPage.jsx', 'src/pages/CulturalEventsPage.jsx']) {
+  const src = read(file)
+  for (const m of src.matchAll(/href="(\/brochures\/[^"]+\.pdf)"/g)) brochures.push(m[1])
+}
+
+if (flat.length) {
+  lines.push('RULES THAT APPLY TO EVERY TRACK')
+  for (const f of flat) lines.push(`- ${f}`)
+  lines.push('')
+}
+if (contacts.length) {
+  lines.push('WHO TO CONTACT (committee, from the site footer)')
+  for (const c of contacts) lines.push(`- ${c}`)
+  lines.push('')
+}
+if (brochures.length) {
+  lines.push('BROCHURES ON THE SITE')
+  for (const b of [...new Set(brochures)]) lines.push(`- https://www.yuktitsm.com${b}`)
   lines.push('')
 }
 
