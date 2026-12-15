@@ -61,7 +61,6 @@ const SYSTEM_PROMPT = `${RULES}
 
 FACTS
 ${SITE_CONTEXT}`
-'
 
 const MAX_MESSAGES = 40
 const MAX_CHARS = 8000
