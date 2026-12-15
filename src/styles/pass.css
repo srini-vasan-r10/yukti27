@@ -177,3 +177,7 @@
 @media (max-width: 1060px) {
   .pass-page .pass-shell > div:first-child { transform-origin: top center; }
 }
+
+/* A ticket is a fixed-width object: on a narrow screen it scrolls sideways
+   instead of squeezing the code and the QR into unreadable slivers. */
+.pass-page .pass-shell { overflow-x: auto; max-width: 100%; }

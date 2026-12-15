@@ -178,7 +178,24 @@ export default function TicketPass({ pass, passUrl }) {
             background: '#0b0514',
           }}
         />
-        <span style={{ position: 'absolute', top: '50%', left: '-13px', transform: 'translateY(-50%) rotate(90deg)', fontSize: '18px', color: INK_SOFT }}>
+        <span
+          style={{
+            position: 'absolute',
+            top: '-4px',
+            left: '-14px',
+            width: '26px',
+            height: '26px',
+            borderRadius: '50%',
+            background: PAPER,
+            border: `1px solid ${PAPER_EDGE}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '14px',
+            color: INK_SOFT,
+            transform: 'rotate(180deg)',
+          }}
+        >
           ✂
         </span>
       </div>
