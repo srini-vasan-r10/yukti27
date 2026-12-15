@@ -237,12 +237,10 @@ export default function AdminConsolePage() {
         await requestEmailCode(email)
         setOtpSent(true)
         setCode('')
-        setNotice('Code sent. Check that inbox, then type the six digits here.')
+        setNotice('Link sent. Open it from that inbox and you land back here signed in.')
       } else {
-        const next = await verifyEmailCode(email, code)
-        setCode('')
-        setSession(next)
-        await load(next)
+        await requestEmailCode(email)
+        setNotice('Link sent again.')
       }
     } catch (err) {
       const c = (err && err.code) || ''
@@ -332,45 +330,15 @@ export default function AdminConsolePage() {
         <h1 style={{ fontSize: '1.5rem', marginBottom: '6px' }}>Committee console</h1>
         <p style={{ color: '#b9aecb', fontSize: '0.88rem', marginBottom: '20px' }}>
           {otpSent
-            ? 'Type the six-digit code we mailed to that address.'
-            : 'No password. Enter the email your super admin added and we mail you a sign-in code.'}
+            ? 'Open the sign-in link we mailed to that address. It signs you in on this device.'
+            : 'No password. Enter the email your super admin added and we mail you a sign-in link.'}
         </p>
         <form onSubmit={handleSignIn} style={{ display: 'grid', gap: '12px' }}>
           <input style={input} type="email" placeholder="College email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
-          {otpSent && (
-            <input
-              style={{ ...input, letterSpacing: '0.35em', fontFamily: "'JetBrains Mono',monospace" }}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              placeholder="000000"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              required
-            />
-          )}
           <button style={button} type="submit" disabled={busy}>
-            {busy ? 'Working\u2026' : otpSent ? 'Verify code' : 'Email me a code'}
+            {busy ? 'Working\u2026' : otpSent ? 'Send a new link' : 'Email me a sign-in link'}
           </button>
         </form>
-        {otpSent && (
-          <button
-            type="button"
-            style={{ ...ghostButton, marginTop: '10px', width: '100%' }}
-            onClick={async () => {
-              setError('')
-              setNotice('')
-              try {
-                await requestEmailCode(email)
-                setNotice('New code sent.')
-              } catch (err) {
-                setError((err && err.message) || 'Could not send another code.')
-              }
-            }}
-          >
-            Send a new code
-          </button>
-        )}
         {error && <p style={{ color: '#ff9b9b', fontSize: '0.85rem', marginTop: '12px' }}>{error}</p>}
         {notice && <p style={{ color: '#9be3a8', fontSize: '0.85rem', marginTop: '12px' }}>{notice}</p>}
       </div>

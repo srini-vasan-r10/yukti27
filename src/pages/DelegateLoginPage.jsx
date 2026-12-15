@@ -329,31 +329,28 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
         )}
 
         {step === 'code' && (
-          <form onSubmit={verifyCode} noValidate>
-            <p style={{ color: '#cbd5e1', fontSize: '0.9rem', lineHeight: 1.65, margin: '0 0 16px' }}>
-              Code sent to <strong style={{ color: '#F5D77F' }}>{otpEmail}</strong>. It is in the mail from YUKTI ’27
-              (noreply@yuktitsm.com), good for an hour and usable once.
+          <div>
+            <p style={{ color: '#f8fafc', fontSize: '0.95rem', lineHeight: 1.6, margin: '0 0 10px' }}>
+              Check your email. We sent a sign-in link to{' '}
+              <strong style={{ color: '#F5D77F' }}>{otpEmail}</strong>.
             </p>
-            <div style={{ marginBottom: '16px' }}>
-              <label style={labelStyle} htmlFor="dl-code">Six-digit code</label>
-              <input
-                id="dl-code"
-                style={{ ...fieldStyle, letterSpacing: '0.4em', fontFamily: "'JetBrains Mono',monospace", fontSize: '1.15rem' }}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="000000"
-              />
-            </div>
-            <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={busy}>
-              {busy ? 'Checking…' : 'Verify and sign in'}
+            <ol style={{ color: '#cbd5e1', fontSize: '0.88rem', lineHeight: 1.7, paddingLeft: '20px', margin: '0 0 16px' }}>
+              <li>Open the mail from YUKTI ’27 (noreply@yuktitsm.com).</li>
+              <li>Tap “Sign in”. You land back here, signed in on this device.</li>
+            </ol>
+            <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, margin: '0 0 16px' }}>
+              Nothing in the inbox? Look in spam, or send a new link below. The link works once and expires within the hour.
+            </p>
+            <button
+              type="button"
+              className="btn"
+              style={{ width: '100%', justifyContent: 'center' }}
+              onClick={sendCode}
+              disabled={busy || cooldown > 0}
+            >
+              {busy ? 'Sending…' : cooldown > 0 ? `New link in ${cooldown}s` : 'Send a new link'}
             </button>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', marginTop: '16px' }}>
-              <button type="button" className="delegate-link" onClick={sendCode} disabled={busy || cooldown > 0}>
-                {cooldown > 0 ? `New code in ${cooldown}s` : 'Send a new code'}
-              </button>
+            <div style={{ textAlign: 'center', marginTop: '14px' }}>
               <button
                 type="button"
                 className="delegate-link"
@@ -362,7 +359,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
                 Use a different email
               </button>
             </div>
-          </form>
+          </div>
         )}
 
         {step === 'profile' && (

@@ -135,10 +135,12 @@ export default function VolunteerVerifyPage() {
         await requestEmailCode(mail)
         setOtpSent(true)
         setCode('')
-        setNotice(`Code sent to ${mail}. Type the six digits below.`)
+        setNotice(`Sign-in link sent to ${mail}. Open it from that inbox and you land back here signed in.`)
         return
       }
-      const next = await verifyEmailCode(mail, code)
+      await requestEmailCode(mail)
+      setNotice('Link sent again.')
+      return
       setSession(next)
       const row = await fetchMyRole(next.access_token)
       if (!row || !['volunteer', 'super_admin', 'treasurer', 'joint_treasurer'].includes(row.role)) {
