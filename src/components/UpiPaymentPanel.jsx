@@ -38,14 +38,14 @@ function makeCheckCode(length = 6) {
  * docket number in the note, then send the screenshot and the UTR. Nothing here
  * marks anything paid. A committee member does that after looking at the proof.
  */
-export default function UpiPaymentPanel({ regId, amount, email, session, onDone, onBack }) {
+export default function UpiPaymentPanel({ regId, amount, email, session, onDone, onBack, onEdit, initialUtr = '' }) {
   const [choice, setChoice] = useState('upi')
   const [upiHandle, setUpiHandle] = useState(null)
   const [payee, setPayee] = useState('')
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(true)
   const [file, setFile] = useState(null)
-  const [utr, setUtr] = useState('')
+  const [utr, setUtr] = useState(initialUtr || '')
   const [read, setRead] = useState({ state: 'idle', note: '' })
   const [codeEcho, setCodeEcho] = useState('')
   // A short code the delegate has to read off the panel and type in, so a
@@ -327,6 +327,22 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
             </p>
           </form>
         </>
+      )}
+
+      {onEdit && (
+        <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid rgba(197,155,60,0.22)' }}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => onEdit({ utr: utr.trim() })}
+          >
+            Edit team / Edit details
+          </button>
+          <p className="upi-fineprint" style={{ marginTop: '8px' }}>
+            Nothing has been charged yet. Change the team or the arenas and come back to this
+            payment page; it stays the same docket, with the same payment code.
+          </p>
+        </div>
       )}
 
       {onBack && (

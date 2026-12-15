@@ -95,6 +95,8 @@ export default function RegistrationSection({
   // Set while a delegate is changing an existing docket, so the write lands on
   // that docket instead of opening a second one for the same person.
   const [editRegId, setEditRegId] = useState(null)
+  // A UTR typed on the payment page survives going back to edit the team.
+  const [payUtr, setPayUtr] = useState('')
 
   useEffect(() => {
     if (onReceiptModalToggle) onReceiptModalToggle(showReceipt)
@@ -471,6 +473,15 @@ export default function RegistrationSection({
             amount={result.payableAmount}
             email={result.email}
             session={delegate}
+            initialUtr={payUtr}
+            onEdit={(draft) => {
+              // Back to the form with everything still in it, writing to the
+              // docket that already exists: same id, same payment code.
+              setPayUtr((draft && draft.utr) || '')
+              setEditRegId(result.regId)
+              setError('')
+              setPhase('form')
+            }}
             onDone={(payment) => {
               const submitted = { ...result, status: payment.status, utr: payment.utr, paymentCode: payment.code }
               rememberLocally(submitted)

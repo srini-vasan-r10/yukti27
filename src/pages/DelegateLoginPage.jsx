@@ -354,6 +354,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                         email={row.email || session.email}
                         session={session}
                         onDone={() => { setPayRow(null); setDocketTick((n) => n + 1) }}
+                        onEdit={() => { setPayRow(null); startEdit(row) }}
                         onBack={() => setPayRow(null)}
                       />
                     </div>
