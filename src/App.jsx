@@ -11,6 +11,7 @@ const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
 const VolunteerVerifyPage = lazy(() => import('./pages/VolunteerVerifyPage'))
 const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
 const PassViewPage = lazy(() => import('./pages/PassViewPage'))
+const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import OpenRouterChat from './components/OpenRouterChat'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
@@ -26,8 +27,14 @@ import { readEmailLink } from './utils/supabaseAuth'
  * and on /register it also left the home page's canonical tag behind on the
  * registration page.
  */
+// The private AI chat. Not linked from anywhere on the site, not in the
+// sitemap, disallowed in robots.txt and noindex. Change this one line (plus the
+// robots.txt line and the Vercel header rule) to move it.
+const AI_CHAT_PATH = '/yk27-chat-9c4d7e12'
+
 function pageFromLocation() {
   const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
+  if (path === AI_CHAT_PATH) return 'aichat'
   if (path === '/') return 'home'
   if (path.includes('management')) return 'management'
   if (path.includes('cultural')) return 'cultural'
@@ -93,7 +100,8 @@ export default function App() {
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname.toLowerCase()
-      if (path === '/' || path === '') setCurrentPage('home')
+      if (path.replace(/\/+$/, '') === AI_CHAT_PATH) setCurrentPage('aichat')
+      else if (path === '/' || path === '') setCurrentPage('home')
       else if (path.includes('management')) setCurrentPage('management')
       else if (path.includes('cultural')) setCurrentPage('cultural')
       else if (path.includes('register') || path.includes('portal') || path.includes('login')) {
@@ -288,7 +296,7 @@ export default function App() {
       <div className="progress" id="progress-bar"></div>
 
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
-      {currentPage !== 'pass' && (
+      {currentPage !== 'pass' && currentPage !== 'aichat' && (
         <div id="webgl-container">
           <canvas ref={canvasRef} className="hero-canvas" aria-label="3D Strategic Universe Canvas" />
         </div>
@@ -548,6 +556,7 @@ export default function App() {
       )}
 
       {currentPage === 'console' && <AdminConsolePage />}
+      {currentPage === 'aichat' && <AiChatPage />}
       {currentPage === 'volunteerverify' && <VolunteerVerifyPage />}
 
       {currentPage === 'sponsors' && (
@@ -960,7 +969,7 @@ export default function App() {
       {/* The footer waits for the page above it. Rendered during the Suspense
           fallback it sat at the bottom of the viewport and then jumped down
           when the page content arrived, which is what shifted the layout. */}
-      {currentPage !== 'pass' && !hideGlobalFooter && (
+      {currentPage !== 'pass' && currentPage !== 'aichat' && !hideGlobalFooter && (
         <footer className="site-footer creative-footer">
           <div className="footer-top-row">
             <div className="footer-brand-col">

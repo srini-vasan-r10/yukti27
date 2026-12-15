@@ -88,6 +88,7 @@ Disallow: /admin
 Disallow: /spot
 Disallow: /console
 Disallow: /yk27-admin-6d4f21c9
+Disallow: /yk27-chat-9c4d7e12
 Disallow: /pass
 Disallow: /p/
 
