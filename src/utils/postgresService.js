@@ -77,6 +77,7 @@ export const submitToPostgres = async (dossier) => {
 
   const payload = {
     reg_id: dossier.regId,
+    root_reg_id: dossier.rootRegId || null,
     event_id: items[0]?.event_id || null,
     event_title: dossier.event || items.map((item) => item.event_title).join(' \u00b7 '),
     fee_amount: total,

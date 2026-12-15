@@ -645,7 +645,20 @@ export default function AdminConsolePage() {
   }
 
   const baseColumns = [
-    { key: 'reg_id', label: 'Docket', render: (row) => <strong>{row.reg_id}</strong> },
+    {
+      key: 'reg_id',
+      label: 'Docket',
+      render: (row) => (
+        <>
+          <strong>{row.reg_id}</strong>
+          {Number(row.family_size) > 1 && (
+            <div style={{ color: '#F5D77F', fontSize: '0.7rem', marginTop: '2px' }}>
+              linked, {row.family_size} payments
+            </div>
+          )}
+        </>
+      ),
+    },
     { key: 'created_at', label: 'Received', render: (row) => when(row.created_at) },
     { key: 'lead_name', label: 'Lead', render: (row) => <><div>{row.lead_name}</div><div style={{ color: '#a99cbb', fontSize: '0.78rem' }}>{row.college}</div></> },
     { key: 'event_title', label: 'Events', render: eventCell },
@@ -701,6 +714,16 @@ export default function AdminConsolePage() {
     </div>
   )
 
+  const groupDockets = (rows) => {
+    const groups = new Map()
+    ;(rows || []).forEach((row) => {
+      const root = row.root_reg_id || row.reg_id
+      if (!groups.has(root)) groups.set(root, [])
+      groups.get(root).push(row)
+    })
+    return [...groups.entries()].map(([root, groupRows]) => ({ root, rows: groupRows }))
+  }
+
   const registrationTable = (
     <div style={{ ...card, overflowX: 'auto' }}>
       {visible.length === 0 ? (
@@ -713,10 +736,24 @@ export default function AdminConsolePage() {
             <tr>{registrationColumns.map((col) => <th key={col.key} style={headCell}>{col.label}</th>)}</tr>
           </thead>
           <tbody>
-            {visible.map((row) => (
-              <tr key={row.id || row.reg_id}>
-                {registrationColumns.map((col) => <td key={col.key} style={cell}>{col.render(row)}</td>)}
-              </tr>
+            {groupDockets(visible).map((group) => (
+              <React.Fragment key={group.root}>
+                {group.rows.length > 1 && (
+                  <tr>
+                    <td
+                      colSpan={registrationColumns.length}
+                      style={{ ...cell, background: 'rgba(197,155,60,0.09)', color: '#F5D77F', fontSize: '0.76rem', letterSpacing: '0.05em' }}
+                    >
+                      One delegate, {group.rows[0].lead_name || group.rows[0].email}, {group.rows.length} payments, pass {group.root}
+                    </td>
+                  </tr>
+                )}
+                {group.rows.map((row) => (
+                  <tr key={row.id || row.reg_id}>
+                    {registrationColumns.map((col) => <td key={col.key} style={cell}>{col.render(row)}</td>)}
+                  </tr>
+                ))}
+              </React.Fragment>
             ))}
           </tbody>
         </table>

@@ -59,6 +59,7 @@ function Scallops({ side }) {
 export default function TicketPass({ pass, passUrl }) {
   if (!pass) return null
   const arenas = Array.isArray(pass.arenas) ? pass.arenas : []
+  const pendingArenas = Array.isArray(pass.pending_arenas) ? pass.pending_arenas : []
   const code = pass.code || pass.reg_id || ''
   const verified = Boolean(pass.verified)
   const qr = String(passUrl || '').trim()
@@ -137,6 +138,11 @@ export default function TicketPass({ pass, passUrl }) {
               <div style={{ fontSize: '13px', lineHeight: 1.5, color: INK, marginTop: '3px' }}>
                 {arenas.length ? arenas.map((a) => a.title).filter(Boolean).join(' · ') : 'No arena recorded'}
               </div>
+              {pendingArenas.length > 0 && (
+                <div style={{ fontSize: '11px', lineHeight: 1.4, color: '#8a7a5e', marginTop: '3px' }}>
+                  Awaiting payment: {pendingArenas.map((a) => a.title).filter(Boolean).join(' · ')}
+                </div>
+              )}
             </div>
           </div>
 

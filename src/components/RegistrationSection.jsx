@@ -73,6 +73,8 @@ export default function RegistrationSection({
   editDocket = null,
   onDocketEdited = null,
   onBackToDockets = null,
+  // The root docket this delegate already paid for, when they are adding arenas.
+  rootRegId = null,
 }) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
   const [selectedIds, setSelectedIds] = useState([])
@@ -235,6 +237,7 @@ export default function RegistrationSection({
     items.forEach((item) => item.members.forEach((name) => everyMember.add(name)))
     return {
       regId,
+      rootRegId: rootRegId || null,
       items,
       event: selectedEvents.map((event) => event.title).join(' \u00b7 '),
       name: form.name.trim(),
@@ -587,6 +590,11 @@ export default function RegistrationSection({
                 <span className="reg-pill mono">{selectedEvents.length} selected</span>
               </div>
 
+              {rootRegId && !editRegId && (
+                <p style={{ color: '#F5D77F', fontSize: '0.82rem', margin: '0 0 12px' }}>
+                  Adding to docket {rootRegId}. Your pass keeps every arena you hold, and this one is paid separately.
+                </p>
+              )}
               <div className="reg-track mono">Management tracks &middot; 12</div>
               <div className="reg-event-grid">{MANAGEMENT_REGISTRATION_EVENTS.map(renderEventCard)}</div>
 

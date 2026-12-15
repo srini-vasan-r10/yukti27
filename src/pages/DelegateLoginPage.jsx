@@ -69,6 +69,8 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   // Bumped to remount the registration form, so a cancelled docket's payment
   // panel cannot stay open under the cancelled row.
   const [formKey, setFormKey] = useState(0)
+  // Set while the delegate is adding arenas to a docket they already paid for.
+  const [addRoot, setAddRoot] = useState('')
 
   useEffect(() => {
     document.title = "Delegate Registration | YUKTI ’27 · TSM Madurai"
@@ -196,6 +198,16 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     }
   }
 
+  const startAddEvents = (row) => {
+    setEditDocket(null)
+    setAddRoot(row.root_reg_id || row.reg_id)
+    setFormKey((n) => n + 1)
+    if (typeof document !== 'undefined') {
+      const panel = document.getElementById('register')
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
   const startEdit = (row) => {
     setError('')
     setNotice('')
@@ -288,6 +300,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       <a className="btn" href={`/p/${encodeURIComponent(row.payment_code)}`} style={{ textDecoration: 'none' }}>
                         Open your pass
                       </a>
+                      <button type="button" className="btn ghost" onClick={() => startAddEvents(row)}>
+                        Add more events
+                      </button>
                       <span style={{ color: '#94a3b8', fontSize: '0.76rem', alignSelf: 'center' }}>
                         Download it as a PDF there, or ask for it by mail.
                       </span>
@@ -355,8 +370,10 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
               headingLevel={1}
               onReceiptModalToggle={onReceiptModalToggle}
               editDocket={editDocket}
+              rootRegId={addRoot}
               onDocketEdited={() => { setEditDocket(null); setDocketTick((n) => n + 1) }}
               onBackToDockets={() => {
+                setAddRoot('')
                 setDocketTick((n) => n + 1)
                 if (typeof document !== 'undefined') {
                   const panel = document.getElementById('my-docket')
