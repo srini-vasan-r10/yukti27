@@ -110,13 +110,23 @@ export default async function handler(req: Request) {
     if (!link.ok) return json({ error: 'could not mint a session' }, 500)
     const minted = await link.json()
     const token = minted?.properties?.hashed_token || minted?.hashed_token || ''
-    const verify = await fetch(`${SUPABASE_URL}/auth/v1/verify`, {
-      method: 'POST',
-      headers: { apikey: SERVICE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'magiclink', token_hash: token }),
-    })
-    if (!verify.ok) return json({ error: 'could not open the session' }, 500)
-    const session = await verify.json()
+    const shapes = [
+      { type: 'magiclink', token_hash: token },
+      { type: 'magiclink', token },
+      { type: 'email', token_hash: token },
+    ]
+    let session: Record<string, unknown> = {}
+    let detail = ''
+    for (const shape of shapes) {
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/verify`, {
+        method: 'POST',
+        headers: { apikey: SERVICE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(shape),
+      })
+      if (r.ok) { session = await r.json(); break }
+      detail = `${JSON.stringify(shape)} -> ${await r.text()}`
+    }
+    if (!session.access_token) return json({ error: 'could not open the session', detail: detail.slice(0, 300) }, 500)
     return json({
       access_token: session.access_token,
       refresh_token: session.refresh_token,
