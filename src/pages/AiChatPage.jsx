@@ -121,7 +121,7 @@ export default function AiChatPage() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <span className="mono" style={{ fontSize: '0.68rem', color: '#9b93a8' }}>
-            {model || 'OpenRouter free model'}
+            {model || 'YUKTI ’27'}
           </span>
           {messages.length > 0 && (
             <button
@@ -160,8 +160,9 @@ export default function AiChatPage() {
         {messages.length === 0 && (
           <div style={{ margin: 'auto', maxWidth: '520px', textAlign: 'center', color: '#a79fb3' }}>
             <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.6 }}>
-              Nothing fed in yet. This is a plain conversation with the model: no event data,
-              no site knowledge base. Ask it anything to test it.
+              Ask about YUKTI ’27: the tracks, fees, team sizes, dates, venue, the pass,
+              or how to register. Answers come from the site's own data. If something is
+              not decided yet, it says so instead of guessing.
             </p>
           </div>
         )}
@@ -227,7 +228,7 @@ export default function AiChatPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Ask anything…"
+          placeholder="Ask about YUKTI ’27…"
           style={{
             flex: 1,
             resize: 'none',
