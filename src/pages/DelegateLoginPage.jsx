@@ -66,6 +66,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const [editDocket, setEditDocket] = useState(null)
   const [cancelConfirm, setCancelConfirm] = useState('')
   const [cancelBusy, setCancelBusy] = useState(false)
+  // Bumped to remount the registration form, so a cancelled docket's payment
+  // panel cannot stay open under the cancelled row.
+  const [formKey, setFormKey] = useState(0)
 
   useEffect(() => {
     document.title = "Delegate Registration | YUKTI ’27 · TSM Madurai"
@@ -213,6 +216,8 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
       setCancelConfirm('')
       setNotice('Docket cancelled. Nothing was charged for it, and the committee can still see it.')
       if (editDocket && editDocket.reg_id === regId) setEditDocket(null)
+      setPayRow(null)
+      setFormKey((n) => n + 1)
       setDocketTick((n) => n + 1)
     } catch (err) {
       setError(err.message || 'Could not cancel this docket.')
@@ -345,6 +350,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
 
           {REGISTRATION_OPEN ? (
             <RegistrationSection
+              key={formKey}
               delegate={session}
               headingLevel={1}
               onReceiptModalToggle={onReceiptModalToggle}
