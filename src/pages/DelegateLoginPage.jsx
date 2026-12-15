@@ -42,7 +42,7 @@ const labelStyle = {
   marginBottom: '7px',
 }
 
-export default function DelegateLoginPage({ onReceiptModalToggle }) {
+export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChange }) {
   // No passwords on this page: an email, a six-digit code, and the profile a
   // first-time delegate fills in before their docket opens.
   const [step, setStep] = useState('email') // 'email' | 'code' | 'profile'
@@ -65,6 +65,12 @@ export default function DelegateLoginPage({ onReceiptModalToggle }) {
   useEffect(() => {
     document.title = "Delegate Registration | YUKTI ’27 · TSM Madurai"
   }, [])
+
+  // The top bar says "Login" only when nobody is signed in, so every change of
+  // session here is passed up to the shell.
+  useEffect(() => {
+    if (onSessionChange) onSessionChange(session)
+  }, [session])
 
   const reset = () => { setError(''); setNotice('') }
 

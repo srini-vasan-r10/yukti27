@@ -15,6 +15,7 @@ import { readSiteValue } from './paymentProofService'
 import { renderPassPdf } from './passPdf'
 
 const REST = `${SUPABASE_URL}/rest/v1`
+const PASS_MAIL = `${SUPABASE_URL}/functions/v1/pass-mail`
 
 export const DEFAULT_PASS_BASE = 'https://www.yuktitsm.com/p/'
 export const DEFAULT_MAIL_FROM = 'sv100204@gmail.com'
@@ -161,17 +162,53 @@ export async function sendPassEmail(pass, provider, pdf) {
 }
 
 /**
+ * Our own mailer, used when no Apps Script endpoint is configured. The
+ * function reads the address off the caller's session, so a delegate can only
+ * ever mail their own pass and the recipient is never taken from here.
+ */
+async function mailThroughFunction(pass, pdf, token) {
+  try {
+    const res = await fetch(PASS_MAIL, {
+      method: 'POST',
+      headers: authHeaders(token),
+      body: JSON.stringify({
+        reg_id: pass.reg_id,
+        pdf_base64: pdf.base64,
+        filename: pdf.filename,
+      }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (res.ok && body && body.sent === true) return { sent: true, to: body.to || pass.email }
+    return { sent: false, reason: (body && body.error) || `http_${res.status}` }
+  } catch {
+    return { sent: false, reason: 'network_error' }
+  }
+}
+
+/**
+ * The delegate's own button: mail the pass on this session's docket to the
+ * address that signed in. Nothing is claimed on the console side, because a
+ * delegate asking for their own copy must not mark the docket as mailed.
+ */
+export async function emailMyPass(pass, url, token) {
+  if (!token) return { sent: false, reason: 'signed_out' }
+  if (!pass || !pass.reg_id) return { sent: false, reason: 'no_pass' }
+  let pdf
+  try {
+    pdf = await renderPassPdf(pass, url)
+  } catch {
+    return { sent: false, reason: 'pdf_failed' }
+  }
+  return mailThroughFunction(pass, pdf, token)
+}
+
+/**
  * Verify-then-send in one press: issue the pass, claim the send, mail it, and
  * give the claim back if the mail did not go.
  */
 export async function sendPass(regId, token, email) {
-  // Check the provider before the claim: a send that cannot happen must not
-  // leave the docket marked as mailed, even if the operator closes the tab.
   const provider = await mailProvider(token)
   const pass = await issuePass(regId, token)
-  if (!provider) {
-    return { sent: false, already: false, pass, reason: 'no_mail_provider' }
-  }
   const target = (pass && pass.email) || email || ''
   // Draw the PDF before the claim: a pass that cannot be attached is not sent.
   let pdf
@@ -185,7 +222,8 @@ export async function sendPass(regId, token, email) {
     return { sent: false, already: true, pass, reason: 'already_sent' }
   }
   const passSentAt = claim.sent_at || ''
-  const mail = await sendPassEmail(pass, provider, pdf)
+  // A configured Apps Script endpoint wins; otherwise our own function sends it.
+  const mail = provider ? await sendPassEmail(pass, provider, pdf) : await mailThroughFunction(pass, pdf, token)
   if (!mail.sent) {
     try {
       await releasePassSend(regId, token)

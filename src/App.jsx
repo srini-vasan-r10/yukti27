@@ -339,7 +339,7 @@ export default function App() {
               style={{ marginTop: '14px', width: '100%' }}
               onClick={() => navigateTo('portal')}
             >
-              Login
+              {userSession ? 'My docket' : 'Login'}
             </button>
           )}
         </nav>
@@ -454,7 +454,7 @@ export default function App() {
           </div>
 
           <button className="btn topbar-cta-btn" onClick={() => navigateTo('portal')}>
-            Login
+            {userSession ? 'My docket' : 'Login'}
           </button>
 
           {/* Mobile Burger Button */}
@@ -532,7 +532,7 @@ export default function App() {
       )}
 
       {currentPage === 'portal' && (
-        <DelegateLoginPage onReceiptModalToggle={setHideGlobalFooter} />
+        <DelegateLoginPage onReceiptModalToggle={setHideGlobalFooter} onSessionChange={setUserSession} />
       )}
 
       {currentPage === 'console' && <AdminConsolePage />}

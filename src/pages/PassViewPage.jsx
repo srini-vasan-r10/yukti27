@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import TicketPass from '../components/TicketPass'
-import { fetchPassByCode, passUrl, sendPass } from '../utils/passService'
+import { fetchPassByCode, passUrl, emailMyPass } from '../utils/passService'
 import { downloadPassPdf } from '../utils/passPdf'
 import { loadSession } from '../utils/supabaseAuth'
 import '../styles/pass.css'
@@ -83,9 +83,12 @@ export default function PassViewPage() {
                   setBusy('mail')
                   try {
                     const session = loadSession()
-                    const out = await sendPass(state.pass.reg_id, session && session.access_token, state.pass.email)
-                    if (out && out.sent) setNote(`Sent to ${out.to || state.pass.email}.`)
-                    else if (out && out.already) setNote(`Already mailed to ${state.pass.email}.`)
+                    const out = await emailMyPass(state.pass, state.url, session && session.access_token)
+                    if (out && out.sent) setNote(`Sent to ${out.to || state.pass.email}. It should arrive in a minute.`)
+                    else if (out && out.reason === 'signed_out') setNote('Sign in with your email on the registration page, then press this again. The pass goes to the address that signed in.')
+                    else if (out && out.reason === 'wait') setNote('A pass just went out to you. Give it a minute, then try again.')
+                    else if (out && out.reason === 'not_your_pass') setNote('This pass belongs to a different address. Sign in with the email you registered with.')
+                    else if (out && out.reason === 'not_verified') setNote('The pass goes out once the committee verifies the payment.')
                     else setNote('The pass could not be mailed just now. Download the PDF instead.')
                   } catch (err) {
                     setNote((err && err.message) || 'The pass could not be mailed just now.')
