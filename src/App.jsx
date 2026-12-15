@@ -175,6 +175,18 @@ export default function App() {
     }
   }
 
+  // The home hackathon band books the hackathon itself: the portal opens with
+  // that one arena already ticked.
+  const enterHackathon = () => {
+    try { localStorage.setItem('yukti_preselected_event', 'hackathon-nexus') } catch { /* private mode */ }
+    navigateTo('portal')
+  }
+
+  const openHackathonBrief = () => {
+    navigateTo('management')
+    scrollToHash('hackathon-title')
+  }
+
   // A notification row with links in public/notifications.json opens the page it
   // is about; the panel closes first, exactly as the bell closes it.
   const openNotification = (href) => {
@@ -851,6 +863,33 @@ export default function App() {
                 </div>
                 <div className="portal-card-foot">
                   <span>Explore 10 Cultural Tracks</span>
+                </div>
+              </div>
+            </div>
+
+            {/* The hackathon is the twelfth management track, so it gets its own
+                band rather than a third card: it should never read as one entry
+                among the twenty-two. */}
+            <div className="home-hack-strip">
+              <div className="home-hack-strip-main">
+                <span className="home-hack-kicker">Flagship track · the twelfth management track</span>
+                <strong className="home-hack-title">HACKATHON</strong>
+                <span className="home-hack-sub">
+                  AI for Business Reinvention · teams of 2&ndash;3 · open to engineering students
+                </span>
+              </div>
+              <div className="home-hack-strip-side">
+                <div className="home-hack-prize">
+                  <span>Prize pool</span>
+                  <strong>&#8377;50,000</strong>
+                </div>
+                <div className="home-hack-actions">
+                  <button type="button" className="btn" onClick={enterHackathon}>
+                    Enter the Hackathon
+                  </button>
+                  <button type="button" className="home-hack-link" onClick={openHackathonBrief}>
+                    Read the brief &rarr;
+                  </button>
                 </div>
               </div>
             </div>
