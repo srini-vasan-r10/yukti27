@@ -13,6 +13,23 @@ import { canReadUtr, readUtrFromImage } from '../utils/utrOcr'
 
 const rupees = (value) => `\u20b9${Number(value || 0).toLocaleString('en-IN')}`
 
+// No I, O, 0 or 1: a code meant to be read off a screen and typed back should
+// never be ambiguous about which character it is.
+const CHECK_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+/** Six characters from the browser's random source, not from a pattern. */
+function makeCheckCode(length = 6) {
+  const bytes = new Uint32Array(length)
+  try {
+    window.crypto.getRandomValues(bytes)
+  } catch {
+    for (let i = 0; i < length; i += 1) bytes[i] = Math.floor(Math.random() * 4294967296)
+  }
+  let out = ''
+  for (let i = 0; i < length; i += 1) out += CHECK_CODE_ALPHABET[bytes[i] % CHECK_CODE_ALPHABET.length]
+  return out
+}
+
 /**
  * YUKTI '27 — the payment step of a docket.
  *
@@ -31,7 +48,10 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
   const [utr, setUtr] = useState('')
   const [read, setRead] = useState({ state: 'idle', note: '' })
   const [codeEcho, setCodeEcho] = useState('')
-  const [copied, setCopied] = useState(false)
+  // A short code the delegate has to read off the panel and type in, so a
+  // payment cannot be followed by a mindless fast submit. Generated once per
+  // open panel, from the browser's own random source.
+  const [captcha] = useState(() => makeCheckCode())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -132,39 +152,13 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
     readScreenshot(picked)
   }
 
-  /** Copies the payment code, so nobody has to read it off the top of the panel
-   *  and retype it from memory. Falls back to a selectable range where the
-   *  clipboard API is blocked. */
-  const copyCode = async () => {
-    const value = String(code || '')
-    if (!value) return
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(value)
-      } else {
-        const box = document.createElement('textarea')
-        box.value = value
-        box.style.position = 'fixed'
-        box.style.opacity = '0'
-        document.body.appendChild(box)
-        box.select()
-        document.execCommand('copy')
-        box.remove()
-      }
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setError(`Could not copy. The code is ${value}`)
-    }
-  }
-
   const submit = async (event) => {
     event.preventDefault()
     setError('')
     if (!file) { setError('Attach the screenshot of your payment first.'); return }
     if (utr.trim().length < 6) { setError('Type the UTR or reference number from your UPI app.'); return }
-    if (code && codeEcho.trim().toUpperCase() !== code.toUpperCase()) {
-      setError(`Type the code exactly as shown above: ${code}`)
+    if (codeEcho.trim().toUpperCase() !== captcha) {
+      setError('Type the six-character code exactly as it is shown above the field.')
       return
     }
 
@@ -233,11 +227,6 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
           <div className="upi-code-block">
             <div className="upi-code-label mono">Your payment code</div>
             <div className="upi-code">{code || '\u2014'}</div>
-            {code && (
-              <button type="button" className="upi-copy" onClick={copyCode}>
-                {copied ? 'Copied' : 'Copy this code'}
-              </button>
-            )}
             <div className="upi-code-line">
               Your docket number goes into the UPI note where your app keeps it. Some apps drop the
               note, so the UTR / reference number you type below is what the committee matches your
@@ -273,7 +262,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
           <ol className="upi-steps">
             <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app. Your docket number <span className="mono">{regId}</span> rides in the note when your app keeps it.</li>
             <li><strong>Take a screenshot</strong> of the payment confirmation.</li>
-            <li><strong>Upload the screenshot below</strong>, then type the UTR / reference number from your app and your payment code. The UTR is how the committee finds your payment.</li>
+            <li><strong>Upload the screenshot below</strong>, then type the UTR / reference number from your app and the six-character code shown beside it. The UTR is how the committee finds your payment.</li>
             <li>A committee member checks it and marks it verified. <strong>That</strong> is what makes it paid.</li>
           </ol>
 
@@ -307,23 +296,20 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
                 )}
               </div>
               <div className="field-group">
-                <label className="mono">Your payment code *</label>
-                {/* The code itself sits on the field it is typed into, so nobody
-                    scrolls up to read it and back down to type it. */}
+                <label className="mono">Type the code shown *</label>
+                {/* The code to type sits on the field it is typed into, so
+                    nobody scrolls up to read it and back down to type it. */}
                 <div className="upi-code-echo">
-                  <span className="mono">{code || '\u2014'}</span>
-                  {code && (
-                    <button type="button" className="upi-copy" onClick={copyCode}>
-                      {copied ? 'Copied' : 'Copy'}
-                    </button>
-                  )}
+                  <span className="mono upi-check-code">{captcha}</span>
                 </div>
                 <input
                   className="portal-input mono"
                   value={codeEcho}
-                  onChange={(e) => setCodeEcho(e.target.value)}
-                  placeholder={code || 'YKT-XXXXXX'}
-                  aria-label="Type your payment code to confirm"
+                  onChange={(e) => setCodeEcho(e.target.value.toUpperCase())}
+                  placeholder="Six characters, as shown"
+                  aria-label="Type the six-character code shown above the field"
+                  autoComplete="off"
+                  maxLength={8}
                 />
               </div>
             </div>
