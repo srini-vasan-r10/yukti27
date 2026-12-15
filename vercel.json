@@ -47,6 +47,18 @@
   ],
   "rewrites": [
     {
+      "source": "/sponsors",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/confirm/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/confirm",
+      "destination": "/index.html"
+    },
+    {
       "source": "/yk27-check-4b8e1d/(.*)",
       "destination": "/"
     },
