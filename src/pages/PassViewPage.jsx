@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import TicketPass from '../components/TicketPass'
 import { fetchPassByCode, passUrl, emailMyPass } from '../utils/passService'
 import { downloadPassPdf } from '../utils/passPdf'
@@ -54,7 +55,24 @@ export default function PassViewPage() {
         )}
         {state.pass && (
           <>
-            <TicketPass pass={state.pass} passUrl={state.url} />
+            <div className="pass-ticket-view">
+              <TicketPass pass={state.pass} passUrl={state.url} />
+            </div>
+            <section className="pass-mobile-view" aria-label="Digital delegate pass">
+              <div className="pass-mobile-heading mono gold">YUKTI '27 · DELEGATE PASS</div>
+              <div className="pass-mobile-qr">
+                <QRCodeSVG
+                  value={state.url}
+                  size={280}
+                  bgColor="#ffffff"
+                  fgColor="#0b0514"
+                  level="M"
+                  title="Scan to open this delegate pass"
+                />
+              </div>
+              <div className="pass-mobile-code-label">PASS CODE</div>
+              <div className="pass-mobile-code">{state.pass.code || state.pass.reg_id}</div>
+            </section>
             <div className="pass-actions">
               <button
                 type="button"
@@ -72,7 +90,7 @@ export default function PassViewPage() {
                   }
                 }}
               >
-                {busy === 'pdf' ? 'Drawing the PDF…' : 'Download PDF'}
+                {busy === 'pdf' ? 'Drawing the PDF…' : <><span className="pass-desktop-label">Download PDF</span><span className="pass-mobile-label">Download pass</span></>}
               </button>
               <button
                 type="button"
