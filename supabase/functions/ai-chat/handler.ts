@@ -280,12 +280,17 @@ export default async function handler(req: Request) {
   if (orKey) {
     const attempt = await askOpenRouter(orKey, messages)
     if (attempt.answer) return json(attempt.answer, 200, origin)
+    // Both providers failed. A delegate gets one plain line; the detail goes in
+    // "debug", which the page does not show, so nothing technical reaches them.
     return json(
       {
-        error: attempt.error || 'No model answered.',
-        detail: attempt.detail,
-        hint: attempt.hint,
-        cloudflare: cloudflareErrors.slice(0, 3),
+        error: 'The assistant is busy right now. Please try again in a minute.',
+        debug: {
+          openrouter: attempt.error || 'no answer',
+          detail: attempt.detail,
+          hint: attempt.hint,
+          cloudflare: cloudflareErrors.slice(0, 3),
+        },
       },
       502,
       origin,
@@ -293,7 +298,10 @@ export default async function handler(req: Request) {
   }
 
   return json(
-    { error: 'No model answered.', cloudflare: cloudflareErrors.slice(0, 3) },
+    {
+      error: 'The assistant is busy right now. Please try again in a minute.',
+      debug: { cloudflare: cloudflareErrors.slice(0, 3) },
+    },
     502,
     origin,
   )
