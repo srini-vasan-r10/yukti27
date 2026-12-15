@@ -182,8 +182,8 @@ for (const file of copySources) {
 lines.push('THE HACKATHON: WHO CAN ENTER AND HOW TO NAME IT')
 lines.push('- Twelve management tracks: eleven arenas plus the flagship hackathon. The hackathon is part of the twelve and runs apart from the eleven arenas.')
 lines.push('- Do not call it "track 12" as if that were its name, and do not say it is outside the twelve. It is the flagship hackathon.')
-lines.push('- Open to engineering students, undergraduate and postgraduate, every year of the course including the first year. There is no year-of-study or final-year restriction.')
-lines.push('- Not open to management, commerce, arts or any other non-engineering student.')
+lines.push('- Who can enter: any engineering student, undergraduate or postgraduate, in any year of the course. First year and final year both qualify; there is no year-of-study restriction.')
+lines.push('- Who cannot enter: management, commerce, arts and any other non-engineering student.')
 lines.push('')
 
 if (prose.length) {
