@@ -114,7 +114,7 @@ export async function hydrateProfile(session) {
 }
 
 /**
- * Mails a six-digit sign-in code. Supabase Auth sends it: the mail template
+ * Mails an eight-digit sign-in code. Supabase Auth sends it: the mail template
  * carries {{ .Token }}, so the delegate types the code rather than clicking a
  * link. A failure is reported as a failure - we never quietly send a different
  * kind of mail, because the page would then promise a code that never came.
@@ -144,7 +144,7 @@ export async function requestEmailCode(email) {
 }
 
 /**
- * Exchanges the mailed six-digit code for a session.
+ * Exchanges the mailed eight-digit code for a session.
  */
 export async function verifyEmailCode(email, code) {
   const target = String(email || '').trim().toLowerCase()
@@ -217,7 +217,7 @@ function jwtEmail(token) {
 }
 
 /**
- * The mail carries both a six-digit code and a one-click link. This reads the
+ * The mail carries both an eight-digit code and a one-click link. This reads the
  * session out of the link when someone taps it instead of typing the code.
  * Returns the session, or null when the URL has no sign-in tokens in it.
  */
