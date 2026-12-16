@@ -1192,6 +1192,7 @@ export default function AdminConsolePage() {
         {[
           ['Collected', finance?.totals?.collected, '#9be3a8'],
           ['Pending', finance?.totals?.pending, '#F5D77F'],
+          ['Voided', finance?.totals?.voided, '#ff9b9b'],
           ['Rejected', finance?.totals?.rejected, '#ffb4a2'],
           ['Dockets', finance?.totals?.dockets, '#EDE6F5'],
         ].map(([label, value, color]) => (
