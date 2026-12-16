@@ -444,7 +444,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
               />
             </div>
             <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, margin: '0 0 18px' }}>
-              No password. We mail a six-digit code to that address; type it on the next screen and you are in.
+              No password. We mail a sign-in code to that address; type it on the next screen and you are in.
               A new address creates the account in the same step.
             </p>
             <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={busy}>
