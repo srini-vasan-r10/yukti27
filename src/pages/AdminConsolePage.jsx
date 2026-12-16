@@ -622,32 +622,32 @@ export default function AdminConsolePage() {
   }
 
   const doVoid = async (row) => {
-    setActionError('')
-    setActionNotice('')
+    setError('')
+    setNotice('')
     if (!String(voidReason).trim()) {
-      setActionError('Say why this docket is being voided. That line goes on the record.')
+      setError('Say why this docket is being voided. That line goes on the record.')
       return
     }
     setActionBusy('void')
     try {
       const fresh = (await ensureFreshSession(session)) || session
       const result = await voidDocket(row.reg_id, String(voidReason).trim(), actorName, fresh.access_token)
-      setActionNotice(`${result.code || row.reg_id} voided. It is out of the lists and its pass no longer opens the gate. The money line stays in the finance CSV, marked Voided.`)
+      setNotice(`${result.code || row.reg_id} voided. It is out of the lists and its pass no longer opens the gate. The money line stays in the finance CSV, marked Voided.`)
       setVoidReason('')
       setVoidConfirm(false)
       setDetail(null)
       await refresh()
       await reloadConsoleLog(fresh.access_token)
     } catch (err) {
-      setActionError(err.message || 'The void did not go through.')
+      setError(err.message || 'The void did not go through.')
     } finally {
       setActionBusy('')
     }
   }
 
   const runExport = async (kind) => {
-    setActionError('')
-    setActionNotice('')
+    setError('')
+    setNotice('')
     setExportBusy(kind)
     try {
       const fresh = (await ensureFreshSession(session)) || session
@@ -658,10 +658,10 @@ export default function AdminConsolePage() {
       // that could not be recorded does not happen.
       await logExport(kind, built.rows, built.detail, actorName, fresh.access_token)
       downloadCsv(built.filename, built.csv)
-      setActionNotice(`${built.filename} saved to this device: ${built.rows} ${kind === 'entries' ? 'dockets' : 'money rows'}. The download is written into the audit.`)
+      setNotice(`${built.filename} saved to this device: ${built.rows} ${kind === 'entries' ? 'dockets' : 'money rows'}. The download is written into the audit.`)
       await reloadConsoleLog(fresh.access_token)
     } catch (err) {
-      setActionError(err.message || 'The export did not run.')
+      setError(err.message || 'The export did not run.')
     } finally {
       setExportBusy('')
     }
