@@ -3092,7 +3092,10 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
     -webkit-overflow-scrolling:touch;
     overscroll-behavior:contain;
   }
-  .yconsole-input{font-size:16px;min-height:32px}
+  /* 16px keeps iOS from zooming the page when the field takes focus; the
+     scale draws the text at the console's own size, so typed commands sit
+     in the same type as the output around them. */
+  .yconsole-input{font-size:16px;min-height:32px;transform:scale(.76);transform-origin:0 50%}
   .yconsole-prompt{padding-bottom:4px}
   .hack-console-btn{min-height:44px;padding:12px 18px;font-size:.76rem;opacity:.85}
 }
@@ -3100,6 +3103,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 body.yconsole-open .topbar{display:none}
 .yconsole-input{flex:0 1 auto;min-width:1ch;caret-color:transparent;
   padding:0;margin:0;box-sizing:content-box;letter-spacing:0}
+.yconsole-input.has-text{caret-color:var(--gold-figure)}
 .yconsole-input::selection{background:rgba(245,215,127,.25)}
 
 /* ── Hero prize pool highlight ── */

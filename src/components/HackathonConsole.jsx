@@ -741,7 +741,7 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
             <span className="prompt">yukti27@tsm</span><span className="path">:{cwd}$</span>{' '}
             <input
               ref={inputRef}
-              className="yconsole-input"
+              className={input ? 'yconsole-input has-text' : 'yconsole-input'}
               style={{ width: `calc(${Math.max(1, input.length)}ch + 1px)` }}
               value={input}
               spellCheck="false"
