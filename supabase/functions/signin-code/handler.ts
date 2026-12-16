@@ -50,14 +50,14 @@ const json = (body: unknown, status = 200) =>
 const clean = (value: unknown) => String(value || '').trim().toLowerCase()
 
 async function hash(email: string, code: string) {
- const data = new TextEncoder().encode(\`${email}:${code}:${SERVICE_KEY}\`)
+ const data = new TextEncoder().encode(`${email}:${code}:${SERVICE_KEY}`)
  const digest = await crypto.subtle.digest('SHA-256', data)
  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 /* ── one template, used by every sender ─────────────────────────── */
 function mailBody(code: string) {
- return \` 
+ return ` 
  
  
  YUKTI ’27 
@@ -67,7 +67,7 @@ function mailBody(code: string) {
  Type it on the registration page. One use, ten minutes. 
  If you did not ask for this, ignore this mail. 
  
- \`
+ `
 }
 
 /* ── the shared secret the Apps Script checks (same one the pass mail uses) ── */
@@ -88,7 +88,7 @@ async function mailSecret(admin: ReturnType) {
 type Sent = { ok: boolean; detail: string }
 
 function mailText(code: string) {
- return \`YUKTI ’27 — INTANGIBLES · TSM MADURAI\n\nYour sign-in code: ${code}\n\nType it on the registration page. One use, ten minutes.\n\nIf you did not ask for this, ignore this mail.\`
+ return `YUKTI ’27 — INTANGIBLES · TSM MADURAI\n\nYour sign-in code: ${code}\n\nType it on the registration page. One use, ten minutes.\n\nIf you did not ask for this, ignore this mail.`
 }
 
 async function sendBrevo(to: string, html: string, text: string): Promise {
@@ -106,9 +106,9 @@ async function sendBrevo(to: string, html: string, text: string): Promise {
  }),
  })
  if (res.ok) return { ok: true, detail: '' }
- return { ok: false, detail: \`brevo ${res.status} ${(await res.text()).slice(0, 160)}\` }
+ return { ok: false, detail: `brevo ${res.status} ${(await res.text()).slice(0, 160)}` }
  } catch (err) {
- return { ok: false, detail: \`brevo threw ${String(err).slice(0, 160)}\` }
+ return { ok: false, detail: `brevo threw ${String(err).slice(0, 160)}` }
  }
 }
 
@@ -129,15 +129,15 @@ async function sendGoogle(url: string, to: string, html: string, text: string, s
  reply_to: SENDER_EMAIL,
  }),
  })
- const text = (await res.text()).slice(0, 200)
+ const raw = (await res.text()).slice(0, 200)
  let ok = res.ok
  try {
- const parsed = JSON.parse(text)
+ const parsed = JSON.parse(raw)
  if (parsed && (parsed.result === 'error' || parsed.ok === false)) ok = false
  } catch { /* non-JSON body: trust the status */ }
- return { ok, detail: \`google ${res.status} ${text}\` }
+ return { ok, detail: `google ${res.status} ${raw}` }
  } catch (err) {
- return { ok: false, detail: \`google threw ${String(err).slice(0, 160)}\` }
+ return { ok: false, detail: `google threw ${String(err).slice(0, 160)}` }
  }
 }
 
@@ -180,7 +180,7 @@ async function deliver(admin: ReturnType, to: string, html: string, text: string
  for (const step of steps) {
  const cap = DAILY_CAP[step.sender] || 0
  if (cap > 0 && (await usedToday(admin, step.sender)) >= cap) {
- skipped.push(\`${step.sender}: daily allowance spent\`)
+ skipped.push(`${step.sender}: daily allowance spent`)
  continue
  }
  const result = await step.send()
@@ -249,9 +249,9 @@ export default async function handler(req: Request) {
  await admin.from('signin_codes').update({ used_at: new Date().toISOString() }).eq('id', row.id)
 
  // Mint a real session: an admin magic link, redeemed on the spot.
- const link = await fetch(\`${SUPABASE_URL}/auth/v1/admin/generate_link\`, {
+ const link = await fetch(`${SUPABASE_URL}/auth/v1/admin/generate_link`, {
  method: 'POST',
- headers: { apikey: SERVICE_KEY, Authorization: \`Bearer ${SERVICE_KEY}\`, 'Content-Type': 'application/json' },
+ headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' },
  body: JSON.stringify({ type: 'magiclink', email }),
  })
  if (!link.ok) return json({ error: 'could not mint a session' }, 500)
@@ -265,13 +265,13 @@ export default async function handler(req: Request) {
  let session: Record<string, unknown> = {}
  let detail = ''
  for (const shape of shapes) {
- const r = await fetch(\`${SUPABASE_URL}/auth/v1/verify\`, {
+ const r = await fetch(`${SUPABASE_URL}/auth/v1/verify`, {
  method: 'POST',
  headers: { apikey: SERVICE_KEY, 'Content-Type': 'application/json' },
  body: JSON.stringify(shape),
  })
  if (r.ok) { session = await r.json(); break }
- detail = \`${JSON.stringify(shape)} -> ${await r.text()}\`
+ detail = `${JSON.stringify(shape)} -> ${await r.text()}`
  }
  if (!session.access_token) return json({ error: 'could not open the session', detail: detail.slice(0, 300) }, 500)
  return json({
