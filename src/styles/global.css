@@ -2878,7 +2878,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   --hk-dim:#9d8ac9;
   --hk-line:rgba(245,215,127,0.20);
   --hk-hair:rgba(255,255,255,0.09);
-  margin:8px calc(50% - 50vw) 34px;
+  margin:8px 0 34px;
   padding:clamp(44px,6vw,84px) 7vw clamp(38px,5vw,68px);
   background:
     radial-gradient(900px 420px at 10% -20%, rgba(120,70,190,0.22), transparent 62%),

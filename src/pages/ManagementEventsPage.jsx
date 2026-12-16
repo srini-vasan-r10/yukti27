@@ -107,7 +107,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
             <div className="hk-grid">
               <div className="hk-lead">
                 <div className="hk-count">
-                  <span className="hk-mono">01 / 12</span>
+                  <span className="hk-mono">12 / 12</span>
                   <span className="hk-rule" aria-hidden="true" />
                 </div>
                 <p className="hk-mono hk-eyebrow">Flagship hackathon · shown on its own</p>
