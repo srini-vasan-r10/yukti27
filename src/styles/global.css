@@ -2913,7 +2913,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .hack-flagship-side{min-width:0}
 .hack-flagship-side .hack-term{margin-top:0}
 .hack-prize-row{
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
   gap:12px;margin:20px 0 0;
 }
 .hack-prize{
@@ -2996,7 +2996,6 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 @media(max-width:640px){
   .hack-flagship-body{padding:22px 18px 24px}
   .hack-prize-row{grid-template-columns:1fr 1fr}
-  .hack-prize.is-lead{grid-column:1 / -1}
   .hack-flagship-head{padding:10px 14px}
   .hack-flagship-flag{margin-left:0}
   .hack-flagship-actions .btn,
