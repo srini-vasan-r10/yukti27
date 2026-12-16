@@ -104,9 +104,18 @@ create index if not exists console_audit_action_idx on public.console_audit (act
 alter table public.console_audit enable row level security;
 
 drop policy if exists console_audit_read on public.console_audit;
+-- The same people who can open the Audit tab: the officers and the money
+-- roles. Written out here rather than through a helper, because the role list
+-- is the thing being decided and it should read as one line.
 create policy console_audit_read on public.console_audit
   for select to authenticated
-  using (public.has_role(array['super_admin', 'president', 'vice_president', 'treasurer', 'joint_treasurer']));
+  using (exists (
+    select 1
+      from public.roles r
+     where lower(r.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+       and r.is_active
+       and r.role in ('super_admin', 'president', 'vice_president', 'treasurer', 'joint_treasurer')
+  ));
 
 grant select on public.console_audit to authenticated;
 
