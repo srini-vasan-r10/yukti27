@@ -1,0 +1,194 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
+
+/**
+ * YUKTI '27 — the assistant, as a floating mascot on the home page.
+ *
+ * The mascot opens a small chat panel over the page. It talks to the same
+ * ai-chat edge function as the private chat page, so the model key stays on the
+ * server and the same guardrails and site facts apply.
+ */
+
+const ENDPOINT = `${SUPABASE_URL}/functions/v1/ai-chat`
+
+const GREETING =
+  'Vanakkam. Ask me about YUKTI ’27: events, entry fees, the schedule, or how to register.'
+
+const SUGGESTIONS = ['Entry fees', 'Event schedule', 'How to register', 'Hackathon rules']
+
+function Robot({ size = 30 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 40 40"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <line x1="20" y1="7" x2="20" y2="11" stroke="#F5D77F" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="20" cy="6" r="2.1" fill="#F5D77F" />
+      <rect x="8.5" y="11.5" width="23" height="19" rx="6.5" stroke="#F5D77F" strokeWidth="1.7" />
+      <rect x="4.5" y="17" width="2.6" height="8" rx="1.3" fill="#F5D77F" opacity="0.75" />
+      <rect x="32.9" y="17" width="2.6" height="8" rx="1.3" fill="#F5D77F" opacity="0.75" />
+      <circle cx="15.6" cy="20.4" r="2.5" fill="#F5D77F" />
+      <circle cx="24.4" cy="20.4" r="2.5" fill="#F5D77F" />
+      <path d="M15.4 26.2c1.3 1.1 2.9 1.6 4.6 1.6s3.3-.5 4.6-1.6" stroke="#F5D77F" strokeWidth="1.5" strokeLinecap="round" opacity="0.85" />
+    </svg>
+  )
+}
+
+export default function YuktiAssistant() {
+  const [open, setOpen] = useState(false)
+  const [messages, setMessages] = useState([{ role: 'assistant', content: GREETING }])
+  const [input, setInput] = useState('')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const bodyRef = useRef(null)
+  const inputRef = useRef(null)
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus()
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (event) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const el = bodyRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [messages, sending, open])
+
+  const send = async (event, preset) => {
+    event?.preventDefault()
+    const text = (preset ?? input).trim()
+    if (!text || sending) return
+
+    const next = [...messages, { role: 'user', content: text }]
+    setMessages(next)
+    setInput('')
+    setError('')
+    setSending(true)
+
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ messages: next }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.reply) {
+        const parts = [data.error, data.hint, data.detail].filter(Boolean)
+        setError(parts.join(' ') || `The server answered ${res.status}.`)
+        return
+      }
+      setMessages([...next, { role: 'assistant', content: data.reply }])
+    } catch {
+      setError('Could not reach the server. Check the connection and send again.')
+    } finally {
+      setSending(false)
+      inputRef.current?.focus()
+    }
+  }
+
+  const onKeyDown = (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      send()
+    }
+  }
+
+  const showSuggestions = messages.length === 1 && !sending
+
+  return (
+    <div className={`yassist${open ? ' is-open' : ''}`}>
+      {open && (
+        <div className="yassist-panel" role="dialog" aria-label="YUKTI ’27 assistant">
+          <div className="yassist-head">
+            <span className="yassist-avatar">
+              <Robot size={22} />
+            </span>
+            <span className="yassist-title">
+              <span className="yassist-name">YUKTI ’27 Assistant</span>
+              <span className="yassist-sub">Events · fees · schedule</span>
+            </span>
+            <button
+              type="button"
+              className="yassist-close"
+              onClick={() => setOpen(false)}
+              aria-label="Close assistant"
+            >
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="yassist-body" ref={bodyRef}>
+            {messages.map((m, i) => (
+              <div key={i} className={`yassist-msg ${m.role === 'user' ? 'is-user' : 'is-bot'}`}>
+                {m.content}
+              </div>
+            ))}
+            {sending && (
+              <div className="yassist-msg is-bot yassist-typing" aria-label="Thinking">
+                <span /><span /><span />
+              </div>
+            )}
+            {error && <div className="yassist-error">{error}</div>}
+            {showSuggestions && (
+              <div className="yassist-chips">
+                {SUGGESTIONS.map((s) => (
+                  <button key={s} type="button" className="yassist-chip" onClick={() => send(null, s)}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <form className="yassist-form" onSubmit={send}>
+            <input
+              ref={inputRef}
+              className="yassist-input"
+              type="text"
+              value={input}
+              placeholder="Ask about YUKTI ’27…"
+              aria-label="Your question"
+              autoComplete="off"
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={onKeyDown}
+            />
+            <button type="submit" className="yassist-send" disabled={sending || !input.trim()} aria-label="Send">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2 8h11M9 3.5L13.5 8 9 12.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      )}
+
+      <button
+        type="button"
+        className="yassist-launch"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={open ? 'Close the YUKTI assistant' : 'Open the YUKTI assistant'}
+        aria-expanded={open}
+      >
+        <span className="yassist-halo" aria-hidden="true" />
+        <Robot />
+      </button>
+    </div>
+  )
+}

@@ -12,7 +12,7 @@ const VolunteerVerifyPage = lazy(() => import('./pages/VolunteerVerifyPage'))
 const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
 const PassViewPage = lazy(() => import('./pages/PassViewPage'))
 const AiChatPage = lazy(() => import('./pages/AiChatPage'))
-import OpenRouterChat from './components/OpenRouterChat'
+import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
@@ -1116,8 +1116,9 @@ export default function App() {
           </div>
         </div>
       )}
-      {/* Hidden OpenRouter AI Chatbot Provision (bottom-right) */}
-      <OpenRouterChat />
+      {/* The assistant: a mascot at the bottom right of the home page, opening
+          a small chat panel over the page. */}
+      {currentPage === 'home' && <YuktiAssistant />}
     </>
   )
 }
