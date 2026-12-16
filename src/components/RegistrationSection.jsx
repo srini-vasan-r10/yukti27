@@ -802,7 +802,7 @@ function audienceLine(event) {
   const words = String(event?.eligibility?.targetAudience || '').trim()
   if (!words) return ''
   if (/^open to/i.test(words)) return words
-  return `Open to ${words.charAt(0).toLowerCase()}${words.slice(1)}`
+  return `Open to ${words}`
 }
 
 /** " · ₹300 per participant" when the arena charges each member. */
