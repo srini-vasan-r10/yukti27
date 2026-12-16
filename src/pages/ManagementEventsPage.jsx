@@ -9,6 +9,12 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
 
   // The flagship CTA books the hackathon, not the whole catalogue: the portal
   // opens with this one arena already ticked.
+  const hackDate = HACKATHON_EVENT?.scheduleMeta?.date
+    ? new Date(`${HACKATHON_EVENT.scheduleMeta.date}T00:00:00Z`).toLocaleDateString('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC',
+      })
+    : ''
+
   const enterHackathon = () => {
     try { localStorage.setItem('yukti_preselected_event', 'hackathon-nexus') } catch { /* private mode */ }
     if (onOpenRegister) onOpenRegister()
@@ -114,6 +120,12 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   <span>Format</span>
                   <strong>Team build · 2&ndash;3</strong>
                 </div>
+                {hackDate && (
+                  <div className="hack-prize">
+                    <span>Date</span>
+                    <strong>{hackDate}</strong>
+                  </div>
+                )}
                 <div className="hack-prize">
                   <span>Open to</span>
                   <strong>Engineering UG &amp; PG</strong>
@@ -151,6 +163,9 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   <div><span className="arrow">&gt;</span> <span className="key">tagline</span><span className="eq">=</span> <span className="val">Beyond limits, reinvent possibilities</span></div>
                   <div><span className="arrow">&gt;</span> <span className="key">open to</span><span className="eq">=</span> <span className="val">engineering students, UG and PG</span></div>
                   <div><span className="arrow">&gt;</span> <span className="key">format</span><span className="eq">=</span> <span className="val">team build, 2&ndash;3 members</span></div>
+                  {HACKATHON_EVENT?.duration && (
+                    <div><span className="arrow">&gt;</span> <span className="key">duration</span><span className="eq">=</span> <span className="val">{HACKATHON_EVENT.duration}</span></div>
+                  )}
                   <div><span className="arrow">&gt;</span> <span className="key">prize pool</span><span className="eq">=</span> <span className="val">₹50,000</span></div>
                   <div><span className="arrow">&gt;</span> <span className="key">work</span><span className="eq">=</span> <span className="val">a real business problem, answered with code</span></div>
                   <div><span className="arrow">&gt;</span> <span className="key">enter</span><span className="eq">=</span> <span className="val">register on the YUKTI ’27 portal</span></div>
