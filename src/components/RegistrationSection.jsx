@@ -42,6 +42,49 @@ const ACADEMIC_YEARS = [
   'Corporate Observer',
 ]
 
+// The stream a delegate is studying, so the arenas they qualify for can come
+// first. Only two arenas restrict their audience today; everything else says
+// "all collegiate ...", which the rule below reads as open.
+const COURSES = [
+  { id: 'engineering', label: 'Engineering' },
+  { id: 'management', label: 'Management (MBA / PGDM)' },
+  { id: 'other', label: 'Other' },
+]
+
+/** UG, PG or neither, read off the year the delegate picked. */
+function levelFromYear(year) {
+  const words = String(year || '')
+  if (words.startsWith('UG')) return 'UG'
+  if (words.startsWith('PG')) return 'PG'
+  return ''
+}
+
+/** Final year undergraduate: the 3rd / 4th year option. */
+function isFinalYearUG(year) {
+  return /^UG \u2014 3rd/.test(String(year || ''))
+}
+
+/**
+ * What an arena's audience line means, as a test. The line stays the source of
+ * truth for what is shown; this only decides first-or-later and the marker.
+ */
+function audienceRule(event) {
+  const words = String(event?.eligibility?.targetAudience || '').toLowerCase()
+  if (words.includes('engineering')) return 'engineering'
+  if (words.includes('mba') || words.includes('pgdm')) return 'management'
+  return 'open'
+}
+
+function qualifies(event, course, year) {
+  const rule = audienceRule(event)
+  if (rule === 'open') return true
+  const level = levelFromYear(year)
+  if (rule === 'engineering') return course === 'engineering' && (level === 'UG' || level === 'PG')
+  if (rule === 'management') return course === 'management' || (level === 'UG' && isFinalYearUG(year))
+  return true
+}
+
+
 const newDocketId = () => {
   const chunk = () => Math.random().toString(36).slice(2, 6).toUpperCase()
   return `YK27-${chunk()}-${chunk()}`
@@ -88,6 +131,9 @@ export default function RegistrationSection({
     phone: delegate?.phone || '',
     college: delegate?.college || '',
     year: ACADEMIC_YEARS[2],
+    course: (() => {
+      try { return localStorage.getItem('yukti_course') || '' } catch { return '' }
+    })(),
     teamName: '',
     requirements: '',
   })
@@ -150,6 +196,24 @@ export default function RegistrationSection({
     setResult(null)
     setError('')
   }, [editDocket])
+
+  // Arenas the delegate qualifies for come first; the rest stay in the list,
+  // marked, so an arena they were told about never disappears on them.
+  const courseChosen = Boolean(form.course)
+  const eligibleFirst = (list) => {
+    if (!courseChosen) return list
+    const yes = []
+    const no = []
+    list.forEach((event) => (qualifies(event, form.course, form.year) ? yes : no).push(event))
+    return [...yes, ...no]
+  }
+  const managementList = useMemo(() => eligibleFirst(MANAGEMENT_REGISTRATION_EVENTS), [courseChosen, form.course, form.year])
+  const culturalList = useMemo(() => eligibleFirst(CULTURAL_REGISTRATION_EVENTS), [courseChosen, form.course, form.year])
+
+  const outsideAudience = useMemo(
+    () => (courseChosen ? selectedEvents.filter((event) => !qualifies(event, form.course, form.year)) : []),
+    [courseChosen, selectedEvents, form.course, form.year],
+  )
 
   const selectedEvents = useMemo(
     () => selectedIds.map((id) => eventById(id)).filter(Boolean),
@@ -409,13 +473,22 @@ export default function RegistrationSection({
 
   const renderEventCard = (event) => {
     const checked = selectedIds.includes(event.id)
+    const ok = !courseChosen || qualifies(event, form.course, form.year)
+    const teamEvent = teamRange(event).isTeam
     return (
-      <label key={event.id} className={`reg-event${checked ? ' is-on' : ''}`}>
+      <label
+        key={event.id}
+        className={`reg-event${checked ? ' is-on' : ''}`}
+        style={ok ? undefined : { opacity: 0.62, borderColor: 'rgba(148,163,184,0.35)' }}
+      >
         <input type="checkbox" checked={checked} onChange={() => toggleEvent(event.id)} />
         <span className="reg-event-mark" aria-hidden="true" />
         <span className="reg-event-body">
           <span className="reg-event-title">{event.title}</span>
-          <span className="reg-event-meta">{event.teamSize}</span>
+          <span className="reg-event-meta">
+            {event.teamSize}
+            {teamEvent ? ' \u00b7 members named here' : ''}
+          </span>
           {audienceLine(event) && (
             <span
               style={{
@@ -425,6 +498,11 @@ export default function RegistrationSection({
               }}
             >
               {audienceLine(event)}
+            </span>
+          )}
+          {!ok && (
+            <span style={{ fontSize: '0.72rem', marginTop: '2px', color: '#e8a1a1' }}>
+              Not eligible for you &mdash; {audienceLine(event)}
             </span>
           )}
         </span>
@@ -447,6 +525,9 @@ export default function RegistrationSection({
                 ? `exactly ${range.min} members`
                 : `${range.min} to ${range.max} members`}
               {chargesPerParticipantNote(event, size)}
+            </span>
+            <span style={{ display: 'block', fontSize: '0.76rem', color: '#94a3b8', marginTop: '4px' }}>
+              Name your team members now, here. You can change them from your docket until you pay.
             </span>
           </div>
           <span className="reg-pill mono">{size}</span>
@@ -617,6 +698,12 @@ export default function RegistrationSection({
             Pick every arena you want to compete in, from one to all twenty-two. One docket, one fee,
             one delegate pass. Team arenas collect their own roster here as well.
           </p>
+          <p style={{ color: '#94a3b8', fontSize: '0.82rem', margin: '0 0 4px' }}>
+            Full detail on every arena:{' '}
+            <a href="/events/management" style={{ color: '#F5D77F' }}>management events</a>
+            {' '}and{' '}
+            <a href="/events/cultural" style={{ color: '#F5D77F' }}>cultural events</a>.
+          </p>
         </header>
 
         <form className="reg-grid" onSubmit={handleSubmit}>
@@ -636,10 +723,10 @@ export default function RegistrationSection({
                 </p>
               )}
               <div className="reg-track mono">Management tracks &middot; 12</div>
-              <div className="reg-event-grid">{MANAGEMENT_REGISTRATION_EVENTS.map(renderEventCard)}</div>
+              <div className="reg-event-grid">{managementList.map(renderEventCard)}</div>
 
               <div className="reg-track mono">Cultural tracks &middot; 10</div>
-              <div className="reg-event-grid">{CULTURAL_REGISTRATION_EVENTS.map(renderEventCard)}</div>
+              <div className="reg-event-grid">{culturalList.map(renderEventCard)}</div>
             </div>
 
             <div className="reg-block">
@@ -685,6 +772,18 @@ export default function RegistrationSection({
               )}
 
               <div className="fields-row-2">
+                <div className="field-group">
+                  <label className="mono">Course / stream</label>
+                  <select className="portal-input" name="course" value={form.course} onChange={handleField}>
+                    <option value="">Choose your course</option>
+                    {COURSES.map((course) => (
+                      <option key={course.id} value={course.id}>{course.label}</option>
+                    ))}
+                  </select>
+                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                    The arenas you qualify for move to the top. Nothing is hidden.
+                  </span>
+                </div>
                 <div className="field-group">
                   <label className="mono">Year of study</label>
                   <select className="portal-input" name="year" value={form.year} onChange={handleField}>
@@ -762,6 +861,23 @@ export default function RegistrationSection({
                 </ul>
               )}
 
+              {outsideAudience.length > 0 && (
+                <div
+                  style={{
+                    margin: '0 0 12px',
+                    padding: '10px 12px',
+                    border: '1px solid rgba(232,161,161,0.55)',
+                    borderRadius: '8px',
+                    background: 'rgba(232,161,161,0.08)',
+                    color: '#f0b8b8',
+                    fontSize: '0.82rem',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Outside what you told us: {outsideAudience.map((event) => `${event.title} (${audienceLine(event).replace(/^Open to /, 'open to ')})`).join('; ')}.
+                  You can still enter, but the committee may not accept the entry.
+                </div>
+              )}
               <div className="reg-total">
                 <span>Total payable</span>
                 <strong>{formatRupees(total)}</strong>
