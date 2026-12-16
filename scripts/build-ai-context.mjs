@@ -128,6 +128,7 @@ if (Array.isArray(events)) {
       if (e.scheduleMeta?.date) bits.push(`date: ${prettyDate(e.scheduleMeta.date)}`)
       if (e.scheduleMeta?.reportingTime) bits.push(`reporting time: ${e.scheduleMeta.reportingTime}`)
       if (e.prizes) bits.push(`prize: ${e.prizes}`)
+      if (e.duration) bits.push(`duration: ${e.duration}`)
       const isHackathon = /hackathon/i.test(e.id || '') || /hackathon/i.test(e.title || '')
       if (isHackathon && hackathonEligibility) {
         bits.push(`open to: ${hackathonEligibility} only (from the hackathon section of the site; management students cannot enter)`)
@@ -168,7 +169,6 @@ if (Array.isArray(events)) {
     for (const d of [...days.keys()].sort()) {
       lines.push(`- ${prettyDate(d)}: ${days.get(d).join(', ')}`)
     }
-    lines.push('- The hackathon\'s own dates are not decided yet; the committee will announce them. Do not use the fest dates as the hackathon\'s dates.')
     lines.push('')
   }
 }
@@ -214,10 +214,6 @@ for (const file of copySources) {
     // Fallback copy shown only when a payment handle is missing: it would tell a
     // delegate that UPI is off, which is not true of the live site.
     if (/not switched on|not configured|below, or at the campus/i.test(text)) continue
-    // The site still calls the hackathon "the twelfth management track" in a
-    // couple of places; the naming rule below supersedes that, and leaving both
-    // in the facts lets the model pick the wrong one.
-    if (/twelfth management track|as the twelfth/i.test(text)) continue
     const key = text.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
@@ -225,8 +221,10 @@ for (const file of copySources) {
   }
 }
 lines.push('THE HACKATHON: WHO CAN ENTER AND HOW TO NAME IT')
-lines.push('- Twelve management tracks: eleven arenas plus the flagship hackathon, and the hackathon runs apart from the eleven arenas. It is the twelfth management track, not a thirteenth event.')
-lines.push('- Do not call it "track 12" as if that were its name.')
+lines.push('- Twelve management tracks: the eleven numbered arenas plus the flagship hackathon. The hackathon is the twelfth management track.')
+lines.push('- It is also showcased separately as the festival\'s flagship hackathon: its own section on the management page, its own date, its own prize and its own rules. Say both things: the twelfth management track, and shown on its own as the flagship hackathon.')
+lines.push('- Both are true at once: it counts as the twelfth management track, and it is presented on its own as the flagship hackathon.')
+lines.push('- When asked about the hackathon or its rules, lead with what it is: the flagship hackathon inside the twelve management tracks, open to engineering students only.')
 lines.push('- Who can enter: engineering students, undergraduate and postgraduate.')
 lines.push('- Who cannot enter: management, commerce, arts and any other non-engineering student.')
 lines.push('')
@@ -319,7 +317,7 @@ if (brochures.length) {
 
 // ── What the home page promises, and who sponsors the fest ─────────────────
 const homeCopy = appSrc
-for (const phrase of [/a 24-hour AI Hackathon/, /verified academic certification/, /verified participation certificate/]) {
+for (const phrase of [/a 12-hour AI Hackathon/, /verified academic certification/, /verified participation certificate/]) {
   const m = homeCopy.match(new RegExp(`[^<>{}]{0,120}${phrase.source}[^<>{}]{0,160}`))
   if (m) lines.push(`- Home page: ${m[0].replace(/\s+/g, ' ').trim()}`)
 }

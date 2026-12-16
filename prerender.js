@@ -74,7 +74,7 @@ const eventList = (list) => `<ul>${list.map(eventItem).join('')}
       </ul>`
 
 const hackathonBlock = hackathon ? `
-      <h3>The Hackathon — a separate track</h3>
+      <h3>The Hackathon — the twelfth management track, shown on its own</h3>
       <p>${esc(hackathon.shortDesc || '')} ${esc(hackathon.domain || '')}.</p>
       <p><strong>Open to:</strong> ${esc(hackathon.eligibility?.targetAudience || 'engineering students')} · <strong>Teams:</strong> ${esc(hackathon.teamSize || '')} · <strong>Entry fee:</strong> ${esc(hackathon.fee || '')}${hackathon.prizes ? ` · <strong>Prize pool:</strong> ${esc(hackathon.prizes)}` : ''}</p>
       <p>The hackathon is the twelfth management track, listed here separately from the ${managementEvents.length} arenas.${hackathon.poc ? ` Coordinator: ${esc(hackathon.poc)}.` : ''}</p>` : ''

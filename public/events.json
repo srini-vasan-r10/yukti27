@@ -1194,6 +1194,7 @@
     "title": "HACKATHON",
     "domain": "AI for Business Reinvention",
     "club": "Incubation Cell",
+    "duration": "12 hours",
     "shortDesc": "Beyond limits, reinvent possibilities.",
     "rounds": [],
     "teamSize": "Team of 2 to 3",
@@ -1224,7 +1225,7 @@
       "mode": "Offline On-Campus",
       "venueRequired": true,
       "reportingTime": "",
-      "date": ""
+      "date": "2027-01-29"
     },
     "printedDomain": "AI for Business Reinvention",
     "tagline": "Beyond limits, reinvent possibilities",
