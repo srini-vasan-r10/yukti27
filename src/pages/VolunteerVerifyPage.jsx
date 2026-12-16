@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { loadSession, ensureFreshSession, signOut, fetchMyRole, requestEmailCode, verifyEmailCode } from '../utils/supabaseAuth'
+import { loadSession, ensureFreshSession, signOut, signIn, fetchMyRole, requestEmailCode, verifyEmailCode } from '../utils/supabaseAuth'
 import GateScanDesk from '../components/GateScanDesk'
 import {
   listPendingPayments,
@@ -59,6 +59,7 @@ export default function VolunteerVerifyPage() {
   })
   const [code, setCode] = useState('')
   const [otpSent, setOtpSent] = useState(false)
+  const [password, setPassword] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -124,13 +125,43 @@ export default function VolunteerVerifyPage() {
       setError('Put your name and your register number in, so the payment shows who checked it.')
       return
     }
-    const mail = usernameToEmail(username)
-    if (!mail || mail.endsWith('@volunteers.yuktitsm.local')) {
-      setError('This desk needs a volunteer account with a real email address. Ask the tech team to set one for you.')
+    const typed = String(username || '').trim()
+    const mail = usernameToEmail(typed)
+    if (!mail) {
+      setError('Enter your volunteer username.')
       return
     }
+    // A username with no "@" is one of the shared Volunteer_N logins. Those
+    // accounts live on a local domain that cannot receive mail, so they sign in
+    // with the password they were issued - the same one they have always used.
+    const byPassword = !typed.includes('@')
     setBusy('signin')
     try {
+      if (byPassword) {
+        if (!password) {
+          setError('Enter the password you were given with this username.')
+          setBusy('')
+          return
+        }
+        const next = await signIn(mail, password)
+        const row = await fetchMyRole(next.access_token)
+        if (!row || !['volunteer', 'super_admin', 'treasurer', 'joint_treasurer'].includes(row.role)) {
+          await signOut(next)
+          throw new Error('This account is not a volunteer account.')
+        }
+        setSession(next)
+        setRole(row.role)
+        setPassword('')
+        const person = { name: myName.trim(), regno: myRegno.trim(), username: typed.toLowerCase() }
+        setWho(person)
+        try {
+          sessionStorage.setItem('yk27.volunteer.who', JSON.stringify(person))
+        } catch {
+          /* private mode: they retype it next time */
+        }
+        await refresh(next)
+        return
+      }
       if (!otpSent) {
         await requestEmailCode(mail)
         setOtpSent(true)
@@ -242,10 +273,20 @@ export default function VolunteerVerifyPage() {
             autoComplete="username"
             style={inputStyle}
           />
+          {!otpSent && !String(username || '').includes('@') && (
+            <input
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password"
+              type="password"
+              autoComplete="current-password"
+              style={{ ...inputStyle, marginTop: '10px' }}
+            />
+          )}
           {otpSent && (
             <input
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
               placeholder="Code from the mail"
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -254,7 +295,7 @@ export default function VolunteerVerifyPage() {
             />
           )}
           <div style={{ color: '#b9aecb', fontSize: '0.78rem', margin: '10px 0 0' }}>
-            {otpSent ? 'Type the code we mailed to your volunteer address.' : 'No password: we mail a sign-in code to your volunteer address.'}
+            {otpSent ? 'Type the code we mailed to your volunteer address.' : String(username || '').includes('@') ? 'We mail a sign-in code to that address.' : 'Use the password that came with your volunteer username.'}
           </div>
           <div style={{ color: '#b9aecb', fontSize: '0.78rem', margin: '14px 0 8px' }}>
             The login is shared, so say who you are. This is what the sheet records.
