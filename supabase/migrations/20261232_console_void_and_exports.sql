@@ -30,7 +30,11 @@ create index if not exists registrations_voided_idx
 
 -- The view is built from the table's column list at creation time, so it is
 -- rebuilt here to pick up the four void columns. Same money split as before:
--- the amounts are only there for public.can_read_finance().
+-- the amounts are only there for public.can_read_finance(). It is dropped and
+-- recreated rather than replaced: a new column lands in the middle of the list,
+-- and a replace would read that as renaming every column after it.
+drop view if exists public.console_dockets;
+
 do $build$
 declare
   cols text;
@@ -53,7 +57,9 @@ begin
    where c.table_schema = 'public'
      and c.table_name = 'registrations';
 
-  execute 'create or replace view public.console_dockets as select ' || cols
+  execute 'create view public.console_dockets as select ' || cols
+          || ', (select count(*) from public.registrations f'
+          || ' where coalesce(f.root_reg_id, f.reg_id) = coalesce(r.root_reg_id, r.reg_id)) as family_size'
           || ' from public.registrations r where public.is_console_member()';
 end
 $build$;
