@@ -138,7 +138,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
       setStep('code')
       setCode('')
       setCooldown(60)
-      setNotice(`Code sent to ${target}. It is in the mail from YUKTI ’27. Not there in a minute? Check spam, then send a new link.`)
+      setNotice(`Code sent to ${target}. It is in the mail from YUKTI ’27. Not there in a minute? Check spam, then send a new code.`)
     } catch (err) {
       const c = (err && err.code) || ''
       if (c === 'over_email_send_rate_limit' || c === 'over_request_rate_limit') {
@@ -461,7 +461,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
         {step === 'code' && (
           <div>
             <p style={{ color: '#f8fafc', fontSize: '0.95rem', lineHeight: 1.6, margin: '0 0 10px' }}>
-              Check your email. We sent a sign-in link to{' '}
+              Check your email. We sent a sign-in code to{' '}
               <strong style={{ color: '#F5D77F' }}>{otpEmail}</strong>.
             </p>
             <div style={{ marginBottom: '16px' }}>
@@ -487,10 +487,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
               </button>
             </div>
             <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, margin: '0 0 16px' }}>
-              Or open the mail and tap “Sign in” instead. Both work, once each.
-            </p>
-            <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, margin: '0 0 16px' }}>
-              Nothing in the inbox? Look in spam, or send a new link below. The link works once and expires within the hour.
+              Nothing in the inbox? Look in spam, or send a new code below. A code works once and expires within the hour.
             </p>
             <button
               type="button"
@@ -499,7 +496,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
               onClick={sendCode}
               disabled={busy || cooldown > 0}
             >
-              {busy ? 'Sending…' : cooldown > 0 ? `New link in ${cooldown}s` : 'Send a new link'}
+              {busy ? 'Sending…' : cooldown > 0 ? `New code in ${cooldown}s` : 'Send a new code'}
             </button>
             <div style={{ textAlign: 'center', marginTop: '14px' }}>
               <button
