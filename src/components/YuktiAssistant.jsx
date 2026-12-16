@@ -16,7 +16,7 @@ const GREETING =
 
 const SUGGESTIONS = ['Entry fees', 'Event schedule', 'How to register', 'Hackathon rules']
 
-function Robot({ size = 30 }) {
+function Robot({ size = 34 }) {
   return (
     <svg
       width={size}
@@ -26,14 +26,17 @@ function Robot({ size = 30 }) {
       aria-hidden="true"
       focusable="false"
     >
-      <line x1="20" y1="7" x2="20" y2="11" stroke="#F5D77F" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="20" cy="6" r="2.1" fill="#F5D77F" />
-      <rect x="8.5" y="11.5" width="23" height="19" rx="6.5" stroke="#F5D77F" strokeWidth="1.7" />
-      <rect x="4.5" y="17" width="2.6" height="8" rx="1.3" fill="#F5D77F" opacity="0.75" />
-      <rect x="32.9" y="17" width="2.6" height="8" rx="1.3" fill="#F5D77F" opacity="0.75" />
-      <circle cx="15.6" cy="20.4" r="2.5" fill="#F5D77F" />
-      <circle cx="24.4" cy="20.4" r="2.5" fill="#F5D77F" />
-      <path d="M15.4 26.2c1.3 1.1 2.9 1.6 4.6 1.6s3.3-.5 4.6-1.6" stroke="#F5D77F" strokeWidth="1.5" strokeLinecap="round" opacity="0.85" />
+      <circle cx="20" cy="6" r="4.4" fill="#F5D77F" opacity="0.16" />
+      <line x1="20" y1="8.2" x2="20" y2="11.4" stroke="#F5D77F" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="20" cy="6" r="2.2" fill="#F5D77F" />
+      <rect x="8.2" y="11.4" width="23.6" height="19.2" rx="7" fill="#F5D77F" fillOpacity="0.07" stroke="#F5D77F" strokeWidth="1.9" />
+      <rect x="4.2" y="16.8" width="2.8" height="8.4" rx="1.4" fill="#F5D77F" opacity="0.8" />
+      <rect x="33" y="16.8" width="2.8" height="8.4" rx="1.4" fill="#F5D77F" opacity="0.8" />
+      <circle cx="15.4" cy="20.2" r="4.1" fill="#F5D77F" opacity="0.18" />
+      <circle cx="24.6" cy="20.2" r="4.1" fill="#F5D77F" opacity="0.18" />
+      <circle cx="15.4" cy="20.2" r="2.5" fill="#F5D77F" />
+      <circle cx="24.6" cy="20.2" r="2.5" fill="#F5D77F" />
+      <path d="M15.2 26.3c1.4 1.2 3 1.8 4.8 1.8s3.4-.6 4.8-1.8" stroke="#F5D77F" strokeWidth="1.6" strokeLinecap="round" opacity="0.9" />
     </svg>
   )
 }
@@ -185,6 +188,7 @@ export default function YuktiAssistant() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close the YUKTI assistant' : 'Open the YUKTI assistant'}
         aria-expanded={open}
+        title="Ask the YUKTI ’27 assistant"
       >
         <span className="yassist-halo" aria-hidden="true" />
         <Robot />

@@ -3302,11 +3302,12 @@ body.yconsole-open .topbar{display:none}
 }
 .yassist > *{pointer-events:auto}
 .yassist-launch{
-  position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;
+  position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;
   cursor:pointer;color:var(--gold-figure);
-  border:1px solid rgba(245,215,127,0.5);
-  background:radial-gradient(circle at 30% 20%, #341a4d 0%, #1b0d2b 55%, #120819 100%);
-  box-shadow:0 14px 34px rgba(0,0,0,0.55), inset 0 1px 0 rgba(245,215,127,0.18);
+  border:1.5px solid rgba(245,215,127,0.55);
+  background:radial-gradient(circle at 32% 22%, #3a1d55 0%, #1d0f2e 58%, #12081a 100%);
+  box-shadow:0 16px 38px rgba(0,0,0,0.6), 0 0 26px rgba(197,155,60,0.18),
+    inset 0 1px 0 rgba(245,215,127,0.22);
   transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 .yassist-launch:hover,.yassist-launch:focus-visible{
@@ -3329,13 +3330,14 @@ body.yconsole-open .topbar{display:none}
   width:min(372px, calc(100vw - 28px));
   height:min(520px, calc(100dvh - 130px));
   display:flex;flex-direction:column;overflow:hidden;border-radius:18px;
-  border:1px solid rgba(197,155,60,0.38);
-  background:linear-gradient(168deg, rgba(31,14,44,0.98) 0%, rgba(11,5,19,0.99) 100%);
-  box-shadow:0 34px 80px rgba(0,0,0,0.72), inset 0 1px 0 rgba(245,215,127,0.12);
+  border:1px solid rgba(197,155,60,0.42);
+  background:linear-gradient(168deg, #22102f 0%, #150a22 52%, #0d0616 100%);
+  box-shadow:0 34px 80px rgba(0,0,0,0.78), inset 0 1px 0 rgba(245,215,127,0.16);
 }
 .yassist-head{
   display:flex;align-items:center;gap:10px;padding:12px 14px;
-  border-bottom:1px solid rgba(197,155,60,0.18);background:rgba(255,255,255,0.02);
+  border-bottom:1px solid rgba(197,155,60,0.2);
+  background:linear-gradient(180deg, rgba(197,155,60,0.09), rgba(197,155,60,0.02));
 }
 .yassist-avatar{
   width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
@@ -3422,7 +3424,7 @@ body.yconsole-open .topbar{display:none}
 
 @media(max-width:640px){
   .yassist{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}
-  .yassist-launch{width:54px;height:54px}
+  .yassist-launch{width:56px;height:56px}
   .yassist-panel{width:calc(100vw - 24px);height:min(66dvh, 470px);border-radius:16px}
   .yassist-input{font-size:16px}
 }
