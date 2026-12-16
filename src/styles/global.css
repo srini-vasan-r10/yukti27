@@ -2879,6 +2879,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   --hk-line:rgba(245,215,127,0.20);
   --hk-hair:rgba(255,255,255,0.09);
   margin:8px 0 34px;
+  scroll-margin-top:92px;
   padding:clamp(44px,6vw,84px) 7vw clamp(38px,5vw,68px);
   background:
     radial-gradient(900px 420px at 10% -20%, rgba(120,70,190,0.22), transparent 62%),
@@ -2984,7 +2985,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   .hk-contact-label{grid-column:1 / -1}
 }
 @media(max-width:640px){
-  .hk{padding:36px 20px 40px}
+  .hk{padding:46px 20px 46px;scroll-margin-top:80px}
   .hk-rail{gap:8px;padding-bottom:12px}
   .hk-rail-right{font-size:.56rem}
   .hk-title{font-size:clamp(2.1rem,9vw,2.6rem)}
