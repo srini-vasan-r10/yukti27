@@ -2,26 +2,42 @@
  * YUKTI '27 — mail a six-digit sign-in code, then trade it for a session.
  *
  * Two actions on one function:
- *   POST { action: "send", email }        → mails a code (hashed at rest)
- *   POST { action: "verify", email, code } → returns a Supabase session
+ * POST { action: "send", email } → mails a code (hashed at rest)
+ * POST { action: "verify", email, code } → returns a Supabase session
  *
- * The Resend key lives here, never in the browser. The code is hashed with the
+ * Mail goes out through a sender chain: Brevo first (300/day), then the Google
+ * Apps Script senders if their web app URLs are set (100/day each). One sender
+ * is used per message, in order, and the function stops at the first that
+ * accepts it, so nothing is ever sent twice. Every sender gets the same HTML
+ * from mailBody(), the same subject and the same display name.
+ *
+ * Daily usage is counted per (day, sender) in public.mail_sender_usage so a
+ * sender is skipped once its own allowance is spent.
+ *
+ * The keys live here, never in the browser. The code is hashed with the
  * project's service key as the pepper, so the table alone cannot be replayed.
- *
- * Not deployed or tested yet: the deployment step needs the function created in
- * the project and RESEND_API_KEY set as a secret.
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const RESEND_ENDPOINT = 'https://api.resend.com/emails'
-const FROM = "YUKTI '27 <noreply@yuktitsm.com>"
+const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email'
+const SENDER_NAME = "YUKTI '27 - TSM Madurai"
+const SENDER_EMAIL = 'noreply@yuktitsm.com'
 const SUBJECT = "Your YUKTI '27 sign-in code"
 const CODE_TTL_MINUTES = 10
 const RESEND_GAP_SECONDS = 60
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') || ''
+const BREVO_API_KEY = Deno.env.get('BREVO_API_KEY') || ''
+const GOOGLE_MAIL_URL_1 = Deno.env.get('GOOGLE_MAIL_URL_1') || ''
+const GOOGLE_MAIL_URL_2 = Deno.env.get('GOOGLE_MAIL_URL_2') || ''
+const GOOGLE_MAIL_TOKEN = Deno.env.get('GOOGLE_MAIL_TOKEN') || ''
+
+const DAILY_CAP: Record<string, number> = {
+  brevo: 300,
+  google1: 100,
+  google2: 100,
+}
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -40,13 +56,116 @@ async function hash(email: string, code: string) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/* ── one template, used by every sender ─────────────────────────── */
 function mailBody(code: string) {
-  return `<div style="font-family:Arial,sans-serif;max-width:440px;margin:0 auto;padding:20px">
-<div style="font-family:Georgia,serif;font-size:18px;color:#1f0e2c">YUKTI &rsquo;27</div>
-<p style="color:#3f3f46;font-size:14px">Your sign-in code:</p>
-<div style="border:1px dashed #c59b3c;border-radius:8px;padding:12px;text-align:center;font-family:'Courier New',monospace;font-size:28px;letter-spacing:6px;color:#1f0e2c"><strong>${code}</strong></div>
-<p style="color:#52525b;font-size:12px">Type it on the registration page. One use, ten minutes.</p>
-<p style="color:#52525b;font-size:12px">If you did not ask for this, ignore this mail.</p></div>`
+  return `<!doctype html>
+<html><body style="margin:0;padding:0;background:#0f0a1e;">
+<div style="max-width:520px;margin:0 auto;padding:32px 24px;font-family:Georgia,'Times New Roman',serif;color:#f3e9d2;">
+  <div style="font-size:13px;letter-spacing:3px;color:#c9a227;text-transform:uppercase;">YUKTI ’27</div>
+  <div style="font-size:12px;letter-spacing:1px;color:#8f86a8;margin-top:4px;">INTANGIBLES · TSM MADURAI</div>
+  <p style="font-size:16px;margin:28px 0 8px;">Your sign-in code:</p>
+  <div style="font-family:'Courier New',monospace;font-size:34px;letter-spacing:8px;color:#c9a227;padding:14px 0;">${code}</div>
+  <p style="font-size:15px;line-height:1.6;color:#d8cfe8;">Type it on the registration page. One use, ten minutes.</p>
+  <p style="font-size:13px;line-height:1.6;color:#8f86a8;margin-top:28px;">If you did not ask for this, ignore this mail.</p>
+</div>
+</body></html>`
+}
+
+/* ── senders ────────────────────────────────────────────────────── */
+type Sent = { ok: boolean; detail: string }
+
+async function sendBrevo(to: string, html: string): Promise<Sent> {
+  if (!BREVO_API_KEY) return { ok: false, detail: 'no brevo key' }
+  try {
+    const res = await fetch(BREVO_ENDPOINT, {
+      method: 'POST',
+      headers: { 'api-key': BREVO_API_KEY, 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { name: SENDER_NAME, email: SENDER_EMAIL },
+        to: [{ email: to }],
+        subject: SUBJECT,
+        htmlContent: html,
+      }),
+    })
+    if (res.ok) return { ok: true, detail: '' }
+    return { ok: false, detail: `brevo ${res.status} ${(await res.text()).slice(0, 160)}` }
+  } catch (err) {
+    return { ok: false, detail: `brevo threw ${String(err).slice(0, 160)}` }
+  }
+}
+
+async function sendGoogle(url: string, to: string, html: string): Promise<Sent> {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: 'signin',
+        token: GOOGLE_MAIL_TOKEN,
+        to,
+        subject: SUBJECT,
+        html,
+        name: SENDER_NAME,
+        reply_to: SENDER_EMAIL,
+      }),
+    })
+    const text = (await res.text()).slice(0, 200)
+    let ok = res.ok
+    try {
+      const parsed = JSON.parse(text)
+      if (parsed && (parsed.result === 'error' || parsed.ok === false)) ok = false
+    } catch { /* non-JSON body: trust the status */ }
+    return { ok, detail: `google ${res.status} ${text}` }
+  } catch (err) {
+    return { ok: false, detail: `google threw ${String(err).slice(0, 160)}` }
+  }
+}
+
+/* ── daily counters, one row per (day, sender) ──────────────────── */
+function istDay() {
+  const now = new Date(Date.now() + 5.5 * 3600 * 1000)
+  return now.toISOString().slice(0, 10)
+}
+
+async function usedToday(admin: ReturnType<typeof createClient>, sender: string) {
+  const { data } = await admin
+    .from('mail_sender_usage')
+    .select('sent')
+    .eq('day', istDay())
+    .eq('sender', sender)
+    .maybeSingle()
+  return Number((data as { sent?: number } | null)?.sent || 0)
+}
+
+async function recordSend(admin: ReturnType<typeof createClient>, sender: string) {
+  const used = await usedToday(admin, sender)
+  await admin
+    .from('mail_sender_usage')
+    .upsert({ day: istDay(), sender, sent: used + 1, updated_at: new Date().toISOString() }, { onConflict: 'day,sender' })
+}
+
+/* ── the chain: first sender that accepts it wins, the rest are skipped ── */
+async function deliver(admin: ReturnType<typeof createClient>, to: string, html: string) {
+  const steps: { sender: string; send: () => Promise<Sent> }[] = []
+  if (BREVO_API_KEY) steps.push({ sender: 'brevo', send: () => sendBrevo(to, html) })
+  if (GOOGLE_MAIL_URL_1) steps.push({ sender: 'google1', send: () => sendGoogle(GOOGLE_MAIL_URL_1, to, html) })
+  if (GOOGLE_MAIL_URL_2) steps.push({ sender: 'google2', send: () => sendGoogle(GOOGLE_MAIL_URL_2, to, html) })
+
+  const skipped: string[] = []
+  for (const step of steps) {
+    const cap = DAILY_CAP[step.sender] || 0
+    if (cap > 0 && (await usedToday(admin, step.sender)) >= cap) {
+      skipped.push(`${step.sender}: daily allowance spent`)
+      continue
+    }
+    const result = await step.send()
+    if (result.ok) {
+      await recordSend(admin, step.sender)
+      return { ok: true, via: step.sender, detail: skipped.join(' | ') }
+    }
+    skipped.push(result.detail)
+  }
+  return { ok: false, via: '', detail: skipped.join(' | ') }
 }
 
 export default async function handler(req: Request) {
@@ -78,13 +197,9 @@ export default async function handler(req: Request) {
     })
     if (insertError) return json({ error: 'could not store the code' }, 500)
 
-    const res = await fetch(RESEND_ENDPOINT, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: FROM, to: [email], subject: SUBJECT, html: mailBody(code) }),
-    })
-    if (!res.ok) return json({ error: 'mail provider refused', detail: await res.text() }, 502)
-    return json({ sent: true })
+    const sent = await deliver(admin, email, mailBody(code))
+    if (!sent.ok) return json({ error: 'mail provider refused', detail: sent.detail.slice(0, 400) }, 502)
+    return json({ sent: true, via: sent.via })
   }
 
   if (action === 'verify') {
