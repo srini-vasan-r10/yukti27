@@ -72,6 +72,11 @@ function mailBody(code: string) {
 
 /* ── the shared secret the Apps Script checks (same one the pass mail uses) ── */
 let cachedSecret = ''
+async function configValue(admin: ReturnType, key: string) {
+  const { data } = await admin.from('site_config').select('value').eq('key', key).maybeSingle()
+  return String((data as { value?: string } | null)?.value || '')
+}
+
 async function mailSecret(admin: ReturnType) {
  if (cachedSecret) return cachedSecret
  const { data } = await admin.from('site_config').select('value').eq('key', 'pass_mail_key').maybeSingle()
@@ -161,11 +166,15 @@ async function recordSend(admin: ReturnType, sender: string) {
 
 /* ── the chain: first sender that accepts it wins, the rest are skipped ── */
 async function deliver(admin: ReturnType, to: string, html: string, text: string) {
- const secret = GOOGLE_MAIL_URL_1 || GOOGLE_MAIL_URL_2 ? await mailSecret(admin) : ''
+ // The endpoint lives in site_config so it can be corrected without a redeploy;
+ // the env var stays as the fallback when no row is set.
+ const url1 = (await configValue(admin, 'google_mail_url_1')) || GOOGLE_MAIL_URL_1
+ const url2 = (await configValue(admin, 'google_mail_url_2')) || GOOGLE_MAIL_URL_2
+ const secret = url1 || url2 ? await mailSecret(admin) : ''
  const steps: { sender: string; send: () => Promise }[] = []
  if (BREVO_API_KEY) steps.push({ sender: 'brevo', send: () => sendBrevo(to, html, text) })
- if (GOOGLE_MAIL_URL_1) steps.push({ sender: 'google1', send: () => sendGoogle(GOOGLE_MAIL_URL_1, to, html, text, secret) })
- if (GOOGLE_MAIL_URL_2) steps.push({ sender: 'google2', send: () => sendGoogle(GOOGLE_MAIL_URL_2, to, html, text, secret) })
+ if (url1) steps.push({ sender: 'google1', send: () => sendGoogle(url1, to, html, text, secret) })
+ if (url2) steps.push({ sender: 'google2', send: () => sendGoogle(url2, to, html, text, secret) })
 
  const skipped: string[] = []
  for (const step of steps) {
