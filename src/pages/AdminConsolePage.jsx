@@ -17,6 +17,8 @@ import { fetchPassByCode, passUrl, startPassSend, checkInPass } from '../utils/p
 import { collectionHandle, saveHandle } from '../utils/upiHandleService'
 import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminService'
 import { auditSummary, financeSummary, accountActivity } from '../utils/reportsService'
+import { entriesCsv, financeCsv, downloadCsv, isVoided } from '../utils/consoleExport'
+import { voidDocket, logExport, fetchConsoleAudit } from '../utils/consoleAuditService'
 import { EVENTS } from '../utils/eventsStore'
 
 /**
@@ -49,6 +51,11 @@ const CAN_REPORTS = FINANCE_ROLES
 // The audit names who approved what; the amounts in it stay with finance.
 const CAN_AUDIT = ['super_admin', 'president', 'vice_president', ...FINANCE_ROLES]
 const CAN_CHECK_IN = ['super_admin', 'president', 'vice_president', 'events', 'operations']
+// Voiding a docket and taking a copy of the data out are the two actions the
+// committee kept to itself: the super admin and the treasurer. The database
+// enforces the same two roles in void_docket and log_console_export.
+const CAN_VOID = ['super_admin', 'treasurer']
+const CAN_EXPORT = ['super_admin', 'treasurer']
 
 const TAB_TITLES = {
   registrations: 'Registrations',
@@ -141,6 +148,10 @@ export default function AdminConsolePage() {
   const [eventBusy, setEventBusy] = useState('')
   const [eventLog, setEventLog] = useState([])
   const [audit, setAudit] = useState({ people: [], recent: [] })
+  const [consoleLog, setConsoleLog] = useState([])
+  const [voidReason, setVoidReason] = useState('')
+  const [voidConfirm, setVoidConfirm] = useState(false)
+  const [exportBusy, setExportBusy] = useState('')
   const [finance, setFinance] = useState(null)
   const [auditFrom, setAuditFrom] = useState(() => {
     const d = new Date()
@@ -211,6 +222,11 @@ export default function AdminConsolePage() {
       } catch {
         setFinance(null)
       }
+      try {
+        setConsoleLog(await fetchConsoleAudit(fresh.access_token))
+      } catch {
+        setConsoleLog([])
+      }
     } catch (err) {
       setError(err.message || 'Could not load the console.')
     } finally {
@@ -274,17 +290,22 @@ export default function AdminConsolePage() {
   }
 
 
+  // A voided docket has left the working lists. It is not gone: the row, the
+  // money and the reason stay, and the finance CSV carries them.
+  const liveRows = useMemo(() => registrations.filter((row) => !isVoided(row)), [registrations])
+  const voidedRows = useMemo(() => registrations.filter((row) => isVoided(row)), [registrations])
+
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    if (!needle) return registrations
-    return registrations.filter((row) =>
+    if (!needle) return liveRows
+    return liveRows.filter((row) =>
       [row.reg_id, row.lead_name, row.email, row.college, row.event_title, row.team_name, row.phone, row.transaction_ref, row.status]
         .filter(Boolean)
         .join(' ')
         .toLowerCase()
         .includes(needle)
     )
-  }, [registrations, query])
+  }, [liveRows, query])
 
   const totals = useMemo(() => {
     const collected = visible.reduce((sum, row) => {
@@ -396,6 +417,8 @@ export default function AdminConsolePage() {
 
   const openRow = async (row) => {
     setDetail(row)
+    setVoidReason('')
+    setVoidConfirm(false)
     setProofUrl('')
     setPassPreview(null)
     setPassLink('')
@@ -586,6 +609,64 @@ export default function AdminConsolePage() {
     }
   }
 
+  /* ── void and export: the two actions that leave a record ───── */
+
+  const actorName = role?.display_name || session?.email || ''
+
+  const reloadConsoleLog = async (token) => {
+    try {
+      setConsoleLog(await fetchConsoleAudit(token || session?.access_token))
+    } catch {
+      /* the list keeps what it already had */
+    }
+  }
+
+  const doVoid = async (row) => {
+    setActionError('')
+    setActionNotice('')
+    if (!String(voidReason).trim()) {
+      setActionError('Say why this docket is being voided. That line goes on the record.')
+      return
+    }
+    setActionBusy('void')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      const result = await voidDocket(row.reg_id, String(voidReason).trim(), actorName, fresh.access_token)
+      setActionNotice(`${result.code || row.reg_id} voided. It is out of the lists and its pass no longer opens the gate. The money line stays in the finance CSV, marked Voided.`)
+      setVoidReason('')
+      setVoidConfirm(false)
+      setDetail(null)
+      await refresh()
+      await reloadConsoleLog(fresh.access_token)
+    } catch (err) {
+      setActionError(err.message || 'The void did not go through.')
+    } finally {
+      setActionBusy('')
+    }
+  }
+
+  const runExport = async (kind) => {
+    setActionError('')
+    setActionNotice('')
+    setExportBusy(kind)
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      const built = kind === 'entries'
+        ? entriesCsv(liveRows, itemsByDocket)
+        : financeCsv(registrations, itemsByDocket)
+      // The audit line is written before the file is handed over: an export
+      // that could not be recorded does not happen.
+      await logExport(kind, built.rows, built.detail, actorName, fresh.access_token)
+      downloadCsv(built.filename, built.csv)
+      setActionNotice(`${built.filename} saved to this device: ${built.rows} ${kind === 'entries' ? 'dockets' : 'money rows'}. The download is written into the audit.`)
+      await reloadConsoleLog(fresh.access_token)
+    } catch (err) {
+      setActionError(err.message || 'The export did not run.')
+    } finally {
+      setExportBusy('')
+    }
+  }
+
   /* ── per-arena numbers ──────────────────────────────────────── */
 
   const arenaLines = (() => {
@@ -619,11 +700,22 @@ export default function AdminConsolePage() {
   const statusChip = (row) => {
     const verified = isVerified(row)
     const submitted = String(row.status || '').toLowerCase().includes('submitted')
-    const color = verified ? '#9be3a8' : submitted ? '#F5D77F' : '#ffb4a2'
+    const color = isVoided(row) ? '#ff9b9b' : verified ? '#9be3a8' : submitted ? '#F5D77F' : '#ffb4a2'
     return <span style={{ color, fontSize: '0.78rem' }}>{row.status || 'Pending Payment'}</span>
   }
 
   const rolesWith = (list) => (role && list.includes(role.role) ? true : false)
+
+  const actionLabel = (entry) => {
+    const detail = entry.detail || {}
+    if (entry.action === 'void_docket') {
+      const code = detail.code || entry.target || ''
+      return `Voided ${code}${detail.amount ? ` \u00b7 \u20b9${Number(detail.amount).toLocaleString('en-IN')}` : ''}`
+    }
+    if (entry.action === 'export_entries') return `Took the entries CSV \u00b7 ${detail.rows || 0} rows`
+    if (entry.action === 'export_finance') return `Took the finance CSV \u00b7 ${detail.rows || 0} rows`
+    return entry.action
+  }
   const tabs = [
     { id: 'registrations', show: true },
     { id: 'events', show: true },
@@ -1046,6 +1138,26 @@ export default function AdminConsolePage() {
         </table>
       </div>
 
+      <div style={{ ...card, marginBottom: '14px' }}>
+        <h2 style={{ fontSize: '1rem', marginBottom: '6px' }}>Console actions</h2>
+        <div style={{ color: '#8d81a0', fontSize: '0.78rem', marginBottom: '10px' }}>
+          Every voided docket and every CSV taken out of the console, newest first.
+        </div>
+        {consoleLog.length === 0 && <div style={{ color: '#8d81a0', fontSize: '0.82rem' }}>Nothing voided or exported yet.</div>}
+        <div style={{ display: 'grid', gap: '8px' }}>
+          {consoleLog.map((entry) => (
+            <div key={`${entry.at}-${entry.action}-${entry.target || ''}`} style={{ borderTop: '1px solid rgba(197,155,60,0.16)', paddingTop: '8px', fontSize: '0.84rem', color: '#b9aecb' }}>
+              <span style={{ color: '#F5D77F' }}>{actionLabel(entry)}</span>
+              {entry.detail && entry.detail.reason ? ` \u00b7 "${entry.detail.reason}"` : ''}
+              <div style={{ color: '#8d81a0', fontSize: '0.78rem' }}>
+                {entry.actor_name || entry.actor_email}
+                {entry.actor_role ? ` (${ROLE_LABELS[entry.actor_role] || entry.actor_role})` : ''}{' \u00b7 '}{when(entry.at)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div style={card}>
         <h2 style={{ fontSize: '1rem', marginBottom: '10px' }}>Recent decisions</h2>
         <div style={{ display: 'grid', gap: '8px' }}>
@@ -1066,6 +1178,16 @@ export default function AdminConsolePage() {
 
   const financeView = (
     <div>
+      {rolesWith(CAN_EXPORT) && (
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '14px' }}>
+          <button type="button" style={ghostButton} disabled={exportBusy !== ''} onClick={() => runExport('finance')}>
+            {exportBusy === 'finance' ? 'Building the file\u2026' : 'Download finance CSV'}
+          </button>
+          <span style={{ color: '#8d81a0', fontSize: '0.76rem' }}>
+            Every money row, the voided ones included, with the same docket and delegate columns as the entries file.
+          </span>
+        </div>
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '14px' }}>
         {[
           ['Collected', finance?.totals?.collected, '#9be3a8'],
@@ -1413,6 +1535,54 @@ export default function AdminConsolePage() {
               {detail.checked_in_at ? 'Checked in already' : 'Mark checked in at the desk'}
             </button>
           )}
+
+          {isVoided(detail) && (
+            <div style={{ color: '#ffb4a2', fontSize: '0.82rem', borderTop: '1px solid rgba(197,155,60,0.25)', paddingTop: '10px' }}>
+              Voided {when(detail.voided_at)} by {detail.voided_by_name || detail.voided_by || 'the committee'}
+              {detail.void_reason ? `: ${detail.void_reason}` : '.'}
+              <div style={{ color: '#8d81a0', fontSize: '0.78rem', marginTop: '4px' }}>
+                Out of every list, and its pass no longer opens the gate.
+              </div>
+            </div>
+          )}
+
+          {rolesWith(CAN_VOID) && !isVoided(detail) && (
+            <div style={{ borderTop: '1px solid rgba(197,155,60,0.25)', paddingTop: '12px', marginTop: '2px' }}>
+              <div style={{ color: '#b9aecb', fontSize: '0.78rem', lineHeight: 1.5, marginBottom: '8px' }}>
+                Void this docket. It leaves every list and its pass stops opening the gate. The row stays,
+                with your name and this reason on it, and the money line stays in the finance CSV.
+              </div>
+              <input
+                style={fieldStyle}
+                placeholder="Why is this docket being voided?"
+                value={voidReason}
+                onChange={(e) => { setVoidReason(e.target.value); setVoidConfirm(false) }}
+              />
+              {!voidConfirm ? (
+                <button
+                  type="button"
+                  style={{ ...ghostButton, width: '100%', marginTop: '10px' }}
+                  onClick={() => {
+                    if (!String(voidReason).trim()) {
+                      setActionError('Say why first. That line goes on the record.')
+                      return
+                    }
+                    setActionError('')
+                    setVoidConfirm(true)
+                  }}
+                >
+                  Void this docket
+                </button>
+              ) : (
+                <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' }}>
+                  <button type="button" style={{ ...button, flex: 1 }} disabled={actionBusy === 'void'} onClick={() => doVoid(detail)}>
+                    {actionBusy === 'void' ? 'Voiding\u2026' : 'Yes, void it'}
+                  </button>
+                  <button type="button" style={ghostButton} onClick={() => setVoidConfirm(false)}>Keep it</button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -1449,7 +1619,24 @@ export default function AdminConsolePage() {
 
       {tab !== 'accounts' && summaryCards}
 
-      {activeTab === 'registrations' && registrationTable}
+      {activeTab === 'registrations' && (
+        <>
+          {rolesWith(CAN_EXPORT) && (
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+              <button type="button" style={ghostButton} disabled={exportBusy !== ''} onClick={() => runExport('entries')}>
+                {exportBusy === 'entries' ? 'Building the file\u2026' : 'Download entries CSV'}
+              </button>
+            </div>
+          )}
+          {registrationTable}
+          {voidedRows.length > 0 && (
+            <p style={{ color: '#8d81a0', fontSize: '0.76rem', marginTop: '10px' }}>
+              {voidedRows.length} voided {voidedRows.length === 1 ? 'docket is' : 'dockets are'} out of this list.
+              {' '}They are in the finance CSV, marked Voided, with who voided them and why.
+            </p>
+          )}
+        </>
+      )}
       {activeTab === 'events' && eventsView}
       {activeTab === 'money' && moneyView}
       {activeTab === 'handles' && handlesView}
