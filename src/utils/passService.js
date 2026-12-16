@@ -13,6 +13,7 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
 import { readSiteValue } from './paymentProofService'
 import { renderPassPdf } from './passPdf'
+import { passMailHtml, passMailText } from './passMailHtml'
 
 const REST = `${SUPABASE_URL}/rest/v1`
 const PASS_MAIL = `${SUPABASE_URL}/functions/v1/pass-mail`
@@ -133,16 +134,10 @@ export async function sendPassEmail(pass, provider, pdf) {
         kind: 'mail',
         to: pass.email,
         subject: `YUKTI '27 - your delegate pass (${pass.code || pass.reg_id})`,
-        body: [
-          `Hello ${pass.name || 'delegate'},`,
-          '',
-          'Your YUKTI \'27 delegate pass is attached as a PDF. Show it at the desk: they check the code and the name on it.',
-          '',
-          `Code: ${pass.code || pass.reg_id}`,
-          pass.team_name ? `Team: ${pass.team_name}` : '',
-          '',
-          'YUKTI \'27, TSM Madurai',
-        ].filter(Boolean).join('\n'),
+        // Plain text always; the designed HTML travels alongside for the script
+        // to send as the rich version.
+        body: passMailText(pass),
+        html: passMailHtml(pass),
         from,
         fromName: PASS_MAIL_FROM_NAME,
         pdfBase64: pdf.base64,
