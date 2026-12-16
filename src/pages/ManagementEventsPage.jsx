@@ -137,17 +137,39 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 <nav className="hack-mac-sidebar" aria-label="Hackathon sections">
                   <div className="hack-mac-sidehead">Flagship</div>
                   {[
-                    ['hack-overview', 'Overview'],
-                    ['hack-facts', 'Entry and facts'],
-                    ['hack-contact', 'Contact'],
-                  ].map(([id, label]) => (
+                    ['hack-overview', 'Overview', 'grid'],
+                    ['hack-facts', 'Entry and facts', 'list'],
+                    ['hack-contact', 'Contact', 'person'],
+                  ].map(([id, label, icon]) => (
                     <button
                       key={id}
                       type="button"
                       className={`hack-mac-sideitem ${activeSection === id ? 'is-active' : ''}`}
                       onClick={() => goToSection(id)}
                     >
-                      <span className="hack-mac-sideicon" aria-hidden="true" />
+                      <span className="hack-mac-sideicon" aria-hidden="true">
+                        {icon === 'grid' && (
+                          <svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor">
+                            <rect x="0" y="0" width="5" height="5" rx="1.2" />
+                            <rect x="7" y="0" width="5" height="5" rx="1.2" />
+                            <rect x="0" y="7" width="5" height="5" rx="1.2" />
+                            <rect x="7" y="7" width="5" height="5" rx="1.2" />
+                          </svg>
+                        )}
+                        {icon === 'list' && (
+                          <svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor">
+                            <rect x="0" y="1" width="12" height="2" rx="1" />
+                            <rect x="0" y="5" width="12" height="2" rx="1" />
+                            <rect x="0" y="9" width="8" height="2" rx="1" />
+                          </svg>
+                        )}
+                        {icon === 'person' && (
+                          <svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor">
+                            <circle cx="6" cy="3.6" r="2.6" />
+                            <path d="M1 11.6c0-2.6 2.2-4.2 5-4.2s5 1.6 5 4.2z" />
+                          </svg>
+                        )}
+                      </span>
                       {label}
                     </button>
                   ))}
