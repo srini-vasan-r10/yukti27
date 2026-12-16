@@ -137,10 +137,10 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 <nav className="hack-mac-sidebar" aria-label="Hackathon sections">
                   <div className="hack-mac-sidehead">Flagship</div>
                   {[
-                    ['hack-overview', 'Overview', 'grid'],
-                    ['hack-facts', 'Entry and facts', 'list'],
-                    ['hack-contact', 'Contact', 'person'],
-                  ].map(([id, label, icon]) => (
+                    ['hack-overview', 'Overview', 'Overview', 'grid'],
+                    ['hack-facts', 'Entry and facts', 'Facts', 'list'],
+                    ['hack-contact', 'Contact', 'Contact', 'person'],
+                  ].map(([id, label, short, icon]) => (
                     <button
                       key={id}
                       type="button"
@@ -170,7 +170,10 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                           </svg>
                         )}
                       </span>
-                      {label}
+                      <span className="hack-mac-sideitem-label">
+                        <span className="hack-mac-label-long">{label}</span>
+                        <span className="hack-mac-label-short">{short}</span>
+                      </span>
                     </button>
                   ))}
                   <div className="hack-mac-sidefoot">

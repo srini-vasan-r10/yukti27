@@ -2942,6 +2942,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   width:14px;height:14px;flex:0 0 auto;color:#c9a86a;
 }
 .hack-mac-sideitem.is-active .hack-mac-sideicon{color:var(--gold-figure)}
+.hack-mac-label-short{display:none}
 .hack-mac-sidefoot{
   margin-top:auto;padding:10px;border-top:1px solid rgba(255,255,255,0.07);
   display:flex;flex-direction:column;gap:2px;font-size:.68rem;color:#8a7fa3;
@@ -2990,6 +2991,8 @@ a.hack-mac-row:hover{background:rgba(255,255,255,0.045)}
     width:auto;white-space:nowrap;font-size:.76rem;padding:6px 11px;border-radius:999px;
     background:rgba(255,255,255,0.05);
   }
+  .hack-mac-sidebar{overflow-x:visible}
+  .hack-mac-sideitem{flex:1;justify-content:center}
   .hack-mac-pane{padding:18px 16px 20px}
 }
 @media(max-width:640px){
@@ -3002,6 +3005,9 @@ a.hack-mac-row:hover{background:rgba(255,255,255,0.045)}
   .hack-mac-tbtn{flex:1 1 auto;text-align:center;padding:8px 10px}
   .hack-mac-row{flex-direction:column;gap:3px;align-items:flex-start}
   .hack-mac-row .v{text-align:left}
+  .hack-mac-sideitem{font-size:.74rem;padding:6px 8px;gap:6px}
+  .hack-mac-label-long{display:none}
+  .hack-mac-label-short{display:inline}
 }
 .hack-quiet-link{
   font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
