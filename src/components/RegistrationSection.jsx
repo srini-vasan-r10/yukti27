@@ -210,14 +210,14 @@ export default function RegistrationSection({
   const managementList = useMemo(() => eligibleFirst(MANAGEMENT_REGISTRATION_EVENTS), [courseChosen, form.course, form.year])
   const culturalList = useMemo(() => eligibleFirst(CULTURAL_REGISTRATION_EVENTS), [courseChosen, form.course, form.year])
 
-  const outsideAudience = useMemo(
-    () => (courseChosen ? selectedEvents.filter((event) => !qualifies(event, form.course, form.year)) : []),
-    [courseChosen, selectedEvents, form.course, form.year],
-  )
-
   const selectedEvents = useMemo(
     () => selectedIds.map((id) => eventById(id)).filter(Boolean),
     [selectedIds],
+  )
+
+  const outsideAudience = useMemo(
+    () => (courseChosen ? selectedEvents.filter((event) => !qualifies(event, form.course, form.year)) : []),
+    [courseChosen, selectedEvents, form.course, form.year],
   )
 
   /** How many people are in the team for one arena: the lead plus the names. */
