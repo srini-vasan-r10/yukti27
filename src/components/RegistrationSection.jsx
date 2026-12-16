@@ -327,7 +327,15 @@ export default function RegistrationSection({
     const saved = await submitToPostgres(pending)
     if (!saved.success) {
       setPhase('form')
-      setError('We could not reach the registration server. Check the connection and press the button again.')
+      // The server's own words when it refused on purpose (an open docket
+      // already waiting, an arena already on the pass), the plain fallback
+      // when it could not be reached at all.
+      const refused = saved.error && saved.error.message && !/^Database error/.test(saved.error.message)
+      setError(
+        refused
+          ? saved.error.message
+          : 'We could not reach the registration server. Check the connection and press the button again.',
+      )
       return
     }
 

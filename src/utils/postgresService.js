@@ -111,7 +111,14 @@ export const submitToPostgres = async (dossier) => {
 
     if (!res.ok) {
       const detail = await res.text()
-      throw new Error(`Database error: ${res.status} - ${detail}`)
+      let message = ''
+      try {
+        const body = JSON.parse(detail)
+        message = body.message || body.error_description || body.hint || ''
+      } catch {
+        message = ''
+      }
+      throw new Error(message || `Database error: ${res.status} - ${detail}`)
     }
 
     const result = await res.json().catch(() => null)
