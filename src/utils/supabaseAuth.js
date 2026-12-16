@@ -114,27 +114,28 @@ export async function hydrateProfile(session) {
 }
 
 /**
- * Mails a six-digit sign-in code through our own function, which is the only
- * sender for this path. A failure is reported as a failure: we never quietly
- * send a different kind of mail (the old Supabase magic link) behind the
- * caller's back, because the page would then tell the delegate a code is on
- * its way when something else was mailed.
+ * Mails a six-digit sign-in code. Supabase Auth sends it: the mail template
+ * carries {{ .Token }}, so the delegate types the code rather than clicking a
+ * link. A failure is reported as a failure - we never quietly send a different
+ * kind of mail, because the page would then promise a code that never came.
  */
 export async function requestEmailCode(email) {
   const target = String(email || '').trim().toLowerCase()
+  const redirectTo = encodeURIComponent(`${window.location.origin}/register`)
   let res
   try {
-    res = await fetch(FUNCTIONS, {
+    res = await fetch(`${AUTH}/otp?redirect_to=${redirectTo}`, {
       method: 'POST',
       headers: baseHeaders(),
-      body: JSON.stringify({ action: 'send', email: target }),
+      body: JSON.stringify({ email: target, create_user: true }),
     })
   } catch {
     throw new Error('Could not reach the mail service. Check your connection and try again.')
   }
   if (res.ok) return { channel: 'code' }
   const body = await res.json().catch(() => ({}))
-  if (body && body.error === 'wait') {
+  const code = (body && (body.error_code || body.code)) || ''
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') {
     const err = new Error('A code went out moments ago. Wait a minute, then ask for another.')
     err.code = 'over_email_send_rate_limit'
     throw err
@@ -143,28 +144,11 @@ export async function requestEmailCode(email) {
 }
 
 /**
- * Exchanges the mailed code for a session. Our function mints it; if the
- * function cannot be reached, Supabase's own verify does the same job with the
- * code its mailer sent.
+ * Exchanges the mailed six-digit code for a session.
  */
 export async function verifyEmailCode(email, code) {
   const target = String(email || '').trim().toLowerCase()
   const clean = String(code || '').replace(/\D/g, '')
-  try {
-    const res = await fetch(FUNCTIONS, {
-      method: 'POST',
-      headers: baseHeaders(),
-      body: JSON.stringify({ action: 'verify', email: target, code: clean }),
-    })
-    if (res.ok) {
-      const data = await res.json()
-      const session = toSession(data, target)
-      saveSession(session)
-      return hydrateProfile(session)
-    }
-  } catch {
-    /* fall through to Supabase's verify */
-  }
   const res = await fetch(`${AUTH}/verify`, {
     method: 'POST',
     headers: baseHeaders(),
@@ -172,7 +156,7 @@ export async function verifyEmailCode(email, code) {
   })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    const err = new Error(body.msg || 'That code did not work')
+    const err = new Error(body.msg || body.message || 'That code did not work')
     err.code = body.error_code || 'bad_code'
     throw err
   }
@@ -182,7 +166,6 @@ export async function verifyEmailCode(email, code) {
   return hydrateProfile(session)
 }
 
-/** Writes the name, phone and college a delegate gives on first sign-in. */
 export async function updateProfile(session, { fullName, phone, college }) {
   const res = await fetch(`${AUTH}/user`, {
     method: 'PUT',
