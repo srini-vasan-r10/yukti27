@@ -207,41 +207,6 @@ async function refreshSession(session) {
   return next
 }
 
-function jwtEmail(token) {
-  try {
-    const part = String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    return JSON.parse(atob(part)).email || ''
-  } catch {
-    return ''
-  }
-}
-
-/**
- * The mail carries both an eight-digit code and a one-click link. This reads the
- * session out of the link when someone taps it instead of typing the code.
- * Returns the session, or null when the URL has no sign-in tokens in it.
- */
-export function readEmailLink() {
-  if (typeof window === 'undefined') return null
-  const hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''))
-  const token = hash.get('access_token')
-  const type = hash.get('type') || ''
-  if (!token || !['magiclink', 'signup', 'invite', 'email_change'].includes(type)) return null
-  const email = jwtEmail(token)
-  const session = toSession(
-    {
-      access_token: token,
-      refresh_token: hash.get('refresh_token') || '',
-      expires_in: hash.get('expires_in'),
-      user: { email, user_metadata: {} },
-    },
-    email,
-  )
-  saveSession(session)
-  window.history.replaceState(null, '', window.location.pathname)
-  return session
-}
-
 export async function ensureFreshSession(session) {
   if (!session) return null
   if (Number(session.expires_at || 0) - 60000 > Date.now()) return session
