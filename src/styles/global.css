@@ -2867,74 +2867,140 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 }
 .hack-console-btn:hover{opacity:1;color:var(--gold-figure);border-color:var(--gold-border);background:rgba(197,155,60,0.08)}
 
-/* ═══ FLAGSHIP HACKATHON BAND (management page) ═══
-   The hackathon is the twelfth management track and reads as the flagship: a
-   full-width terminal band above the ordinary arena list, not a card in it. */
-.hack-flagship{
-  position:relative;
-  margin:8px 0 34px;
-  border:1px solid rgba(245,215,127,0.45);
-  border-radius:22px;
-  background:
-    radial-gradient(ellipse at 8% -20%, rgba(245,215,127,0.20), transparent 55%),
-    radial-gradient(ellipse at 100% 0%, rgba(120,70,190,0.35), transparent 55%),
-    linear-gradient(158deg, #22102f 0%, #0a0416 100%);
-  box-shadow:0 26px 70px rgba(0,0,0,0.55), inset 0 1px 0 rgba(245,215,127,0.18);
-  overflow:hidden;
+/* ═══ FLAGSHIP HACKATHON — a macOS window on the management page ═══
+   The hackathon is the twelfth management track and is shown on its own, so it
+   gets a window of its own above the arena grid: title bar, toolbar, source
+   list and a content pane, in the site's dark palette. */
+.hack-track-wrap{position:relative}
+.hack-mac{margin:8px 0 34px;scroll-margin-top:96px}
+.hack-mac-window{
+  border-radius:14px;overflow:hidden;
+  border:1px solid rgba(255,255,255,0.10);
+  background:#1d1526;
+  box-shadow:0 34px 90px rgba(0,0,0,0.62), 0 0 0 1px rgba(0,0,0,0.45),
+    inset 0 1px 0 rgba(255,255,255,0.06);
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Inter,system-ui,sans-serif;
 }
-.hack-flagship::after{
-  content:"";
-  position:absolute;inset:0;
-  background-image:linear-gradient(rgba(197,155,60,0.06) 1px, transparent 1px);
-  background-size:100% 26px;
-  pointer-events:none;opacity:.5;
+.hack-mac-titlebar{
+  display:flex;align-items:center;gap:12px;padding:11px 14px;
+  background:linear-gradient(180deg,#2c2238 0%,#241b2f 100%);
+  border-bottom:1px solid rgba(0,0,0,0.5);
 }
-.hack-flagship-head{
-  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  padding:12px 22px;
-  border-bottom:1px solid rgba(197,155,60,0.28);
-  background:rgba(255,255,255,0.04);
-  position:relative;z-index:1;
+.hack-mac-lights{display:inline-flex;gap:8px;flex:0 0 auto}
+.hack-mac-lights i{width:12px;height:12px;border-radius:50%;display:block;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35)}
+.hack-mac-lights i:nth-child(1){background:#ff5f57}
+.hack-mac-lights i:nth-child(2){background:#febc2e}
+.hack-mac-lights i:nth-child(3){background:#28c840}
+.hack-mac-appname{font-size:.82rem;font-weight:600;color:#efe9f7}
+.hack-mac-trail{font-size:.72rem;color:#9b91b0}
+.hack-mac-flag{
+  margin-left:auto;font-size:.62rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:#1a1023;background:linear-gradient(180deg,#f7dd93,#d8ab4e);
+  padding:4px 10px;border-radius:6px;white-space:nowrap;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 1px 2px rgba(0,0,0,.45);
 }
-.hack-flagship-flag{
-  margin-left:auto;
+.hack-mac-toolbar{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:9px 14px;background:#241b2f;border-bottom:1px solid rgba(0,0,0,0.45);
+}
+.hack-mac-tooltitle{font-size:.74rem;color:#a99fc0}
+.hack-mac-tools{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.hack-mac-tbtn{
+  font:inherit;font-size:.76rem;font-weight:500;line-height:1.2;
+  color:#e9e2f6;background:linear-gradient(180deg,#3a2d4b,#2d2338);
+  border:1px solid rgba(255,255,255,0.13);border-radius:7px;
+  padding:6px 12px;cursor:pointer;text-decoration:none;white-space:nowrap;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.07), 0 1px 2px rgba(0,0,0,0.35);
+  transition:border-color .16s ease, color .16s ease;
+}
+.hack-mac-tbtn:hover{border-color:rgba(245,215,127,0.45);color:#fff}
+.hack-mac-tbtn.is-primary{
+  background:linear-gradient(180deg,#f7dd93,#d3a648);color:#1a1023;font-weight:700;
+  border-color:rgba(0,0,0,0.3);
+}
+.hack-mac-body{display:grid;grid-template-columns:198px minmax(0,1fr);min-height:430px}
+.hack-mac-sidebar{
+  display:flex;flex-direction:column;gap:2px;padding:12px 10px;
+  background:#1a1324;border-right:1px solid rgba(0,0,0,0.5);
+}
+.hack-mac-sidehead{
+  font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:#8a7fa3;
+  padding:4px 10px 8px;
+}
+.hack-mac-sideitem{
+  display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+  font:inherit;font-size:.8rem;color:#cfc6e0;background:transparent;border:0;
+  padding:7px 10px;border-radius:6px;cursor:pointer;
+}
+.hack-mac-sideitem:hover{background:rgba(255,255,255,0.05)}
+.hack-mac-sideitem.is-active{
+  background:rgba(245,215,127,0.15);color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(245,215,127,0.28);
+}
+.hack-mac-sideicon{width:13px;height:13px;border-radius:4px;background:rgba(245,215,127,0.3);flex:0 0 auto}
+.hack-mac-sideitem.is-active .hack-mac-sideicon{background:#f5d77f}
+.hack-mac-sidefoot{
+  margin-top:auto;padding:10px;border-top:1px solid rgba(255,255,255,0.07);
+  display:flex;flex-direction:column;gap:2px;font-size:.68rem;color:#8a7fa3;
+}
+.hack-mac-pane{
+  padding:22px 26px 26px;max-height:560px;overflow-y:auto;
+  background:linear-gradient(180deg,#241b30 0%,#1f1729 100%);
+  scrollbar-width:thin;
+}
+.hack-mac-section{scroll-margin-top:14px}
+.hack-mac-eyebrow{
+  margin:0 0 8px;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:#b39a5c;
+}
+.hack-mac-title{margin:0;font-size:clamp(1.9rem,3.6vw,2.7rem);letter-spacing:.01em;color:#f6f1ff;font-weight:700;line-height:1.05}
+.hack-mac-sub{margin:8px 0 0;font-size:1rem;font-weight:600;color:#e6dcc7}
+.hack-mac-tagline{
+  margin:5px 0 0;font-size:.8rem;color:#9d8ac9;
   font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
-  font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;
-  color:#14091d;background:linear-gradient(90deg,#C59B3C,#F5D77F);
-  padding:5px 12px;border-radius:999px;font-weight:800;white-space:nowrap;
 }
-.hack-flagship-body{
-  position:relative;z-index:1;
-  display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr);
-  gap:30px;align-items:start;
-  padding:30px 30px 34px;
+.hack-mac-note{margin:14px 0 0;max-width:64ch;font-size:.86rem;line-height:1.62;color:#bdb3d0}
+.hack-mac-h{
+  margin:26px 0 10px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:#9d8ac9;
 }
-.hack-flagship-main{min-width:0}
-.hack-flagship-side{min-width:0}
-.hack-flagship-side .hack-term{margin-top:0}
-.hack-prize-row{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;margin:20px 0 0;
+.hack-mac-group{
+  border:1px solid rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;
+  background:rgba(0,0,0,0.22);
 }
-.hack-prize{
-  border:1px solid rgba(197,155,60,0.28);
-  border-radius:14px;padding:12px 14px;
-  background:rgba(6,3,14,0.55);
+.hack-mac-row{
+  display:flex;justify-content:space-between;align-items:baseline;gap:18px;
+  padding:11px 14px;font-size:.84rem;color:#efe9f7;text-decoration:none;
+  border-top:1px solid rgba(255,255,255,0.06);
 }
-.hack-prize span{
-  display:block;font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
-  font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:#9d8ac9;
+.hack-mac-row:first-child{border-top:0}
+.hack-mac-row .k{color:#a49ab8}
+.hack-mac-row .v{font-weight:600;text-align:right}
+.hack-mac-row.is-strong .v{color:var(--gold-figure)}
+a.hack-mac-row:hover{background:rgba(255,255,255,0.045)}
+
+@media(max-width:900px){
+  .hack-mac-body{grid-template-columns:1fr;min-height:0}
+  .hack-mac-sidebar{
+    flex-direction:row;overflow-x:auto;gap:6px;padding:8px 10px;
+    border-right:0;border-bottom:1px solid rgba(0,0,0,0.5);
+  }
+  .hack-mac-sidehead,.hack-mac-sidefoot{display:none}
+  .hack-mac-sideitem{
+    width:auto;white-space:nowrap;font-size:.76rem;padding:6px 11px;border-radius:999px;
+    background:rgba(255,255,255,0.05);
+  }
+  .hack-mac-pane{max-height:none;padding:18px 16px 20px}
 }
-.hack-prize strong{display:block;margin-top:4px;font-size:1rem;color:#fff;font-weight:700}
-.hack-prize.is-lead{
-  border-color:rgba(245,215,127,0.6);
-  background:linear-gradient(160deg, rgba(245,215,127,0.16), rgba(6,3,14,0.5));
+@media(max-width:640px){
+  .hack-mac-window{border-radius:12px}
+  .hack-mac-titlebar{flex-wrap:wrap;row-gap:6px;padding:10px 12px}
+  .hack-mac-flag{margin-left:0;order:5;font-size:.58rem}
+  .hack-mac-toolbar{padding:8px 12px}
+  .hack-mac-tooltitle{display:none}
+  .hack-mac-tools{width:100%;margin-left:0}
+  .hack-mac-tbtn{flex:1 1 auto;text-align:center;padding:8px 10px}
+  .hack-mac-row{flex-direction:column;gap:3px;align-items:flex-start}
+  .hack-mac-row .v{text-align:left}
 }
-.hack-prize.is-lead strong{font-size:1.5rem;color:var(--gold-figure);line-height:1.1}
-.hack-flagship-actions{
-  display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px;
-}
-.hack-flagship-actions .btn{font-weight:700}
 .hack-quiet-link{
   font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
   font-size:.72rem;letter-spacing:.06em;color:#b9aecb;text-decoration:underline;
@@ -2990,16 +3056,9 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .home-hack-link:hover{color:var(--gold-figure)}
 
 @media(max-width:980px){
-  .hack-flagship-body{grid-template-columns:1fr;gap:22px}
   .home-hack-strip{grid-template-columns:1fr;gap:18px}
 }
 @media(max-width:640px){
-  .hack-flagship-body{padding:22px 18px 24px}
-  .hack-prize-row{grid-template-columns:1fr 1fr}
-  .hack-flagship-head{padding:10px 14px}
-  .hack-flagship-flag{margin-left:0}
-  .hack-flagship-actions .btn,
-  .hack-flagship-actions .hack-console-btn{width:100%;justify-content:center;text-align:center}
   .home-hack-strip{padding:20px 18px}
 }
 

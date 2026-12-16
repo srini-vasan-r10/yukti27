@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { MANAGEMENT_EVENTS, HACKATHON_EVENT } from '../utils/confluenceData'
 import HackathonConsole from '../components/HackathonConsole'
 
@@ -6,6 +6,15 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
   const [selectedDomain, setSelectedDomain] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [consoleOpen, setConsoleOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState('hack-overview')
+  const paneRef = useRef(null)
+
+  // The window's source list: select a section and bring it into the pane.
+  const goToSection = (id) => {
+    setActiveSection(id)
+    const target = paneRef.current?.querySelector(`#${id}`)
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   // The flagship CTA books the hackathon, not the whole catalogue: the portal
   // opens with this one arena already ticked.
@@ -92,93 +101,140 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
         </div>
       </div>
 
-      {/* ═══ FLAGSHIP HACKATHON — the twelfth management track, given its own band ═══ */}
+      {/* ═══ FLAGSHIP HACKATHON — the twelfth management track, in a window of its own ═══ */}
       {HACKATHON_EVENT && (
         <div className="subpage-content-container hack-track-wrap">
-        <section className="hack-flagship" id="hackathon" aria-labelledby="hackathon-title">
-          <div className="hack-flagship-head">
-            <span className="hack-dot gold" />
-            <span className="hack-dot" />
-            <span className="hack-dot" />
-            <span className="hack-file">flagship track · engineering students · yukti-hackathon</span>
-            <span className="hack-flagship-flag">The twelfth management track</span>
-          </div>
+          <section className="hack-mac" id="hackathon" aria-labelledby="hackathon-title">
+            <div className="hack-mac-window">
+              <div className="hack-mac-titlebar">
+                <span className="hack-mac-lights" aria-hidden="true">
+                  <i /><i /><i />
+                </span>
+                <span className="hack-mac-appname">Hackathon</span>
+                <span className="hack-mac-trail">YUKTI ’27 · Flagship</span>
+                <span className="hack-mac-flag">The twelfth management track</span>
+              </div>
 
-          <div className="hack-flagship-body">
-            <div className="hack-flagship-main">
-              <span className="hack-kicker">Beyond the arenas · a build track of its own</span>
-              <h2 className="hack-title" id="hackathon-title">HACKATHON</h2>
-              <p className="hack-sub">AI for Business Reinvention</p>
-              <p className="hack-tagline">// Beyond limits, reinvent possibilities.</p>
+              <div className="hack-mac-toolbar">
+                <span className="hack-mac-tooltitle">AI for Business Reinvention</span>
+                <div className="hack-mac-tools">
+                  <a
+                    className="hack-mac-tbtn"
+                    href="mailto:yukti@tsm.ac.in?subject=YUKTI%20%2727%20Hackathon%20enquiry"
+                  >
+                    Ask the team
+                  </a>
+                  <button type="button" className="hack-mac-tbtn" onClick={() => setConsoleOpen(true)}>
+                    &gt;_ Console
+                  </button>
+                  <button type="button" className="hack-mac-tbtn is-primary" onClick={enterHackathon}>
+                    Enter the Hackathon
+                  </button>
+                </div>
+              </div>
 
-              <div className="hack-prize-row">
-                <div className="hack-prize is-lead">
-                  <span>Prize pool</span>
-                  <strong>₹50,000</strong>
-                </div>
-                <div className="hack-prize">
-                  <span>Format</span>
-                  <strong>Team build · 2&ndash;3</strong>
-                </div>
-                {hackDate && (
-                  <div className="hack-prize">
-                    <span>Date</span>
-                    <strong>{hackDate}</strong>
+              <div className="hack-mac-body">
+                <nav className="hack-mac-sidebar" aria-label="Hackathon sections">
+                  <div className="hack-mac-sidehead">Flagship</div>
+                  {[
+                    ['hack-overview', 'Overview'],
+                    ['hack-facts', 'Entry and facts'],
+                    ['hack-contact', 'Contact'],
+                  ].map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`hack-mac-sideitem ${activeSection === id ? 'is-active' : ''}`}
+                      onClick={() => goToSection(id)}
+                    >
+                      <span className="hack-mac-sideicon" aria-hidden="true" />
+                      {label}
+                    </button>
+                  ))}
+                  <div className="hack-mac-sidefoot">
+                    <span>{hackDate || 'Date to be announced'}</span>
+                    <span>{HACKATHON_EVENT.duration || '12 hours'}</span>
                   </div>
-                )}
-                <div className="hack-prize">
-                  <span>Open to</span>
-                  <strong>Engineering UG &amp; PG</strong>
+                </nav>
+
+                <div className="hack-mac-pane" ref={paneRef}>
+                  <section className="hack-mac-section" id="hack-overview">
+                    <p className="hack-mac-eyebrow">Flagship hackathon · shown on its own</p>
+                    <h2 className="hack-mac-title" id="hackathon-title">HACKATHON</h2>
+                    <p className="hack-mac-sub">{HACKATHON_EVENT.domain || 'AI for Business Reinvention'}</p>
+                    <p className="hack-mac-tagline">// {HACKATHON_EVENT.tagline || 'Beyond limits, reinvent possibilities'}</p>
+                    <p className="hack-mac-note">
+                      The twelfth management track, showcased separately as the festival’s flagship hackathon:
+                      its own section, its own date, its own prize and its own rules. A real business problem,
+                      answered with code, with AI as the tool rather than the subject. The eleven numbered
+                      arenas below are for the management schools; this one is for the engineers.
+                    </p>
+                  </section>
+
+                  <section className="hack-mac-section" id="hack-facts">
+                    <h3 className="hack-mac-h">Entry and facts</h3>
+                    <div className="hack-mac-group">
+                      <div className="hack-mac-row">
+                        <span className="k">Date</span>
+                        <span className="v">{hackDate || 'To be announced'}</span>
+                      </div>
+                      <div className="hack-mac-row">
+                        <span className="k">Duration</span>
+                        <span className="v">{HACKATHON_EVENT.duration || '12 hours'}</span>
+                      </div>
+                      <div className="hack-mac-row">
+                        <span className="k">Team</span>
+                        <span className="v">{HACKATHON_EVENT.teamSize || 'Team of 2 to 3'}</span>
+                      </div>
+                      <div className="hack-mac-row">
+                        <span className="k">Open to</span>
+                        <span className="v">
+                          {HACKATHON_EVENT.eligibility?.targetAudience || 'Engineering students, UG and PG'} only
+                        </span>
+                      </div>
+                      <div className="hack-mac-row">
+                        <span className="k">Entry fee</span>
+                        <span className="v">{HACKATHON_EVENT.fee || '₹500 (per participant)'}</span>
+                      </div>
+                      <div className="hack-mac-row is-strong">
+                        <span className="k">Prize pool</span>
+                        <span className="v">{HACKATHON_EVENT.prizes || '₹50,000'}</span>
+                      </div>
+                      <div className="hack-mac-row">
+                        <span className="k">Mode</span>
+                        <span className="v">Offline, on campus at TSM Madurai</span>
+                      </div>
+                      <div className="hack-mac-row">
+                        <span className="k">College ID</span>
+                        <span className="v">Required at the desk</span>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="hack-mac-section" id="hack-contact">
+                    <h3 className="hack-mac-h">Contact</h3>
+                    <div className="hack-mac-group">
+                      <a className="hack-mac-row" href="tel:+917558187784">
+                        <span className="k">Gabriah</span>
+                        <span className="v">75581 87784</span>
+                      </a>
+                      <a className="hack-mac-row" href="tel:+919865884480">
+                        <span className="k">Preethi Rathna</span>
+                        <span className="v">98658 84480</span>
+                      </a>
+                      <a
+                        className="hack-mac-row"
+                        href="mailto:yukti@tsm.ac.in?subject=YUKTI%20%2727%20Hackathon%20enquiry"
+                      >
+                        <span className="k">Hackathon team</span>
+                        <span className="v">yukti@tsm.ac.in</span>
+                      </a>
+                    </div>
+                  </section>
                 </div>
               </div>
-
-              <div className="hack-flagship-actions">
-                <button type="button" className="btn" onClick={enterHackathon}>
-                  Enter the Hackathon
-                </button>
-                <button type="button" className="hack-console-btn" onClick={() => setConsoleOpen(true)}>
-                  &gt;_ open console
-                </button>
-                <a className="hack-quiet-link" href="mailto:yukti@tsm.ac.in?subject=YUKTI%20%2727%20Hackathon%20enquiry">
-                  Ask the hackathon team
-                </a>
-              </div>
-
-              <p className="hack-note">
-                A real business problem, answered with code, with AI as the tool rather than the subject.
-                Management students compete in the eleven arenas below; this one is for the engineers.
-                For the schedule or the rounds, call Gabriah on 75581 87784 or Preethi Rathna on 98658 84480.
-              </p>
             </div>
-
-            <div className="hack-flagship-side">
-              <div className="hack-term" role="group" aria-label="Hackathon track brief">
-                <div className="hack-line">
-                  <span className="prompt">yukti27@tsm</span><span className="path">:~/hackathon$</span>{' '}
-                  <span className="cmd">./brief --track engineering</span>
-                </div>
-                <div className="hack-out">
-                  <div><span className="arrow">&gt;</span> <span className="key">track</span><span className="eq">=</span> <span className="val">HACKATHON</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">theme</span><span className="eq">=</span> <span className="val">AI for Business Reinvention</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">tagline</span><span className="eq">=</span> <span className="val">Beyond limits, reinvent possibilities</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">open to</span><span className="eq">=</span> <span className="val">engineering students, UG and PG</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">format</span><span className="eq">=</span> <span className="val">team build, 2&ndash;3 members</span></div>
-                  {HACKATHON_EVENT?.duration && (
-                    <div><span className="arrow">&gt;</span> <span className="key">duration</span><span className="eq">=</span> <span className="val">{HACKATHON_EVENT.duration}</span></div>
-                  )}
-                  <div><span className="arrow">&gt;</span> <span className="key">prize pool</span><span className="eq">=</span> <span className="val">₹50,000</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">work</span><span className="eq">=</span> <span className="val">a real business problem, answered with code</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">enter</span><span className="eq">=</span> <span className="val">register on the YUKTI ’27 portal</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">ask</span><span className="eq">=</span> <span className="val">Gabriah 75581 87784 · Preethi Rathna 98658 84480</span></div>
-                </div>
-                <div className="hack-line">
-                  <span className="prompt">yukti27@tsm</span><span className="path">:~/hackathon$</span>{' '}
-                  <span className="hack-cursor" aria-hidden="true" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+          </section>
         </div>
       )}
 
