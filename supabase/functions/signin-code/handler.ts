@@ -164,6 +164,30 @@ async function recordSend(admin: ReturnType, sender: string) {
  .upsert({ day: istDay(), sender, sent: used + 1, updated_at: new Date().toISOString() }, { onConflict: 'day,sender' })
 }
 
+/* Brevo's own answer is the authority on whether Brevo can still send.
+   The local counter is only a secondary hint for when that answer is missing. */
+async function brevoCreditLeft(): Promise<number | null> {
+ if (!BREVO_API_KEY) return 0
+ try {
+ const res = await fetch('https://api.brevo.com/v3/account', {
+ headers: { 'api-key': BREVO_API_KEY, accept: 'application/json' },
+ signal: AbortSignal.timeout(8000),
+ })
+ if (!res.ok) return null
+ const data = await res.json().catch(() => null)
+ if (!data) return null
+ // Brevo reports the transactional allowance as plan[].credits (type sendLimit);
+ // some responses also carry a top-level credits figure. Accept either.
+ const plan = Array.isArray(data.plan) ? data.plan : []
+ const send = plan.find((p: { type?: string; credits?: number }) => p && p.type === 'sendLimit')
+ const raw = send?.credits ?? (typeof data.credits === 'number' ? data.credits : undefined)
+ const credits = Number(raw)
+ return Number.isFinite(credits) ? credits : null
+ } catch {
+ return null
+ }
+}
+
 /* ── the chain: first sender that accepts it wins, the rest are skipped ── */
 async function deliver(admin: ReturnType, to: string, html: string, text: string) {
  // The endpoint lives in site_config so it can be corrected without a redeploy;
@@ -177,11 +201,29 @@ async function deliver(admin: ReturnType, to: string, html: string, text: string
  if (url2) steps.push({ sender: 'google2', send: () => sendGoogle(url2, to, html, text, secret) })
 
  const skipped: string[] = []
+ const brevoLeft = BREVO_API_KEY ? await brevoCreditLeft() : null
  for (const step of steps) {
+ if (step.sender === 'brevo') {
+ // Brevo decides. If it says there is no credit we do not send, whatever our
+ // own counter believes. Only when Brevo cannot answer does the local counter
+ // get a say, and then only as a stop against runaway sends.
+ if (brevoLeft !== null && brevoLeft <= 0) {
+ skipped.push('brevo: Brevo reports no credit left')
+ continue
+ }
+ if (brevoLeft === null) {
+ const used = await usedToday(admin, 'brevo')
+ if (used >= (DAILY_CAP.brevo || 0)) {
+ skipped.push('brevo: local counter at cap (Brevo credit unknown)')
+ continue
+ }
+ }
+ } else {
  const cap = DAILY_CAP[step.sender] || 0
  if (cap > 0 && (await usedToday(admin, step.sender)) >= cap) {
  skipped.push(`${step.sender}: daily allowance spent`)
  continue
+ }
  }
  const result = await step.send()
  if (result.ok) {
