@@ -2867,74 +2867,138 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 }
 .hack-console-btn:hover{opacity:1;color:var(--gold-figure);border-color:var(--gold-border);background:rgba(197,155,60,0.08)}
 
-/* ═══ FLAGSHIP HACKATHON BAND (management page) ═══
-   The hackathon is the twelfth management track and reads as the flagship: a
-   full-width terminal band above the ordinary arena list, not a card in it. */
-.hack-flagship{
-  position:relative;
-  margin:8px 0 34px;
-  border:1px solid rgba(245,215,127,0.45);
-  border-radius:22px;
+/* ═══ FLAGSHIP HACKATHON — the twelfth management track, shown on its own ═══
+   Editorial grammar borrowed from the reference he sent: a full-bleed colour
+   band, mono micro-labels on a hairline rail, a serif display headline with a
+   two-tone second line, and one flat document panel carrying the facts in
+   hairline rows. Dark and gold, the site's own palette. */
+.hk{
+  --hk-ink:#f7f2ff;
+  --hk-muted:#b3a6c4;
+  --hk-dim:#9d8ac9;
+  --hk-line:rgba(245,215,127,0.20);
+  --hk-hair:rgba(255,255,255,0.09);
+  margin:8px calc(50% - 50vw) 34px;
+  padding:clamp(44px,6vw,84px) 7vw clamp(38px,5vw,68px);
   background:
-    radial-gradient(ellipse at 8% -20%, rgba(245,215,127,0.20), transparent 55%),
-    radial-gradient(ellipse at 100% 0%, rgba(120,70,190,0.35), transparent 55%),
-    linear-gradient(158deg, #22102f 0%, #0a0416 100%);
-  box-shadow:0 26px 70px rgba(0,0,0,0.55), inset 0 1px 0 rgba(245,215,127,0.18);
-  overflow:hidden;
+    radial-gradient(900px 420px at 10% -20%, rgba(120,70,190,0.22), transparent 62%),
+    #0b0513;
+  border-top:1px solid var(--hk-line);
+  border-bottom:1px solid var(--hk-line);
 }
-.hack-flagship::after{
-  content:"";
-  position:absolute;inset:0;
-  background-image:linear-gradient(rgba(197,155,60,0.06) 1px, transparent 1px);
-  background-size:100% 26px;
-  pointer-events:none;opacity:.5;
-}
-.hack-flagship-head{
-  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  padding:12px 22px;
-  border-bottom:1px solid rgba(197,155,60,0.28);
-  background:rgba(255,255,255,0.04);
-  position:relative;z-index:1;
-}
-.hack-flagship-flag{
-  margin-left:auto;
+.hk-inner{max-width:1180px;margin:0 auto}
+.hk-mono{
   font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
-  font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;
-  color:#14091d;background:linear-gradient(90deg,#C59B3C,#F5D77F);
-  padding:5px 12px;border-radius:999px;font-weight:800;white-space:nowrap;
+  font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--hk-dim);
 }
-.hack-flagship-body{
-  position:relative;z-index:1;
-  display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr);
-  gap:30px;align-items:start;
-  padding:30px 30px 34px;
+.hk-rail{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding-bottom:14px;border-bottom:1px solid var(--hk-hair);
 }
-.hack-flagship-main{min-width:0}
-.hack-flagship-side{min-width:0}
-.hack-flagship-side .hack-term{margin-top:0}
-.hack-prize-row{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;margin:20px 0 0;
+.hk-rail-right{display:inline-flex;align-items:center;gap:8px;color:var(--gold-figure)}
+.hk-dot{width:6px;height:6px;border-radius:50%;background:var(--gold-figure);display:inline-block}
+
+.hk-grid{
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,0.88fr);
+  gap:clamp(28px,4vw,64px);align-items:start;
+  padding-top:clamp(26px,4vw,52px);
 }
-.hack-prize{
-  border:1px solid rgba(197,155,60,0.28);
-  border-radius:14px;padding:12px 14px;
-  background:rgba(6,3,14,0.55);
+.hk-count{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+.hk-count .hk-mono{color:var(--gold-figure)}
+.hk-rule{display:block;height:1px;width:min(140px,26%);background:var(--hk-hair)}
+.hk-eyebrow{margin:0 0 16px;color:var(--gold-figure)}
+.hk-title{
+  margin:0;font-family:'Cinzel',serif;font-weight:400;
+  font-size:clamp(2.5rem,5.2vw,4.3rem);line-height:.94;letter-spacing:-.01em;color:var(--hk-ink);
 }
-.hack-prize span{
-  display:block;font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
-  font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:#9d8ac9;
+.hk-theme{
+  margin:12px 0 0;font-family:'Cinzel',serif;font-weight:400;
+  font-size:clamp(1.3rem,2.4vw,2rem);line-height:1.12;color:var(--gold-figure);
 }
-.hack-prize strong{display:block;margin-top:4px;font-size:1rem;color:#fff;font-weight:700}
-.hack-prize.is-lead{
-  border-color:rgba(245,215,127,0.6);
-  background:linear-gradient(160deg, rgba(245,215,127,0.16), rgba(6,3,14,0.5));
+.hk-tag{
+  margin:18px 0 0;font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
+  font-size:.78rem;line-height:1.5;color:#b9a9c9;
 }
-.hack-prize.is-lead strong{font-size:1.5rem;color:var(--gold-figure);line-height:1.1}
-.hack-flagship-actions{
-  display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px;
+.hk-note{margin:18px 0 0;max-width:54ch;font-size:.94rem;line-height:1.72;color:var(--hk-muted)}
+.hk-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:clamp(24px,3vw,34px)}
+.hk-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:12px 22px;border-radius:999px;cursor:pointer;
+  font-family:inherit;font-size:.86rem;font-weight:600;line-height:1;
+  color:var(--hk-ink);background:transparent;border:1px solid rgba(245,215,127,0.35);
+  text-decoration:none;
+  transition:transform .3s cubic-bezier(.16,1,.3,1), background .3s ease, border-color .3s ease, color .3s ease;
 }
-.hack-flagship-actions .btn{font-weight:700}
+.hk-btn:hover{transform:translateY(-1px);border-color:rgba(245,215,127,0.62);background:rgba(245,215,127,0.07)}
+.hk-btn-solid{
+  color:#1a1023;border-color:transparent;
+  background:linear-gradient(180deg,#f9e3a4,#e0b556);
+  box-shadow:0 10px 26px rgba(197,155,60,0.22);
+}
+.hk-btn-solid:hover{background:linear-gradient(180deg,#ffeeb6,#e9c063);border-color:transparent}
+.hk-btn-quiet{
+  border-color:transparent;color:#b9a9c9;padding-inline:8px;
+  text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;
+}
+.hk-btn-quiet:hover{color:var(--gold-figure);background:transparent;transform:none}
+
+.hk-panel{
+  border:1px solid var(--hk-line);border-radius:6px;overflow:hidden;
+  background:#140c1f;
+  box-shadow:0 24px 60px rgba(0,0,0,0.45);
+}
+.hk-panel-rail{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:13px 20px;border-bottom:1px solid var(--hk-hair);
+  background:rgba(255,255,255,0.02);
+}
+.hk-panel-rail .hk-mono{font-size:.58rem;letter-spacing:.14em}
+.hk-panel-foot{border-bottom:0;border-top:1px solid var(--hk-hair)}
+.hk-rows{margin:0;padding:0}
+.hk-row{
+  display:flex;align-items:baseline;justify-content:space-between;gap:18px;
+  padding:15px 20px;border-bottom:1px solid var(--hk-hair);
+}
+.hk-row:last-child{border-bottom:0}
+.hk-row dt{margin:0;font-size:.58rem;letter-spacing:.14em}
+.hk-row dd{margin:0;font-size:.95rem;font-weight:600;color:var(--hk-ink);text-align:right;line-height:1.35}
+.hk-row-prize dd{font-family:'Cinzel',serif;font-size:1.2rem;font-weight:400;color:var(--gold-figure)}
+
+.hk-contact{
+  display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));
+  gap:18px 28px;align-items:center;
+  margin-top:clamp(26px,4vw,46px);padding-top:20px;border-top:1px solid var(--hk-hair);
+}
+.hk-contact-item{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--hk-ink);font-size:.92rem}
+.hk-contact-item span{
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
+  font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--hk-dim);
+}
+.hk-contact-item strong{font-weight:600;transition:color .25s ease}
+.hk-contact-item:hover strong{color:var(--gold-figure)}
+
+@media(max-width:900px){
+  .hk-grid{grid-template-columns:1fr;gap:30px}
+  .hk-panel{max-width:560px}
+  .hk-contact{grid-template-columns:1fr 1fr;gap:16px 24px}
+  .hk-contact-label{grid-column:1 / -1}
+}
+@media(max-width:640px){
+  .hk{padding:36px 20px 40px}
+  .hk-rail{gap:8px;padding-bottom:12px}
+  .hk-rail-right{font-size:.56rem}
+  .hk-title{font-size:clamp(2.1rem,9vw,2.6rem)}
+  .hk-theme{font-size:1.16rem}
+  .hk-note{font-size:.9rem}
+  .hk-actions{gap:8px}
+  .hk-btn{flex:1 1 auto;justify-content:center;padding:12px 16px;font-size:.8rem}
+  .hk-btn-quiet{flex:1 1 100%;order:3}
+  .hk-row{flex-direction:column;gap:4px;align-items:flex-start;padding:13px 16px}
+  .hk-row dd{text-align:left}
+  .hk-panel-rail{padding:12px 16px}
+  .hk-contact{grid-template-columns:1fr}
+}
+
 .hack-quiet-link{
   font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
   font-size:.72rem;letter-spacing:.06em;color:#b9aecb;text-decoration:underline;
@@ -2990,16 +3054,9 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .home-hack-link:hover{color:var(--gold-figure)}
 
 @media(max-width:980px){
-  .hack-flagship-body{grid-template-columns:1fr;gap:22px}
   .home-hack-strip{grid-template-columns:1fr;gap:18px}
 }
 @media(max-width:640px){
-  .hack-flagship-body{padding:22px 18px 24px}
-  .hack-prize-row{grid-template-columns:1fr 1fr}
-  .hack-flagship-head{padding:10px 14px}
-  .hack-flagship-flag{margin-left:0}
-  .hack-flagship-actions .btn,
-  .hack-flagship-actions .hack-console-btn{width:100%;justify-content:center;text-align:center}
   .home-hack-strip{padding:20px 18px}
 }
 

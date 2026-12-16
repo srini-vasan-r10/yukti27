@@ -92,94 +92,108 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
         </div>
       </div>
 
-      {/* ═══ FLAGSHIP HACKATHON — the twelfth management track, given its own band ═══ */}
+      {/* ═══ FLAGSHIP HACKATHON — the twelfth management track, shown on its own ═══ */}
       {HACKATHON_EVENT && (
-        <div className="subpage-content-container hack-track-wrap">
-        <section className="hack-flagship" id="hackathon" aria-labelledby="hackathon-title">
-          <div className="hack-flagship-head">
-            <span className="hack-dot gold" />
-            <span className="hack-dot" />
-            <span className="hack-dot" />
-            <span className="hack-file">flagship track · engineering students · yukti-hackathon</span>
-            <span className="hack-flagship-flag">The twelfth management track</span>
-          </div>
-
-          <div className="hack-flagship-body">
-            <div className="hack-flagship-main">
-              <span className="hack-kicker">Beyond the arenas · a build track of its own</span>
-              <h2 className="hack-title" id="hackathon-title">HACKATHON</h2>
-              <p className="hack-sub">AI for Business Reinvention</p>
-              <p className="hack-tagline">// Beyond limits, reinvent possibilities.</p>
-
-              <div className="hack-prize-row">
-                <div className="hack-prize is-lead">
-                  <span>Prize pool</span>
-                  <strong>₹50,000</strong>
-                </div>
-                <div className="hack-prize">
-                  <span>Format</span>
-                  <strong>Team build · 2&ndash;3</strong>
-                </div>
-                {hackDate && (
-                  <div className="hack-prize">
-                    <span>Date</span>
-                    <strong>{hackDate}</strong>
-                  </div>
-                )}
-                <div className="hack-prize">
-                  <span>Open to</span>
-                  <strong>Engineering UG &amp; PG</strong>
-                </div>
-              </div>
-
-              <div className="hack-flagship-actions">
-                <button type="button" className="btn" onClick={enterHackathon}>
-                  Enter the Hackathon
-                </button>
-                <button type="button" className="hack-console-btn" onClick={() => setConsoleOpen(true)}>
-                  &gt;_ open console
-                </button>
-                <a className="hack-quiet-link" href="mailto:yukti@tsm.ac.in?subject=YUKTI%20%2727%20Hackathon%20enquiry">
-                  Ask the hackathon team
-                </a>
-              </div>
-
-              <p className="hack-note">
-                A real business problem, answered with code, with AI as the tool rather than the subject.
-                Management students compete in the eleven arenas below; this one is for the engineers.
-                For the schedule or the rounds, call Gabriah on 75581 87784 or Preethi Rathna on 98658 84480.
-              </p>
+        <section className="hk" id="hackathon" aria-labelledby="hackathon-title">
+          <div className="hk-inner">
+            <div className="hk-rail">
+              <span className="hk-mono">YUKTI ’27 / Flagship track</span>
+              <span className="hk-mono hk-rail-right">
+                <i className="hk-dot" aria-hidden="true" />
+                The twelfth management track
+              </span>
             </div>
 
-            <div className="hack-flagship-side">
-              <div className="hack-term" role="group" aria-label="Hackathon track brief">
-                <div className="hack-line">
-                  <span className="prompt">yukti27@tsm</span><span className="path">:~/hackathon$</span>{' '}
-                  <span className="cmd">./brief --track engineering</span>
+            <div className="hk-grid">
+              <div className="hk-lead">
+                <div className="hk-count">
+                  <span className="hk-mono">01 / 12</span>
+                  <span className="hk-rule" aria-hidden="true" />
                 </div>
-                <div className="hack-out">
-                  <div><span className="arrow">&gt;</span> <span className="key">track</span><span className="eq">=</span> <span className="val">HACKATHON</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">theme</span><span className="eq">=</span> <span className="val">AI for Business Reinvention</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">tagline</span><span className="eq">=</span> <span className="val">Beyond limits, reinvent possibilities</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">open to</span><span className="eq">=</span> <span className="val">engineering students, UG and PG</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">format</span><span className="eq">=</span> <span className="val">team build, 2&ndash;3 members</span></div>
-                  {HACKATHON_EVENT?.duration && (
-                    <div><span className="arrow">&gt;</span> <span className="key">duration</span><span className="eq">=</span> <span className="val">{HACKATHON_EVENT.duration}</span></div>
-                  )}
-                  <div><span className="arrow">&gt;</span> <span className="key">prize pool</span><span className="eq">=</span> <span className="val">₹50,000</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">work</span><span className="eq">=</span> <span className="val">a real business problem, answered with code</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">enter</span><span className="eq">=</span> <span className="val">register on the YUKTI ’27 portal</span></div>
-                  <div><span className="arrow">&gt;</span> <span className="key">ask</span><span className="eq">=</span> <span className="val">Gabriah 75581 87784 · Preethi Rathna 98658 84480</span></div>
-                </div>
-                <div className="hack-line">
-                  <span className="prompt">yukti27@tsm</span><span className="path">:~/hackathon$</span>{' '}
-                  <span className="hack-cursor" aria-hidden="true" />
+                <p className="hk-mono hk-eyebrow">Flagship hackathon · shown on its own</p>
+                <h2 className="hk-title" id="hackathon-title">Hackathon</h2>
+                <p className="hk-theme">{HACKATHON_EVENT.domain || 'AI for Business Reinvention'}</p>
+                <p className="hk-tag">// {HACKATHON_EVENT.tagline || 'Beyond limits, reinvent possibilities'}</p>
+                <p className="hk-note">
+                  The twelfth management track, showcased separately as the festival’s flagship hackathon:
+                  its own section, its own date, its own prize and its own rules. A real business problem,
+                  answered with code, with AI as the tool rather than the subject. The eleven numbered arenas
+                  below are for the management schools; this one is for the engineers.
+                </p>
+                <div className="hk-actions">
+                  <button type="button" className="hk-btn hk-btn-solid" onClick={enterHackathon}>
+                    Enter the Hackathon <span aria-hidden="true">→</span>
+                  </button>
+                  <button type="button" className="hk-btn" onClick={() => setConsoleOpen(true)}>
+                    Open console
+                  </button>
+                  <a
+                    className="hk-btn hk-btn-quiet"
+                    href="mailto:yukti@tsm.ac.in?subject=YUKTI%20%2727%20Hackathon%20enquiry"
+                  >
+                    Ask the team
+                  </a>
                 </div>
               </div>
+
+              <div className="hk-panel">
+                <div className="hk-panel-rail">
+                  <span className="hk-mono">Hackathon / brief</span>
+                  <span className="hk-mono">TSM Madurai</span>
+                </div>
+                <dl className="hk-rows">
+                  <div className="hk-row">
+                    <dt className="hk-mono">Date</dt>
+                    <dd>{hackDate || 'To be announced'}</dd>
+                  </div>
+                  <div className="hk-row">
+                    <dt className="hk-mono">Duration</dt>
+                    <dd>{HACKATHON_EVENT.duration || '12 hours'}</dd>
+                  </div>
+                  <div className="hk-row">
+                    <dt className="hk-mono">Team</dt>
+                    <dd>{HACKATHON_EVENT.teamSize || 'Team of 2 to 3'}</dd>
+                  </div>
+                  <div className="hk-row">
+                    <dt className="hk-mono">Open to</dt>
+                    <dd>{HACKATHON_EVENT.eligibility?.targetAudience || 'Engineering students, UG and PG'} only</dd>
+                  </div>
+                  <div className="hk-row">
+                    <dt className="hk-mono">Entry fee</dt>
+                    <dd>{HACKATHON_EVENT.fee || '₹500 (per participant)'}</dd>
+                  </div>
+                  <div className="hk-row hk-row-prize">
+                    <dt className="hk-mono">Prize pool</dt>
+                    <dd>{HACKATHON_EVENT.prizes || '₹50,000'}</dd>
+                  </div>
+                </dl>
+                <div className="hk-panel-rail hk-panel-foot">
+                  <span className="hk-mono">Twelfth management track</span>
+                  <span className="hk-mono">Shown on its own</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="hk-contact">
+              <span className="hk-mono hk-contact-label">Contact</span>
+              <a className="hk-contact-item" href="tel:+917558187784">
+                <span>Gabriah</span>
+                <strong>75581 87784</strong>
+              </a>
+              <a className="hk-contact-item" href="tel:+919865884480">
+                <span>Preethi Rathna</span>
+                <strong>98658 84480</strong>
+              </a>
+              <a
+                className="hk-contact-item"
+                href="mailto:yukti@tsm.ac.in?subject=YUKTI%20%2727%20Hackathon%20enquiry"
+              >
+                <span>Hackathon team</span>
+                <strong>yukti@tsm.ac.in</strong>
+              </a>
             </div>
           </div>
         </section>
-        </div>
       )}
 
       <div className="arenas-list-head" style={{ padding: '0 7vw' }}>
