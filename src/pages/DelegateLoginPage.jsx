@@ -133,7 +133,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
       setStep('code')
       setCode('')
       setCooldown(60)
-      setNotice(`Code sent to ${target}. It is in the mail from YUKTI ’27.`)
+      setNotice(`Code sent to ${target}. It is in the mail from YUKTI ’27. Not there in a minute? Check spam, then send a new link.`)
     } catch (err) {
       const c = (err && err.code) || ''
       if (c === 'over_email_send_rate_limit' || c === 'over_request_rate_limit') {
