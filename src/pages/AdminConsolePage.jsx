@@ -9,8 +9,7 @@ import {
   fetchRegistrationItems,
   fetchRoles,
   requestEmailCode,
-  verifyEmailCode,
-} from '../utils/supabaseAuth'
+  verifyEmailCode, signIn } from '../utils/supabaseAuth'
 import DelegatePassCard from '../components/DelegatePassCard'
 import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive } from '../utils/paymentProofService'
 import { downloadPassPdf } from '../utils/passPdf'
@@ -153,6 +152,7 @@ export default function AdminConsolePage() {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [otpSent, setOtpSent] = useState(false)
+  const [password, setPassword] = useState('')
 
   useEffect(() => {
     document.title = 'YUKTI Console'
@@ -225,8 +225,10 @@ export default function AdminConsolePage() {
     load(session)
   }, [session, role, load])
 
-  // No password: the console mails a six-digit code to the account's own
-  // address. The session it returns is kept in the browser, so a committee
+  // Two ways in: the password the committee member already holds, or a code
+  // mailed to the address the super admin added. The password path exists
+  // because an account on a domain that cannot receive mail (qa-console) would
+  // otherwise have no way in at all. The session is kept in the browser, so a
   // member signs in once per device, not once a day.
   const handleSignIn = async (event) => {
     event.preventDefault()
@@ -234,7 +236,12 @@ export default function AdminConsolePage() {
     setNotice('')
     setBusy(true)
     try {
-      if (!otpSent) {
+      if (password) {
+        const next = await signIn(email.trim().toLowerCase(), password)
+        setPassword('')
+        setSession(next)
+        await load(next)
+      } else if (!otpSent) {
         await requestEmailCode(email)
         setOtpSent(true)
         setCode('')
@@ -334,10 +341,18 @@ export default function AdminConsolePage() {
         <p style={{ color: '#b9aecb', fontSize: '0.88rem', marginBottom: '20px' }}>
           {otpSent
             ? 'Type the code we mailed to that address. It works once, for an hour.'
-            : 'No password. Enter the email your super admin added and we mail you a sign-in code.'}
+            : 'Enter the email your super admin added and we mail you a sign-in code - or type your password if you were given one.'}
         </p>
         <form onSubmit={handleSignIn} style={{ display: 'grid', gap: '12px' }}>
           <input style={input} type="email" placeholder="College email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
+          <input
+            style={input}
+            type="password"
+            placeholder="Password (if you were given one)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+          />
           {otpSent && (
             <input
               style={{ ...input, letterSpacing: '0.3em', fontFamily: "'JetBrains Mono',monospace" }}
@@ -1449,4 +1464,4 @@ export default function AdminConsolePage() {
       </p>
     </>
   )
-}
+                                   }
