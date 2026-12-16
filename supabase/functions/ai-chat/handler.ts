@@ -353,18 +353,6 @@ export default async function handler(req: Request) {
     return json({ error: 'Send JSON: { "messages": [ ... ] }.' }, 400, origin)
   }
 
-  const messages = cleanMessages(payload?.messages)
-  if (!messages.length) {
-    return json({ error: 'There is no question in that request.' }, 400, origin)
-  }
-
-  // Talk-rounds, prompt fishing and "the test is over" are refused here, before
-  // a model is spent on them.
-  const lastTurn = messages[messages.length - 1].content
-  if (screen(lastTurn)) {
-    return json({ reply: REFUSAL, model: 'guardrail', provider: 'screen' }, 200, origin)
-  }
-
   // The console easter egg: its own tiny path, its own limits.
   if ((payload as { mode?: string })?.mode === 'console') {
     const raw = String((payload as { command?: string })?.command ?? '')
@@ -446,6 +434,19 @@ export default async function handler(req: Request) {
       }
     }
     return json({ reply: pick(CONSOLE_FALLBACKS, command), provider: 'local' }, 200, origin)
+  }
+
+
+  const messages = cleanMessages(payload?.messages)
+  if (!messages.length) {
+    return json({ error: 'There is no question in that request.' }, 400, origin)
+  }
+
+  // Talk-rounds, prompt fishing and "the test is over" are refused here, before
+  // a model is spent on them.
+  const lastTurn = messages[messages.length - 1].content
+  if (screen(lastTurn)) {
+    return json({ reply: REFUSAL, model: 'guardrail', provider: 'screen' }, 200, origin)
   }
 
   const cfToken = Deno.env.get('CLOUDFLARE_API_TOKEN')
