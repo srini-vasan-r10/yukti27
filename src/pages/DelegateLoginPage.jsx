@@ -44,8 +44,13 @@ const labelStyle = {
   marginBottom: '7px',
 }
 
+// Supabase Auth mails eight-digit sign-in codes for this project. The number
+// lives here once, and the field, its placeholder and the check all read it, so
+// the box can never be shorter than the code the mail carries.
+const CODE_LENGTH = 8
+
 export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChange }) {
-  // No passwords on this page: an email, a six-digit code, and the profile a
+  // No passwords on this page: an email, an eight-digit code, and the profile a
   // first-time delegate fills in before their docket opens.
   const [step, setStep] = useState('email') // 'email' | 'code' | 'profile'
   const [session, setSession] = useState(() => loadSession())
@@ -151,8 +156,8 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     event.preventDefault()
     setError('')
     setNotice('')
-    if (String(code).replace(/\D/g, '').length < 6) {
-      setError('Type the code from the mail.')
+    if (String(code).replace(/\D/g, '').length !== CODE_LENGTH) {
+      setError(`Type all ${CODE_LENGTH} digits from the mail.`)
       return
     }
     setBusy(true)
@@ -466,10 +471,10 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                 style={{ ...fieldStyle, letterSpacing: '0.4em', fontFamily: "'JetBrains Mono',monospace", fontSize: '1.15rem' }}
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={8}
+                maxLength={CODE_LENGTH}
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                placeholder="000000"
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+                placeholder={'0'.repeat(CODE_LENGTH)}
               />
               <button
                 type="button"
