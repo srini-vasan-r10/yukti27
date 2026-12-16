@@ -637,6 +637,13 @@ export default function AdminConsolePage() {
       setVoidConfirm(false)
       setDetail(null)
       await refresh()
+      // The money summary is a separate read, and a void moves money out of
+      // collected, so it is fetched again here or the cards keep the old total.
+      try {
+        setFinance(await financeSummary(fresh.access_token))
+      } catch {
+        /* the cards keep the last summary */
+      }
       await reloadConsoleLog(fresh.access_token)
     } catch (err) {
       setError(err.message || 'The void did not go through.')
