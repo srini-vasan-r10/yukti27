@@ -114,36 +114,32 @@ export async function hydrateProfile(session) {
 }
 
 /**
- * Mails a six-digit sign-in code. Our own function sends it, so the mail says
- * what we want it to say; Supabase's own magic link stays as the fallback when
- * the function is unreachable, because that path is known to work.
+ * Mails a six-digit sign-in code through our own function, which is the only
+ * sender for this path. A failure is reported as a failure: we never quietly
+ * send a different kind of mail (the old Supabase magic link) behind the
+ * caller's back, because the page would then tell the delegate a code is on
+ * its way when something else was mailed.
  */
 export async function requestEmailCode(email) {
   const target = String(email || '').trim().toLowerCase()
+  let res
   try {
-    const res = await fetch(FUNCTIONS, {
+    res = await fetch(FUNCTIONS, {
       method: 'POST',
       headers: baseHeaders(),
       body: JSON.stringify({ action: 'send', email: target }),
     })
-    if (res.ok) return { channel: 'code' }
-    const body = await res.json().catch(() => ({}))
-    if (body && body.error === 'wait') {
-      const err = new Error('A code went out moments ago. Wait a minute, then ask for another.')
-      err.code = 'over_email_send_rate_limit'
-      throw err
-    }
-  } catch (err) {
-    if (err && err.code === 'over_email_send_rate_limit') throw err
-    /* fall through to the link */
+  } catch {
+    throw new Error('Could not reach the mail service. Check your connection and try again.')
   }
-  const res = await fetch(`${AUTH}/otp?redirect_to=${encodeURIComponent(`${window.location.origin}/register`)}`, {
-    method: 'POST',
-    headers: baseHeaders(),
-    body: JSON.stringify({ email: target, create_user: true }),
-  })
-  if (!res.ok) throw await authError(res, 'Could not send the sign-in code')
-  return { channel: 'link' }
+  if (res.ok) return { channel: 'code' }
+  const body = await res.json().catch(() => ({}))
+  if (body && body.error === 'wait') {
+    const err = new Error('A code went out moments ago. Wait a minute, then ask for another.')
+    err.code = 'over_email_send_rate_limit'
+    throw err
+  }
+  throw new Error('Could not send the code. Try again in a moment.')
 }
 
 /**
