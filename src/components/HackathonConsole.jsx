@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
 
 const line = (text = '', cls = '') => ({ text, cls })
 
@@ -347,6 +348,69 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // ── Unknown commands go to the shell's own little model ──────────────────
+  // Only the command text is sent. A session gets a handful of these, so one
+  // person cannot spend the fest's model allowance, and if the server is slow,
+  // busy or down the terminal answers from its own fixed lines: never an error,
+  // never a stall.
+  const AI_KEY = 'yk27.console_ai_count'
+  const AI_MAX = 8
+  const SHELL_FALLBACKS = [
+    'sh: command not found. The shell considered it, then moved on.',
+    'Not a command. The terminal respects the attempt.',
+    'bash: no such command. Somewhere a manual page is missing.',
+    'Command not found. It lives in the bin of ideas now.',
+  ]
+
+  const shellLine = (command) => {
+    let h = 0
+    for (let i = 0; i < command.length; i += 1) h = (h * 31 + command.charCodeAt(i)) >>> 0
+    return SHELL_FALLBACKS[h % SHELL_FALLBACKS.length]
+  }
+
+  const askShell = async (command) => {
+    const text = command.replace(/\s+/g, ' ').trim().slice(0, 120)
+    if (!text) return
+    let used = 0
+    try {
+      used = Number(sessionStorage.getItem(AI_KEY) || 0)
+    } catch {
+      used = 0
+    }
+    if (used >= AI_MAX) {
+      print([line(shellLine(text), 'out-dim')])
+      return
+    }
+    try {
+      sessionStorage.setItem(AI_KEY, String(used + 1))
+    } catch {
+      /* private mode: the per-request cap on the server still applies */
+    }
+
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 5000)
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/ai-chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ mode: 'console', command: text }),
+        signal: controller.signal,
+      })
+      const data = await res.json().catch(() => ({}))
+      const reply = typeof data.reply === 'string' ? data.reply.trim() : ''
+      if (!reply) throw new Error('empty')
+      print(reply.split('\n').slice(0, 3).map((l) => line(l)))
+    } catch {
+      print([line(shellLine(text), 'out-dim')])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   const narrow = () => {
     const vv = window.visualViewport
     const w = (vv && vv.width) || window.innerWidth
@@ -583,9 +647,10 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
           mode: () => say([line('Ask the team at yukti@tsm.ac.in whether your round runs online or on campus.')]),
         }
         if (intent && understood[intent]) return understood[intent]()
-        return say([
-          line('I do not know that one. Type help to see what I can answer.', 'out-dim'),
-        ])
+        // Not a command and not a fest question: the shell improvises.
+        print([line('…', 'out-dim')])
+        askShell(cmdline)
+        return undefined
       }
     }
   }
