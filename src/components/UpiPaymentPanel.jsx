@@ -329,7 +329,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
                   placeholder="Six characters, as shown"
                   aria-label="Type the six-character code shown above the field"
                   autoComplete="off"
-                  maxLength={8}
+                  maxLength={captcha.length}
                 />
               </div>
             </div>
