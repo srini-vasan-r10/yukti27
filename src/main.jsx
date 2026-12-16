@@ -9,6 +9,34 @@ import './styles/polish.css'
 const root = createRoot(document.getElementById('root'))
 
 /**
+ * A deploy replaces every hashed file, so a page served a moment before it can
+ * ask for a file that no longer exists and render nothing at all. Reload once
+ * to pick up the new files. The marker is only cleared after a page has actually
+ * rendered, so a second failure does not loop.
+ */
+const CHUNK_RELOAD_KEY = 'yukti_chunk_reload'
+const CHUNK_FAILURE = /dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk/i
+
+function reloadOnceOnChunkFailure(detail) {
+  if (!CHUNK_FAILURE.test(String(detail || ''))) return
+  try {
+    if (sessionStorage.getItem(CHUNK_RELOAD_KEY)) return
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+  } catch {
+    return
+  }
+  window.location.reload()
+}
+
+window.addEventListener('error', (event) => {
+  reloadOnceOnChunkFailure(event.message || (event.error && event.error.message))
+})
+window.addEventListener('unhandledrejection', (event) => {
+  const reason = event.reason
+  reloadOnceOnChunkFailure(reason && (reason.message || reason.name))
+})
+
+/**
  * A password-reset link lands on whichever host Supabase has as the site URL,
  * and the form that reads the recovery token lives on the console path. So the
  * token is carried there before anything renders. Nothing else uses this: the
@@ -30,6 +58,16 @@ async function boot() {
       <App />
     </StrictMode>,
   )
+
+  // The page is up, so the files it asked for were there: allow the next deploy
+  // to reload once again. The delay covers files a first paint still fetches.
+  window.setTimeout(() => {
+    try {
+      sessionStorage.removeItem(CHUNK_RELOAD_KEY)
+    } catch {
+      /* private mode: the marker simply stays for this tab */
+    }
+  }, 10000)
 }
 
 boot()
