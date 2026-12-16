@@ -1,5 +1,5 @@
 /**
- * YUKTI '27 — mail a six-digit sign-in code, then trade it for a session.
+ * YUKTI '27 — mail an eight-digit sign-in code, then trade it for a session.
  *
  * Two actions on one function:
  * POST { action: "send", email } → mails a code (hashed at rest)
@@ -17,6 +17,7 @@
  * The keys live here, never in the browser. The code is hashed with the
  * project's service key as the pepper, so the table alone cannot be replayed.
  */
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email'
 const SENDER_NAME = "YUKTI '27 - TSM Madurai"
@@ -41,29 +42,6 @@ const CORS = {
  'Access-Control-Allow-Origin': '*',
  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-
-/* REST helpers: no SDK import, so a cold start never waits on a CDN. */
-const REST_HEADERS = () => ({
-  apikey: SERVICE_KEY,
-  Authorization: `Bearer ${SERVICE_KEY}`,
-  'Content-Type': 'application/json',
-})
-
-async function restGet(path: string): Promise<any[]> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: REST_HEADERS(), signal: AbortSignal.timeout(8000) })
-  if (!res.ok) return []
-  const data = await res.json().catch(() => [])
-  return Array.isArray(data) ? data : []
-}
-
-async function restWrite(path: string, method: string, body: unknown, prefer = 'return=minimal'): Promise<boolean> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    method,
-    headers: { ...REST_HEADERS(), Prefer: prefer, signal: AbortSignal.timeout(8000) },
-    body: JSON.stringify(body),
-  })
-  return res.ok
 }
 
 const json = (body: unknown, status = 200) =>
@@ -94,15 +72,15 @@ function mailBody(code: string) {
 
 /* ── the shared secret the Apps Script checks (same one the pass mail uses) ── */
 let cachedSecret = ''
-async function configValue(_admin: unknown, key: string) {
-  const rows = await restGet(`site_config?key=eq.${encodeURIComponent(key)}&select=value&limit=1`)
-  return String((rows[0] as { value?: string } | undefined)?.value || '')
+async function configValue(admin: ReturnType, key: string) {
+  const { data } = await admin.from('site_config').select('value').eq('key', key).maybeSingle()
+  return String((data as { value?: string } | null)?.value || '')
 }
 
-async function mailSecret(_admin: unknown) {
+async function mailSecret(admin: ReturnType) {
  if (cachedSecret) return cachedSecret
- const rows = await restGet('site_config?key=eq.pass_mail_key&select=value&limit=1')
- cachedSecret = String((rows[0] as { value?: string } | undefined)?.value || '')
+ const { data } = await admin.from('site_config').select('value').eq('key', 'pass_mail_key').maybeSingle()
+ cachedSecret = String((data as { value?: string } | null)?.value || '')
  return cachedSecret
 }
 
@@ -119,7 +97,6 @@ async function sendBrevo(to: string, html: string, text: string): Promise {
  const res = await fetch(BREVO_ENDPOINT, {
  method: 'POST',
  headers: { 'api-key': BREVO_API_KEY, 'Content-Type': 'application/json', accept: 'application/json' },
- signal: AbortSignal.timeout(8000),
  body: JSON.stringify({
  sender: { name: SENDER_NAME, email: SENDER_EMAIL },
  to: [{ email: to }],
@@ -141,7 +118,6 @@ async function sendGoogle(url: string, to: string, html: string, text: string, s
  const res = await fetch(url, {
  method: 'POST',
  headers: { 'Content-Type': 'application/json' },
- signal: AbortSignal.timeout(8000),
  body: JSON.stringify({
  secret,
  kind: 'signin',
@@ -171,20 +147,25 @@ function istDay() {
  return now.toISOString().slice(0, 10)
 }
 
-async function usedToday(_admin: unknown, sender: string) {
- const rows = await restGet(`mail_sender_usage?day=eq.${istDay()}&sender=eq.${sender}&select=sent&limit=1`)
- return Number((rows[0] as { sent?: number } | undefined)?.sent || 0)
+async function usedToday(admin: ReturnType, sender: string) {
+ const { data } = await admin
+ .from('mail_sender_usage')
+ .select('sent')
+ .eq('day', istDay())
+ .eq('sender', sender)
+ .maybeSingle()
+ return Number((data as { sent?: number } | null)?.sent || 0)
 }
 
-async function recordSend(admin: unknown, sender: string) {
+async function recordSend(admin: ReturnType, sender: string) {
  const used = await usedToday(admin, sender)
- await restWrite('mail_sender_usage?on_conflict=day,sender', 'POST',
- { day: istDay(), sender, sent: used + 1, updated_at: new Date().toISOString() },
- 'resolution=merge-duplicates,return=minimal')
+ await admin
+ .from('mail_sender_usage')
+ .upsert({ day: istDay(), sender, sent: used + 1, updated_at: new Date().toISOString() }, { onConflict: 'day,sender' })
 }
 
 /* ── the chain: first sender that accepts it wins, the rest are skipped ── */
-async function deliver(admin: unknown, to: string, html: string, text: string) {
+async function deliver(admin: ReturnType, to: string, html: string, text: string) {
  // The endpoint lives in site_config so it can be corrected without a redeploy;
  // the env var stays as the fallback when no row is set.
  const url1 = (await configValue(admin, 'google_mail_url_1')) || GOOGLE_MAIL_URL_1
@@ -220,21 +201,26 @@ export default async function handler(req: Request) {
 
  const email = clean(body.email)
  if (!email || !email.includes('@')) return json({ error: 'bad email' }, 400)
- const admin = null
+ const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } })
  const action = String(body.action || 'send')
 
  if (action === 'send') {
  const since = new Date(Date.now() - RESEND_GAP_SECONDS * 1000).toISOString()
- const recent = await restGet(`signin_codes?email=eq.${encodeURIComponent(email)}&created_at=gte.${encodeURIComponent(since)}&select=id&limit=1`)
+ const { data: recent } = await admin
+ .from('signin_codes')
+ .select('id')
+ .eq('email', email)
+ .gte('created_at', since)
+ .limit(1)
  if (recent && recent.length) return json({ error: 'wait', retry_after: RESEND_GAP_SECONDS }, 429)
 
- const code = String(Math.floor(100000 + Math.random() * 900000))
- const inserted = await restWrite('signin_codes', 'POST', {
+ const code = String(Math.floor(10000000 + Math.random() * 90000000))
+ const { error: insertError } = await admin.from('signin_codes').insert({
  email,
  code_hash: await hash(email, code),
  expires_at: new Date(Date.now() + CODE_TTL_MINUTES * 60000).toISOString(),
  })
- if (!inserted) return json({ error: 'could not store the code' }, 500)
+ if (insertError) return json({ error: 'could not store the code' }, 500)
 
  const sent = await deliver(admin, email, mailBody(code), mailText(code))
  if (!sent.ok) return json({ error: 'mail provider refused', detail: sent.detail.slice(0, 400) }, 502)
@@ -243,8 +229,13 @@ export default async function handler(req: Request) {
 
  if (action === 'verify') {
  const code = String(body.code || '').replace(/\D/g, '')
- if (code.length !== 6) return json({ error: 'bad code' }, 400)
- const rows = await restGet(`signin_codes?email=eq.${encodeURIComponent(email)}&select=id,code_hash,expires_at,attempts,used_at&order=created_at.desc&limit=1`)
+ if (code.length !== 8) return json({ error: 'bad code' }, 400)
+ const { data: rows } = await admin
+ .from('signin_codes')
+ .select('id, code_hash, expires_at, attempts, used_at')
+ .eq('email', email)
+ .order('created_at', { ascending: false })
+ .limit(1)
  const row = rows && rows[0]
  if (!row || row.used_at) return json({ error: 'no live code' }, 400)
  if (new Date(row.expires_at).getTime() < Date.now()) return json({ error: 'expired' }, 400)
@@ -252,10 +243,10 @@ export default async function handler(req: Request) {
 
  const candidate = await hash(email, code)
  if (candidate !== row.code_hash) {
- await restWrite(`signin_codes?id=eq.${row.id}`, 'PATCH', { attempts: Number(row.attempts) + 1 })
+ await admin.from('signin_codes').update({ attempts: Number(row.attempts) + 1 }).eq('id', row.id)
  return json({ error: 'wrong code' }, 400)
  }
- await restWrite(`signin_codes?id=eq.${row.id}`, 'PATCH', { used_at: new Date().toISOString() })
+ await admin.from('signin_codes').update({ used_at: new Date().toISOString() }).eq('id', row.id)
 
  // Mint a real session: an admin magic link, redeemed on the spot.
  const link = await fetch(`${SUPABASE_URL}/auth/v1/admin/generate_link`, {
