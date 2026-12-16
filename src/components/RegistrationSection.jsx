@@ -416,6 +416,17 @@ export default function RegistrationSection({
         <span className="reg-event-body">
           <span className="reg-event-title">{event.title}</span>
           <span className="reg-event-meta">{event.teamSize}</span>
+          {audienceLine(event) && (
+            <span
+              style={{
+                fontSize: '0.72rem',
+                marginTop: '2px',
+                color: event.id === 'hackathon-nexus' ? '#F5D77F' : '#94a3b8',
+              }}
+            >
+              {audienceLine(event)}
+            </span>
+          )}
         </span>
         <span className="reg-event-fee mono">{formatRupees(eventFee(event))}</span>
       </label>
@@ -784,6 +795,14 @@ export default function RegistrationSection({
       </div>
     </section>
   )
+}
+
+/** "Open to engineering students, UG and PG" — said on the card, not later. */
+function audienceLine(event) {
+  const words = String(event?.eligibility?.targetAudience || '').trim()
+  if (!words) return ''
+  if (/^open to/i.test(words)) return words
+  return `Open to ${words.charAt(0).toLowerCase()}${words.slice(1)}`
 }
 
 /** " · ₹300 per participant" when the arena charges each member. */

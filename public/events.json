@@ -1216,7 +1216,7 @@
       "allowCrossDepartment": true
     },
     "eligibility": {
-      "targetAudience": "All Developers, Innovators & Students",
+      "targetAudience": "Engineering students, UG and PG",
       "idCardRequired": true,
       "bonafideCertificateRequired": false
     },
