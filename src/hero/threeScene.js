@@ -97,7 +97,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
 
         const wrapper = new THREE.Group()
         wrapper.add(model)
-        wrapper.position.set(isMobile ? 0 : -4.55, 0.0, isMobile ? 1.6 : 0.6)
+        wrapper.position.set(-4.55, 0.0, 0.6)
         // Size to ~70% of the viewport height, then keep it inside the column to the
         // left of the hero card: never wider than that column, and centred in it, so
         // it can never clip the screen edge or crowd the copy.
@@ -110,22 +110,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         const copyEl = document.querySelector('.hero-copy')
         const copyLeft = copyEl ? copyEl.getBoundingClientRect().left : 0
         const sideBySide = copyLeft > window.innerWidth * 0.45
-        if (isMobile) {
-          // On a phone the hero card takes the middle of the screen, so the robot
-          // lives in the band between the site header and the top of the card:
-          // sized to that gap and centred in it, never behind the copy.
-          const vh = window.innerHeight || 1
-          const cardTopPx = copyEl ? copyEl.getBoundingClientRect().top : vh * 0.22
-          const headerPx = 76
-          // Leave a margin above and below: the wave clip lifts an arm past the
-          // rest pose, so the model's own box is not its full on-screen height.
-          const gapPx = Math.max(76, Math.min(cardTopPx - headerPx, vh * 0.26))
-          const worldPerPx = viewHeight / vh
-          const robotWorldH = gapPx * worldPerPx * 0.7
-          robotScale = robotWorldH / modelH
-          const cardTopWorld = viewHeight / 2 - (cardTopPx / vh) * viewHeight
-          wrapper.position.y = cardTopWorld + robotWorldH / 2 + 6 * worldPerPx
-        } else if (sideBySide) {
+        if (sideBySide) {
           const leftWorld = -viewWidth / 2
           const cardLeftWorld = (copyLeft - window.innerWidth / 2) * (viewWidth / window.innerWidth)
           const freeWidth = cardLeftWorld - leftWorld

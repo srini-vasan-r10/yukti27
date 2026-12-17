@@ -219,11 +219,9 @@ export default function App() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return undefined
-    // Phones get the robot too. It is deferred behind load/idle like the desktop
-    // path, so it never blocks the hero, and the scene sizes itself to the gap
-    // above the hero card instead of hiding the robot behind it.
-    const conn = navigator.connection
-    if (conn && conn.saveData) return undefined
+    // Phones carry no 3D robot at all: the engine and the 401KB model are never
+    // downloaded there. The phone hero is the card, on its own.
+    if (window.innerWidth <= 768) return undefined
 
     let cancelled = false
     let dispose = null
