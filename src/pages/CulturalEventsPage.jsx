@@ -100,7 +100,15 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
                 </div>
                 <div className="meta-col">
                   <span className="meta-label">Entry Fee</span>
-                  <strong>{cult.fee}</strong>
+                  {/* The amount on its own line, the qualifier beneath it in
+                      small type, so the fee never wraps mid-figure and its
+                      label sits on the same baseline as the other two. */}
+                  <strong>
+                    {String(cult.fee || '').split(' (')[0]}
+                    {String(cult.fee || '').includes(' (') && (
+                      <span className="meta-sub">({String(cult.fee).split(' (')[1]}</span>
+                    )}
+                  </strong>
                 </div>
                 {cult.prizes && (
                   <div className="meta-col">
