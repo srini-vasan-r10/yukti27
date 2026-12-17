@@ -14,7 +14,6 @@ const PassViewPage = lazy(() => import('./pages/PassViewPage'))
 const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
-import PhoneRobotLoader from './components/PhoneRobotLoader'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides } from './utils/eventsStore'
@@ -219,9 +218,11 @@ export default function App() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return undefined
-    // Phones do not carry the hero scene: the robot appears in the phone loading
-    // screen instead, which is where a small phone viewport can show it properly.
-    if (window.innerWidth <= 768) return undefined
+    // Phones get the robot too. It is deferred behind load/idle like the desktop
+    // path, so it never blocks the hero, and the scene sizes itself to the gap
+    // above the hero card instead of hiding the robot behind it.
+    const conn = navigator.connection
+    if (conn && conn.saveData) return undefined
 
     let cancelled = false
     let dispose = null
@@ -287,7 +288,6 @@ export default function App() {
   return (
     <>
       <div className="progress" id="progress-bar"></div>
-      <PhoneRobotLoader />
 
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
       {currentPage !== 'pass' && currentPage !== 'aichat' && (
