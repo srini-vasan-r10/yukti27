@@ -143,8 +143,8 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         glowCanvas.height = 128
         const glowCtx = glowCanvas.getContext('2d')
         const glowGrad = glowCtx.createRadialGradient(64, 64, 4, 64, 64, 62)
-        glowGrad.addColorStop(0, 'rgba(245,215,127,0.75)')
-        glowGrad.addColorStop(0.45, 'rgba(245,215,127,0.22)')
+        glowGrad.addColorStop(0, 'rgba(245,215,127,0.30)')
+        glowGrad.addColorStop(0.35, 'rgba(226,180,84,0.10)')
         glowGrad.addColorStop(1, 'rgba(245,215,127,0)')
         glowCtx.fillStyle = glowGrad
         glowCtx.fillRect(0, 0, 128, 128)
@@ -158,7 +158,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           }),
         )
         const robotWorldH = modelH * robotScale
-        floorGlow.scale.set(modelW * robotScale * 2.1, modelW * robotScale * 0.7, 1)
+        floorGlow.scale.set(modelW * robotScale * 1.7, modelW * robotScale * 0.5, 1)
         floorGlow.position.set(wrapper.position.x, wrapper.position.y - robotWorldH * 0.42, wrapper.position.z - 0.15)
         scene.add(floorGlow)
 
@@ -227,7 +227,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           // back out as it returns, so the robot reads as approaching rather than
           // growing. Eased at both ends, and it lands exactly on the start value.
           const baseZ = camera.position.z
-          const zoomDepth = 0.9
+          const zoomDepth = 1.3
           const ease = (p) => p * p * (3 - 2 * p)
 
           walkStep = (dt) => {
@@ -244,7 +244,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
             if (floorGlow) {
               floorGlow.position.x = wrapper.position.x
               const away = Math.min(1, Math.abs(wrapper.position.x - homeX) / travel)
-              floorGlow.material.opacity = 1 - 0.5 * away
+              floorGlow.material.opacity = 0.85 - 0.45 * away
             }
 
             if (phase === 'out' || phase === 'back') {
