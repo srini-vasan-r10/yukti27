@@ -94,7 +94,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
 
         const wrapper = new THREE.Group()
         wrapper.add(model)
-        wrapper.position.set(isMobile ? -1.7 : -4.55, isMobile ? 2.4 : 0.0, isMobile ? 1.6 : 0.6)
+        wrapper.position.set(isMobile ? 0 : -4.55, 0.0, isMobile ? 1.6 : 0.6)
         // Size to ~70% of the viewport height, then keep it inside the column to the
         // left of the hero card: never wider than that column, and centred in it, so
         // it can never clip the screen edge or crowd the copy.
@@ -107,7 +107,20 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         const copyEl = document.querySelector('.hero-copy')
         const copyLeft = copyEl ? copyEl.getBoundingClientRect().left : 0
         const sideBySide = copyLeft > window.innerWidth * 0.45
-        if (sideBySide) {
+        if (isMobile) {
+          // On a phone the hero card takes the middle of the screen, so the robot
+          // lives in the band between the site header and the top of the card:
+          // sized to that gap and centred in it, never behind the copy.
+          const vh = window.innerHeight || 1
+          const cardTopPx = copyEl ? copyEl.getBoundingClientRect().top : vh * 0.22
+          const headerPx = 76
+          const gapPx = Math.max(84, Math.min(cardTopPx - headerPx, vh * 0.26))
+          const worldPerPx = viewHeight / vh
+          const robotWorldH = gapPx * worldPerPx * 0.9
+          robotScale = robotWorldH / modelH
+          const cardTopWorld = viewHeight / 2 - (cardTopPx / vh) * viewHeight
+          wrapper.position.y = cardTopWorld + robotWorldH / 2 + 4 * worldPerPx
+        } else if (sideBySide) {
           const leftWorld = -viewWidth / 2
           const cardLeftWorld = (copyLeft - window.innerWidth / 2) * (viewWidth / window.innerWidth)
           const freeWidth = cardLeftWorld - leftWorld
@@ -123,12 +136,12 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         // Dedicated hero light: a soft warm-gold spotlight trained on the robot
         // plus a faint golden glow hugging it. Fixed, like the robot itself.
         const robotSpot = new THREE.SpotLight(0xFFE3A3, 110, 25, Math.PI / 7, 0.6, 1.4)
-        robotSpot.position.set(isMobile ? 0.5 : -1.6, isMobile ? 5.2 : 4.2, 6.2)
+        robotSpot.position.set(isMobile ? 0.4 : -1.6, isMobile ? wrapper.position.y + 2.6 : 4.2, 6.2)
         robotSpot.target = wrapper
         scene.add(robotSpot)
 
         const robotGlow = new THREE.PointLight(0xF5D77F, 14, 7, 1.6)
-        robotGlow.position.set(isMobile ? -1.2 : -4.2, isMobile ? 3.1 : 1.1, isMobile ? 2.4 : 2.1)
+        robotGlow.position.set(isMobile ? -0.9 : -4.2, isMobile ? wrapper.position.y + 0.2 : 1.1, isMobile ? 2.4 : 2.1)
         scene.add(robotGlow)
 
         // Sequence its built-in clips: wave, dance, thumbs up, looping
