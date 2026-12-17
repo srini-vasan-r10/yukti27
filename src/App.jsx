@@ -11,6 +11,7 @@ const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
 const VolunteerVerifyPage = lazy(() => import('./pages/VolunteerVerifyPage'))
 const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
 const PassViewPage = lazy(() => import('./pages/PassViewPage'))
+const PassLookupPage = lazy(() => import('./pages/PassLookupPage'))
 const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
@@ -530,9 +531,7 @@ export default function App() {
       )}
 
       {currentPage === 'pass' && (
-        <DelegatePassPage
-          onBackToHome={() => navigateTo('home')}
-        />
+        <PassLookupPage onBackToHome={() => navigateTo('home')} />
       )}
 
       {currentPage === 'passview' && <PassViewPage />}

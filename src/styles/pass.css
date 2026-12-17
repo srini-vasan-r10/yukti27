@@ -204,3 +204,47 @@
   .pass-mobile-label { display: inline; }
   .pass-desktop-label { display: none; }
 }
+
+/* ── /pass: finding a pass ──────────────────────────────────────────────── */
+.pass-lookup{
+  width:100%;
+  max-width:560px;
+  margin:0 auto;
+  padding:34px 34px 30px;
+  border-radius:22px;
+  border:1px solid rgba(212,175,55,0.28);
+  background:rgba(31,14,44,0.82);
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+}
+.pass-lookup-title{margin:0;font-size:clamp(1.5rem,3vw,1.9rem);line-height:1.2;color:#f8fafc}
+.pass-lookup-lede{margin:0;color:var(--muted);font-size:0.92rem;line-height:1.6}
+.pass-lookup-form{display:flex;flex-direction:column;gap:10px}
+.pass-lookup-label{
+  font-family:'JetBrains Mono',ui-monospace,monospace;
+  font-size:0.7rem;letter-spacing:0.16em;text-transform:uppercase;color:#cbbfdc;
+}
+.pass-lookup-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+.pass-lookup-input{
+  flex:1 1 220px;min-width:0;padding:13px 16px;border-radius:12px;
+  border:1px solid rgba(212,175,55,0.28);background:rgba(11,5,20,0.75);
+  color:#f8fafc;font-size:1rem;letter-spacing:0.06em;
+}
+.pass-lookup-input::placeholder{color:#7c7091}
+.pass-lookup-row .btn{flex:0 0 auto;justify-content:center}
+.pass-lookup-hint{margin:0;color:#8f84a3;font-size:0.8rem;line-height:1.55}
+.pass-lookup-or{
+  display:flex;align-items:center;gap:14px;color:#8f84a3;
+  font-size:0.78rem;letter-spacing:0.18em;text-transform:uppercase;
+}
+.pass-lookup-or::before,.pass-lookup-or::after{content:'';flex:1;height:1px;background:rgba(212,175,55,0.22)}
+.pass-lookup-note{text-align:left;margin:0;font-size:0.88rem;line-height:1.55}
+.pass-lookup-back{
+  align-self:flex-start;background:none;border:0;padding:0;
+  color:#b9aecb;font-size:0.85rem;text-decoration:underline;cursor:pointer;
+}
+@media(max-width:520px){
+  .pass-lookup{padding:26px 20px 24px;gap:16px}
+  .pass-lookup-row .btn{flex:1 1 100%}
+}
