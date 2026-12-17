@@ -138,7 +138,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
       setStep('code')
       setCode('')
       setCooldown(60)
-      setNotice(`Code sent to ${target}. It is in the mail from YUKTI ’27. Not there in a minute? Check spam, then send a new code.`)
+      // The code step carries this line itself, next to the code box. A notice
+      // here repeated the same sentence in different wording above it.
+      setNotice('')
     } catch (err) {
       const c = (err && err.code) || ''
       if (c === 'over_email_send_rate_limit' || c === 'over_request_rate_limit') {
@@ -403,9 +405,12 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
           covers, how it works, what it costs. The sign-in below is the first
           step of it. */}
       <div className="about-frosted-container" style={{ maxWidth: '760px', margin: '0 auto 24px', padding: '32px 34px' }}>
-        <span className="mono gold">YUKTI ’27 · DELEGATE REGISTRATION</span>
+        <span className="mono gold">YUKTI ’27 · DELEGATE ACCESS</span>
+        {/* The header's Login button lands on this same page (via /login), so the
+            heading has to read correctly for someone coming to sign in as well as
+            for someone coming to register for the first time. */}
         <h1 style={{ fontSize: 'clamp(1.5rem, 3.6vw, 2rem)', lineHeight: 1.15, margin: '10px 0 12px' }}>
-          Register for <span className="gold">YUKTI ’27</span>
+          Register or sign in for <span className="gold">YUKTI ’27</span>
         </h1>
         <p style={{ color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.65, margin: '0 0 14px' }}>
           Registration is open. {MANAGEMENT_EVENTS.length + 1} management tracks
