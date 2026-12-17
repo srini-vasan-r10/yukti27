@@ -1637,9 +1637,6 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   gap:24px;
 }
 .mgmt-detail-card{
-  display:flex;
-  flex-direction:column;
-  height:100%;
   background:rgba(255,255,255,0.035);
   border:1px solid var(--line);
   border-radius:18px;
@@ -1667,31 +1664,28 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .rounds-list strong{color:#ffffff}
 
 .mgmt-card-footer{
-  /* Two fixed rows on every card: the domain across the top, then the three
-     short facts in equal columns with the button hard right. A long domain
-     name wraps inside its own row instead of squeezing its neighbours. */
-  display:grid;
-  grid-template-columns:repeat(3, minmax(0,1fr)) auto;
-  align-items:start;
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
   border-top:1px solid var(--line);
   padding-top:18px;
   margin-top:14px;
   gap:16px;
+  flex-wrap:wrap;
 }
+/* The domain column gets a fixed share of the row and wraps inside it, so a
+   long name like FLOOR FACEOFF's cannot grow its column and push the
+   neighbouring columns onto another line. */
 .mgmt-card-footer > .meta-col:first-child{
-  grid-column:1 / -1;
-}
-.mgmt-card-footer > .actions-col{
-  grid-column:4;
-  grid-row:2;
-  justify-self:end;
+  flex:0 1 32%;
+  min-width:0;
 }
 .mgmt-card-poc{
   display:flex;
   align-items:baseline;
   gap:10px;
   flex-wrap:wrap;
-  margin-top:auto;
+  margin-top:14px;
   padding-top:12px;
   border-top:1px solid var(--line);
   font-size:.8rem;
@@ -1711,7 +1705,8 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   display:flex;
   flex-direction:column;
   gap:4px;
-  min-width:0;
+  min-width:120px;
+  flex:1 1 auto;
 }
 .meta-col strong{
   font-size:.92rem;
@@ -1976,13 +1971,12 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
     font-size:1.35rem;
   }
   .mgmt-card-footer{
-    display:flex;
     flex-direction:column;
     align-items:stretch;
     gap:14px;
   }
-  .mgmt-card-footer > .actions-col{
-    align-self:stretch;
+  .mgmt-card-footer > .meta-col:first-child{
+    flex:1 1 auto;
   }
   .meta-col{
     width:100%;
