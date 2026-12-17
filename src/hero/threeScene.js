@@ -114,12 +114,14 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           const vh = window.innerHeight || 1
           const cardTopPx = copyEl ? copyEl.getBoundingClientRect().top : vh * 0.22
           const headerPx = 76
-          const gapPx = Math.max(84, Math.min(cardTopPx - headerPx, vh * 0.26))
+          // Leave a margin above and below: the wave clip lifts an arm past the
+          // rest pose, so the model's own box is not its full on-screen height.
+          const gapPx = Math.max(76, Math.min(cardTopPx - headerPx, vh * 0.26))
           const worldPerPx = viewHeight / vh
-          const robotWorldH = gapPx * worldPerPx * 0.9
+          const robotWorldH = gapPx * worldPerPx * 0.7
           robotScale = robotWorldH / modelH
           const cardTopWorld = viewHeight / 2 - (cardTopPx / vh) * viewHeight
-          wrapper.position.y = cardTopWorld + robotWorldH / 2 + 4 * worldPerPx
+          wrapper.position.y = cardTopWorld + robotWorldH / 2 + 6 * worldPerPx
         } else if (sideBySide) {
           const leftWorld = -viewWidth / 2
           const cardLeftWorld = (copyLeft - window.innerWidth / 2) * (viewWidth / window.innerWidth)
