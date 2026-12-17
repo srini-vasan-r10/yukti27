@@ -143,11 +143,21 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         glowCanvas.height = 128
         const glowCtx = glowCanvas.getContext('2d')
         const glowGrad = glowCtx.createRadialGradient(64, 64, 4, 64, 64, 62)
-        glowGrad.addColorStop(0, 'rgba(245,215,127,0.30)')
-        glowGrad.addColorStop(0.35, 'rgba(226,180,84,0.10)')
+        glowGrad.addColorStop(0, 'rgba(245,215,127,0.22)')
+        glowGrad.addColorStop(0.35, 'rgba(226,180,84,0.07)')
         glowGrad.addColorStop(1, 'rgba(245,215,127,0)')
         glowCtx.fillStyle = glowGrad
         glowCtx.fillRect(0, 0, 128, 128)
+        // A little noise breaks up the banding an 8-bit radial gradient shows on
+        // a dark page, which is what makes a fake light look like a disc.
+        const img = glowCtx.getImageData(0, 0, 128, 128)
+        for (let i = 0; i < img.data.length; i += 4) {
+          const n = (Math.random() - 0.5) * 10
+          img.data[i] = Math.max(0, Math.min(255, img.data[i] + n))
+          img.data[i + 1] = Math.max(0, Math.min(255, img.data[i + 1] + n))
+          img.data[i + 2] = Math.max(0, Math.min(255, img.data[i + 2] + n))
+        }
+        glowCtx.putImageData(img, 0, 0)
         const floorGlow = new THREE.Mesh(
           new THREE.PlaneGeometry(1, 1),
           new THREE.MeshBasicMaterial({
