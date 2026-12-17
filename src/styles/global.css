@@ -71,7 +71,7 @@ button,a,.btn{cursor:pointer}
 }
 
 /* ─── Topbar & Nav ───────────────────────────────────────────── */
-.topbar{position:fixed;z-index:100;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:12px 5vw;border-bottom:1px solid var(--line);background:linear-gradient(rgba(11,5,20,0.96), rgba(15,7,32,0.92));backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.topbar{position:fixed;z-index:100;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:12px 5vw;border-bottom:1px solid var(--line);background:linear-gradient(rgba(11,5,20,1), rgba(15,7,32,1));backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
 .brand{display:flex;gap:12px;align-items:center;font-weight:800;letter-spacing:.08em}
 .brand-logo-img{
   width:42px;
@@ -1666,7 +1666,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .mgmt-card-footer{
   display:flex;
   justify-content:space-between;
-  align-items:flex-end;
+  align-items:flex-start;
   border-top:1px solid var(--line);
   padding-top:18px;
   margin-top:14px;
@@ -1698,8 +1698,8 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   display:flex;
   flex-direction:column;
   gap:4px;
-  min-width:120px;
-  flex:1 1 auto;
+  min-width:0;
+  flex:1 1 0;
 }
 .meta-col strong{
   font-size:.92rem;
