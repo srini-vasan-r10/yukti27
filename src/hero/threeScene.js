@@ -135,42 +135,13 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         scene.add(robotGlow)
 
         // ── the floor light ────────────────────────────────────
-        // A soft gold pool at the robot's feet. It is a billboard, not a floor
-        // plane, because the camera looks almost level at the scene and a flat
-        // plane would be edge-on. It follows the robot and dims as it walks away.
-        const glowCanvas = document.createElement('canvas')
-        glowCanvas.width = 128
-        glowCanvas.height = 128
-        const glowCtx = glowCanvas.getContext('2d')
-        const glowGrad = glowCtx.createRadialGradient(64, 64, 4, 64, 64, 62)
-        glowGrad.addColorStop(0, 'rgba(245,215,127,0.22)')
-        glowGrad.addColorStop(0.35, 'rgba(226,180,84,0.07)')
-        glowGrad.addColorStop(1, 'rgba(245,215,127,0)')
-        glowCtx.fillStyle = glowGrad
-        glowCtx.fillRect(0, 0, 128, 128)
-        // A little noise breaks up the banding an 8-bit radial gradient shows on
-        // a dark page, which is what makes a fake light look like a disc.
-        const img = glowCtx.getImageData(0, 0, 128, 128)
-        for (let i = 0; i < img.data.length; i += 4) {
-          const n = (Math.random() - 0.5) * 10
-          img.data[i] = Math.max(0, Math.min(255, img.data[i] + n))
-          img.data[i + 1] = Math.max(0, Math.min(255, img.data[i + 1] + n))
-          img.data[i + 2] = Math.max(0, Math.min(255, img.data[i + 2] + n))
-        }
-        glowCtx.putImageData(img, 0, 0)
-        const floorGlow = new THREE.Mesh(
-          new THREE.PlaneGeometry(1, 1),
-          new THREE.MeshBasicMaterial({
-            map: new THREE.CanvasTexture(glowCanvas),
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-          }),
-        )
-        const robotWorldH = modelH * robotScale
-        floorGlow.scale.set(modelW * robotScale * 1.7, modelW * robotScale * 0.5, 1)
-        floorGlow.position.set(wrapper.position.x, wrapper.position.y - robotWorldH * 0.42, wrapper.position.z - 0.15)
-        scene.add(floorGlow)
+        // A warm uplight at the robot's feet rather than a painted disc: a flat
+        // glow texture banded into visible rings on a dark page and read as a
+        // spotlight, so the light is real and has no edges to give it away.
+        const feetY = wrapper.position.y - (modelH * robotScale) / 2
+        const floorLight = new THREE.PointLight(0xF5D77F, 9, 6, 2)
+        floorLight.position.set(wrapper.position.x, feetY - 0.25, wrapper.position.z + 1.4)
+        scene.add(floorLight)
 
         // ── the robot's entrance ───────────────────────────────
         // It walks a few steps out of its spot, turns, walks back, and only then
@@ -251,10 +222,10 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
               if (phase === 'features' && Math.abs(camera.position.z - baseZ) < 0.006) camera.position.z = baseZ
             }
 
-            if (floorGlow) {
-              floorGlow.position.x = wrapper.position.x
+            if (floorLight) {
+              floorLight.position.x = wrapper.position.x
               const away = Math.min(1, Math.abs(wrapper.position.x - homeX) / travel)
-              floorGlow.material.opacity = 0.85 - 0.45 * away
+              floorLight.intensity = 9 - 4 * away
             }
 
             if (phase === 'out' || phase === 'back') {
