@@ -1672,7 +1672,7 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
      name wraps inside its own row instead of squeezing its neighbours. */
   display:grid;
   grid-template-columns:repeat(3, minmax(0,1fr)) auto;
-  align-items:end;
+  align-items:start;
   border-top:1px solid var(--line);
   padding-top:18px;
   margin-top:14px;
