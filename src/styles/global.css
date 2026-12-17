@@ -1637,6 +1637,9 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   gap:24px;
 }
 .mgmt-detail-card{
+  display:flex;
+  flex-direction:column;
+  height:100%;
   background:rgba(255,255,255,0.035);
   border:1px solid var(--line);
   border-radius:18px;
@@ -1664,21 +1667,31 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .rounds-list strong{color:#ffffff}
 
 .mgmt-card-footer{
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-start;
+  /* Two fixed rows on every card: the domain across the top, then the three
+     short facts in equal columns with the button hard right. A long domain
+     name wraps inside its own row instead of squeezing its neighbours. */
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0,1fr)) auto;
+  align-items:end;
   border-top:1px solid var(--line);
   padding-top:18px;
   margin-top:14px;
   gap:16px;
-  flex-wrap:wrap;
+}
+.mgmt-card-footer > .meta-col:first-child{
+  grid-column:1 / -1;
+}
+.mgmt-card-footer > .actions-col{
+  grid-column:4;
+  grid-row:2;
+  justify-self:end;
 }
 .mgmt-card-poc{
   display:flex;
   align-items:baseline;
   gap:10px;
   flex-wrap:wrap;
-  margin-top:14px;
+  margin-top:auto;
   padding-top:12px;
   border-top:1px solid var(--line);
   font-size:.8rem;
@@ -1699,7 +1712,6 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
   flex-direction:column;
   gap:4px;
   min-width:0;
-  flex:1 1 0;
 }
 .meta-col strong{
   font-size:.92rem;
@@ -1957,9 +1969,13 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
     font-size:1.35rem;
   }
   .mgmt-card-footer{
+    display:flex;
     flex-direction:column;
     align-items:stretch;
     gap:14px;
+  }
+  .mgmt-card-footer > .actions-col{
+    align-self:stretch;
   }
   .meta-col{
     width:100%;
