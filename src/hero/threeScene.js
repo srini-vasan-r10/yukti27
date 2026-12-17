@@ -149,6 +149,34 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         robotGlow.position.set(isMobile ? -0.9 : -4.2, isMobile ? wrapper.position.y + 0.2 : 1.1, isMobile ? 2.4 : 2.1)
         scene.add(robotGlow)
 
+        // ── the floor light ────────────────────────────────────
+        // A soft gold pool at the robot's feet. It is a billboard, not a floor
+        // plane, because the camera looks almost level at the scene and a flat
+        // plane would be edge-on. It follows the robot and dims as it walks away.
+        const glowCanvas = document.createElement('canvas')
+        glowCanvas.width = 128
+        glowCanvas.height = 128
+        const glowCtx = glowCanvas.getContext('2d')
+        const glowGrad = glowCtx.createRadialGradient(64, 64, 4, 64, 64, 62)
+        glowGrad.addColorStop(0, 'rgba(245,215,127,0.75)')
+        glowGrad.addColorStop(0.45, 'rgba(245,215,127,0.22)')
+        glowGrad.addColorStop(1, 'rgba(245,215,127,0)')
+        glowCtx.fillStyle = glowGrad
+        glowCtx.fillRect(0, 0, 128, 128)
+        const floorGlow = new THREE.Mesh(
+          new THREE.PlaneGeometry(1, 1),
+          new THREE.MeshBasicMaterial({
+            map: new THREE.CanvasTexture(glowCanvas),
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          }),
+        )
+        const robotWorldH = modelH * robotScale
+        floorGlow.scale.set(modelW * robotScale * 2.1, modelW * robotScale * 0.7, 1)
+        floorGlow.position.set(wrapper.position.x, wrapper.position.y - robotWorldH * 0.42, wrapper.position.z - 0.15)
+        scene.add(floorGlow)
+
         // ── the robot's entrance ───────────────────────────────
         // It walks a few steps out of its spot, turns, walks back, and only then
         // settles into the wave / dance / thumbs-up it has always played. The
@@ -164,8 +192,10 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
 
           const homeX = wrapper.position.x
           const homeRotY = wrapper.rotation.y
-          const travel = isMobile ? 0.5 : 1.35
-          const speed = isMobile ? 0.26 : 0.72
+          // The walk is desktop only. On a phone the robot stays where it is and
+          // plays the wave / dance / thumbs-up it always did.
+          const travel = 1.35
+          const speed = 0.72
           const legTime = travel / speed
           const pauseTime = 0.7
 
@@ -189,7 +219,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
             idleLoop.setEffectiveWeight(0)
           }
 
-          let phase = walkClip ? 'out' : 'idle'
+          let phase = walkClip && !isMobile ? 'out' : 'idle'
           let elapsed = 0
           let featureIdx = 0
           let featureTimer = 0
@@ -203,7 +233,35 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
             if (a) a.clampWhenFinished = true
           }
 
+          if (isMobile) {
+            phase = 'features'
+            nextFeature()
+          }
+
+          // Camera dolly: it moves in as the robot walks toward the viewer and
+          // back out as it returns, so the robot reads as approaching rather than
+          // growing. Eased at both ends, and it lands exactly on the start value.
+          const baseZ = camera.position.z
+          const zoomDepth = 0.9
+          const ease = (p) => p * p * (3 - 2 * p)
+
           walkStep = (dt) => {
+            let targetZ = baseZ
+            if (phase === 'out') targetZ = baseZ - zoomDepth * ease(Math.min(1, elapsed / legTime))
+            else if (phase === 'turn') targetZ = baseZ - zoomDepth
+            else if (phase === 'back') targetZ = baseZ - zoomDepth * ease(Math.max(0, 1 - elapsed / legTime))
+            if (!isMobile) {
+              camera.position.z += (targetZ - camera.position.z) * Math.min(dt * 3.2, 0.12)
+              // land exactly on the starting framing rather than a hair off it
+              if (phase === 'features' && Math.abs(camera.position.z - baseZ) < 0.006) camera.position.z = baseZ
+            }
+
+            if (floorGlow) {
+              floorGlow.position.x = wrapper.position.x
+              const away = Math.min(1, Math.abs(wrapper.position.x - homeX) / travel)
+              floorGlow.material.opacity = 1 - 0.5 * away
+            }
+
             if (phase === 'out' || phase === 'back') {
               elapsed += dt
               const t = Math.min(1, elapsed / legTime)
