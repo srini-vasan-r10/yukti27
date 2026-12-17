@@ -76,6 +76,9 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
 
     // -- ANIMATED QUATERNIUS ROBOT (CC0) - floats left of the hero card, astronauts stay behind --
     let robotMixer = null
+    // Set once the model is in: steps the robot's walk. Declared out here so the
+    // render loop can call it without knowing anything about the clips.
+    let walkStep = null
     const gltfLoader = new GLTFLoader()
     gltfLoader.load(
       '/animated-robot.glb',
@@ -146,30 +149,101 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         robotGlow.position.set(isMobile ? -0.9 : -4.2, isMobile ? wrapper.position.y + 0.2 : 1.1, isMobile ? 2.4 : 2.1)
         scene.add(robotGlow)
 
-        // Sequence its built-in clips: wave, dance, thumbs up, looping
+        // ── the robot's entrance ───────────────────────────────
+        // It walks a few steps out of its spot, turns, walks back, and only then
+        // settles into the wave / dance / thumbs-up it has always played. The
+        // walk is the model's own baked clip, so the legs actually move; the
+        // wrapper carries the travel. One pass per page load, then the old
+        // sequence loops for as long as the page is open.
         if (gltf.animations && gltf.animations.length > 0) {
           robotMixer = new THREE.AnimationMixer(model)
-          const picks = ['wave', 'dance', 'thumbsup']
-          const seq = picks
-            .map((p) => gltf.animations.find((c) => c.name.toLowerCase().includes(p)))
-            .filter(Boolean)
-          if (seq.length === 0) seq.push(gltf.animations[0])
-          let clipIdx = 0
+          const findClip = (needle) => gltf.animations.find((c) => c.name.toLowerCase().includes(needle))
+          const walkClip = findClip('walking') || findClip('running')
+          const idleClip = findClip('idle') || findClip('standing')
+          const featureClips = ['wave', 'dance', 'thumbsup'].map(findClip).filter(Boolean)
+
+          const homeX = wrapper.position.x
+          const homeRotY = wrapper.rotation.y
+          const travel = isMobile ? 0.5 : 1.35
+          const speed = isMobile ? 0.26 : 0.72
+          const legTime = travel / speed
+          const pauseTime = 0.7
+
           let currentAction = null
-          const playNext = () => {
-            const next = robotMixer.clipAction(seq[clipIdx])
-            next.reset()
-            next.setLoop(THREE.LoopOnce, 1)
-            next.clampWhenFinished = true
-            next.play()
-            if (currentAction) currentAction.crossFadeTo(next, 0.35, false)
-            currentAction = next
+          const play = (clip, loop, fade = 0.28) => {
+            if (!clip) return null
+            const action = robotMixer.clipAction(clip)
+            action.reset()
+            action.setLoop(loop, loop === THREE.LoopOnce ? 1 : Infinity)
+            action.play()
+            if (currentAction && currentAction !== action) currentAction.crossFadeTo(action, fade, false)
+            currentAction = action
+            return action
           }
-          playNext()
-          robotMixer.addEventListener('finished', () => {
-            clipIdx = (clipIdx + 1) % seq.length
-            playNext()
-          })
+
+          const walkLoop = walkClip ? play(walkClip, THREE.LoopRepeat) : null
+          const idleLoop = idleClip ? robotMixer.clipAction(idleClip) : null
+          if (idleLoop) {
+            idleLoop.setLoop(THREE.LoopRepeat, Infinity)
+            idleLoop.play()
+            idleLoop.setEffectiveWeight(0)
+          }
+
+          let phase = walkClip ? 'out' : 'idle'
+          let elapsed = 0
+          let featureIdx = 0
+          let featureTimer = 0
+
+          const nextFeature = () => {
+            if (!featureClips.length) return
+            const clip = featureClips[featureIdx % featureClips.length]
+            featureIdx += 1
+            featureTimer = 0
+            const a = play(clip, THREE.LoopOnce)
+            if (a) a.clampWhenFinished = true
+          }
+
+          walkStep = (dt) => {
+            if (phase === 'out' || phase === 'back') {
+              elapsed += dt
+              const t = Math.min(1, elapsed / legTime)
+              wrapper.position.x = phase === 'out' ? homeX + travel * t : homeX + travel * (1 - t)
+              if (t >= 1) {
+                elapsed = 0
+                if (phase === 'out') {
+                  phase = 'turn'
+                  wrapper.rotation.y = homeRotY + Math.PI
+                  if (walkLoop) walkLoop.setEffectiveWeight(0)
+                  if (idleLoop) idleLoop.setEffectiveWeight(1)
+                } else {
+                  phase = 'features'
+                  wrapper.position.x = homeX
+                  wrapper.rotation.y = homeRotY
+                  if (walkLoop) walkLoop.setEffectiveWeight(0)
+                  if (idleLoop) idleLoop.setEffectiveWeight(1)
+                  nextFeature()
+                }
+              }
+              return
+            }
+            if (phase === 'turn') {
+              elapsed += dt
+              if (elapsed >= pauseTime) {
+                elapsed = 0
+                phase = 'back'
+                if (idleLoop) idleLoop.setEffectiveWeight(0)
+                if (walkLoop) {
+                  walkLoop.setEffectiveWeight(1)
+                  walkLoop.reset()
+                  walkLoop.play()
+                }
+              }
+              return
+            }
+            featureTimer += dt
+            const len = currentAction ? currentAction.getClip().duration : 0
+            if (len && featureTimer >= len) nextFeature()
+          }
         }
 
         // Fully fixed: no float, drift, tilt or rotation - upright, front-facing,
@@ -261,6 +335,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
       camera.lookAt(0, 0, 0)
 
       if (robotMixer) robotMixer.update(0.016 * rotMultiplier)
+      if (walkStep) walkStep(0.016 * rotMultiplier)
 
       particles.rotation.y += 0.0006 * rotMultiplier
       renderer.render(scene, camera)
