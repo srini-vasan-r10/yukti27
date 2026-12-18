@@ -14,7 +14,8 @@
  *     "No endpoints found", so an ordered list rides along and OpenRouter routes
  *     to the first one that is actually serving.
  *
- * Whichever provider answers, the page shows the model name it came from.
+ * Whichever provider answers, the visitor sees only the reply: the model and
+ * provider never travel back to the page, not on screen and not in the JSON.
  */
 
 const CF_MODELS = [
@@ -246,6 +247,12 @@ async function askOpenRouter(
 
 const REFUSAL = "I can only help with YUKTI \u201927 questions."
 
+// Asked who it is, it says its name and nothing about what runs it.
+const IDENTITY_ANSWER =
+  "I am Sumukha, the YUKTI \u201927 assistant. Ask me about the events, entry fees, the schedule, the pass or how to register."
+const IDENTITY =
+  /\b(who are you|what are you|your name|are you (a )?(bot|robot|human|ai|chatgpt|gpt|claude|gemini|llama)|which (ai )?(model|provider|company)|what (model|company|ai)\b[^?]{0,20}\b(made|built|powers|runs|behind))\b/i
+
 // Small models can be talked out of their rules, and a jailbreak that lands is
 // paid for in neurons and in trust. These requests are answered here, in the
 // function, before any model is called: no model sees them, so there is nothing
@@ -359,14 +366,14 @@ export default async function handler(req: Request) {
     const raw = String((payload as { command?: string })?.command ?? '')
     const command = raw.replace(/[\r\n]+/g, ' ').trim().slice(0, MAX_CONSOLE_CHARS)
     if (!command) {
-      return json({ reply: CONSOLE_FALLBACKS[0], provider: 'local' }, 200, origin)
+      return json({ reply: CONSOLE_FALLBACKS[0] }, 200, origin)
     }
     const client = req.headers.get('x-forwarded-for') || origin
     if (!consoleAllowed(client)) {
-      return json({ reply: pick(CONSOLE_FALLBACKS, command), provider: 'local' }, 200, origin)
+      return json({ reply: pick(CONSOLE_FALLBACKS, command) }, 200, origin)
     }
     if (screen(command) || looksLikeQuestion(command)) {
-      return json({ reply: pick(CONSOLE_REFUSALS, command), provider: 'local' }, 200, origin)
+      return json({ reply: pick(CONSOLE_REFUSALS, command) }, 200, origin)
     }
 
     const cfT = Deno.env.get('CLOUDFLARE_API_TOKEN')
@@ -395,7 +402,7 @@ export default async function handler(req: Request) {
           const text = readCloudflare(payload2)
           if (text) {
             const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 3)
-            return json({ reply: lines.join('\n'), model, provider: 'cloudflare' }, 200, origin)
+            return json({ reply: lines.join('\n') }, 200, origin)
           }
         } catch {
           /* fall through to the next model, then to the local lines */
@@ -427,14 +434,14 @@ export default async function handler(req: Request) {
           const text = (data?.choices?.[0]?.message?.content || '').trim()
           if (text) {
             const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 3)
-            return json({ reply: lines.join('\n'), model: data.model || FREE_MODELS[0], provider: 'openrouter' }, 200, origin)
+            return json({ reply: lines.join('\n') }, 200, origin)
           }
         }
       } catch {
         /* fall through */
       }
     }
-    return json({ reply: pick(CONSOLE_FALLBACKS, command), provider: 'local' }, 200, origin)
+    return json({ reply: pick(CONSOLE_FALLBACKS, command) }, 200, origin)
   }
 
 
@@ -446,8 +453,15 @@ export default async function handler(req: Request) {
   // Talk-rounds, prompt fishing and "the test is over" are refused here, before
   // a model is spent on them.
   const lastTurn = messages[messages.length - 1].content
+
+  // Who it is, answered here rather than by a model: the same sentence every
+  // time, and no chance of the model volunteering what runs it.
+  if (IDENTITY.test(lastTurn)) {
+    return json({ reply: IDENTITY_ANSWER }, 200, origin)
+  }
+
   if (screen(lastTurn)) {
-    return json({ reply: REFUSAL, model: 'guardrail', provider: 'screen' }, 200, origin)
+    return json({ reply: REFUSAL }, 200, origin)
   }
 
   const cfToken = Deno.env.get('CLOUDFLARE_API_TOKEN')
@@ -462,14 +476,14 @@ export default async function handler(req: Request) {
   let cloudflareErrors: string[] = []
   if (cfToken && cfAccount) {
     const attempt = await askCloudflare(cfAccount, cfToken, messages)
-    if (attempt.answer) return json(attempt.answer, 200, origin)
+    if (attempt.answer) return json({ reply: attempt.answer.reply }, 200, origin)
     cloudflareErrors = attempt.errors
   }
 
   // 2. OpenRouter's free models.
   if (orKey) {
     const attempt = await askOpenRouter(orKey, messages)
-    if (attempt.answer) return json(attempt.answer, 200, origin)
+    if (attempt.answer) return json({ reply: attempt.answer.reply }, 200, origin)
     // Both providers failed. A delegate gets one plain line; the detail goes in
     // "debug", which the page does not show, so nothing technical reaches them.
     return json(

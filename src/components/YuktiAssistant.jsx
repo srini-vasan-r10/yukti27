@@ -92,8 +92,9 @@ export default function YuktiAssistant() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.reply) {
-        const parts = [data.error, data.hint, data.detail].filter(Boolean)
-        setError(parts.join(' ') || `The server answered ${res.status}.`)
+        // Only the plain sentence the function wrote for a visitor. Hints and
+        // details can name a provider or a model, so they never reach the page.
+        setError(data.error || 'The assistant is busy right now. Please try again in a minute.')
         return
       }
       setMessages([...next, { role: 'assistant', content: data.reply }])
