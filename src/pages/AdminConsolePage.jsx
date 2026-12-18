@@ -8,8 +8,7 @@ import {
   fetchRegistrations,
   fetchRegistrationItems,
   fetchRoles,
-  requestEmailCode,
-  verifyEmailCode, signIn } from '../utils/supabaseAuth'
+  signIn, requestPasswordReset, setNewPassword, readRecoveryToken } from '../utils/supabaseAuth'
 import DelegatePassCard from '../components/DelegatePassCard'
 import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive, fetchPayments } from '../utils/paymentProofService'
 import { downloadPassPdf } from '../utils/passPdf'
@@ -148,6 +147,9 @@ export default function AdminConsolePage() {
   const [roles, setRoles] = useState([])
   const [activity, setActivity] = useState({})
   const [busy, setBusy] = useState(false)
+  const [recoveryToken, setRecoveryToken] = useState('')
+  const [newPassword, setNewPasswordValue] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [query, setQuery] = useState('')
@@ -180,7 +182,6 @@ export default function AdminConsolePage() {
 
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
-  const [otpSent, setOtpSent] = useState(false)
   const [password, setPassword] = useState('')
 
   useEffect(() => {
@@ -269,33 +270,78 @@ export default function AdminConsolePage() {
   // because an account on a domain that cannot receive mail (qa-console) would
   // otherwise have no way in at all. The session is kept in the browser, so a
   // member signs in once per device, not once a day.
+  useEffect(() => {
+    const token = readRecoveryToken()
+    if (token) setRecoveryToken(token)
+  }, [])
+
   const handleSignIn = async (event) => {
     event.preventDefault()
     setError('')
     setNotice('')
     setBusy(true)
     try {
-      if (password) {
-        const next = await signIn(email.trim().toLowerCase(), password)
-        setPassword('')
-        setSession(next)
-        await load(next)
-      } else if (!otpSent) {
-        await requestEmailCode(email)
-        setOtpSent(true)
-        setCode('')
-        setNotice('Code sent. Check that inbox and type the code here.')
-      } else {
-        const next = await verifyEmailCode(email, code)
-        setCode('')
-        setSession(next)
-        await load(next)
+      if (!password) {
+        setError('Enter your password. If you have not set one, use the link below and we will mail you a link to set it.')
+        return
       }
+      const next = await signIn(email.trim().toLowerCase(), password)
+      setPassword('')
+      setSession(next)
+      await load(next)
     } catch (err) {
       const c = (err && err.code) || ''
       if (c === 'otp_expired') setError('That code has expired. Ask for a new one.')
       else if (c === 'over_email_send_rate_limit' || c === 'over_request_rate_limit') setError('A code went out moments ago. Wait a minute.')
       else setError((err && err.message) || 'Sign-in failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleForgotPassword = async () => {
+    setError('')
+    setNotice('')
+    if (!email.trim()) {
+      setError('Type your email above first, then ask for the link.')
+      return
+    }
+    setBusy(true)
+    try {
+      await requestPasswordReset(email.trim().toLowerCase())
+      setNotice('If that address has a console account, a link to set a password is on its way. It works once, and it expires.')
+    } catch (err) {
+      setError((err && err.message) || 'Could not send the link.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // The recovery link lands back here with a token in the hash. With it the
+  // member sets a password; without it the page is the ordinary sign-in.
+  const handleSetPassword = async (event) => {
+    event.preventDefault()
+    setError('')
+    if (newPassword.length < 8) {
+      setError('Use at least eight characters.')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setError('The two passwords do not match.')
+      return
+    }
+    setBusy(true)
+    try {
+      await setNewPassword(recoveryToken, newPassword)
+      setNewPasswordValue('')
+      setConfirmPassword('')
+      setRecoveryToken('')
+      if (typeof window !== 'undefined' && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname)
+      }
+      setNotice('Password set. Sign in with it now.')
+    } catch (err) {
+      setError((err && err.message) || 'Could not set the password.')
     } finally {
       setBusy(false)
     }
@@ -392,6 +438,27 @@ export default function AdminConsolePage() {
     </div>
   )
 
+  if (!session && recoveryToken) {
+    return pageShell(
+      <div style={{ ...card, maxWidth: '440px', margin: '60px auto' }}>
+        <div style={{ fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '8px' }}>
+          YUKTI '27
+        </div>
+        <h1 style={{ fontSize: '1.5rem', marginBottom: '6px' }}>Set a password</h1>
+        <p style={{ color: '#b9aecb', fontSize: '0.88rem', marginBottom: '20px' }}>
+          Choose the password you will sign in with. Eight characters or more.
+        </p>
+        <form onSubmit={handleSetPassword} style={{ display: 'grid', gap: '12px' }}>
+          <input style={input} type="password" placeholder="New password" value={newPassword} onChange={(e) => setNewPasswordValue(e.target.value)} autoComplete="new-password" required />
+          <input style={input} type="password" placeholder="Same password again" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" required />
+          <button style={button} type="submit" disabled={busy}>{busy ? 'Working\u2026' : 'Set the password'}</button>
+        </form>
+        {error && <p style={{ color: '#ff9b9b', fontSize: '0.85rem', marginTop: '12px' }}>{error}</p>}
+        {notice && <p style={{ color: '#9be3a8', fontSize: '0.85rem', marginTop: '12px' }}>{notice}</p>}
+      </div>
+    )
+  }
+
   if (!session) {
     return pageShell(
       <div style={{ ...card, maxWidth: '440px', margin: '60px auto' }}>
@@ -400,35 +467,30 @@ export default function AdminConsolePage() {
         </div>
         <h1 style={{ fontSize: '1.5rem', marginBottom: '6px' }}>Committee console</h1>
         <p style={{ color: '#b9aecb', fontSize: '0.88rem', marginBottom: '20px' }}>
-          {otpSent
-            ? 'Type the code we mailed to that address. It works once, for an hour.'
-            : 'Enter the email your super admin added and we mail you a sign-in code - or type your password if you were given one.'}
+          Sign in with the email your super admin added and your password.
         </p>
         <form onSubmit={handleSignIn} style={{ display: 'grid', gap: '12px' }}>
           <input style={input} type="email" placeholder="College email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
           <input
             style={input}
             type="password"
-            placeholder="Password (if you were given one)"
+            placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
           />
-          {otpSent && (
-            <input
-              style={{ ...input, letterSpacing: '0.3em', fontFamily: "'JetBrains Mono',monospace" }}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={8}
-              placeholder="Code from the mail"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
-            />
-          )}
           <button style={button} type="submit" disabled={busy}>
-            {busy ? 'Working\u2026' : otpSent ? 'Sign in with the code' : 'Email me a sign-in code'}
+            {busy ? 'Working\u2026' : 'Sign in'}
           </button>
         </form>
+        <button
+          type="button"
+          onClick={handleForgotPassword}
+          disabled={busy}
+          style={{ background: 'none', border: 'none', color: '#C59B3C', fontSize: '0.84rem', marginTop: '14px', cursor: 'pointer', padding: 0, textAlign: 'left' }}
+        >
+          Forgot your password, or never set one? Mail me a link to set it
+        </button>
         {error && <p style={{ color: '#ff9b9b', fontSize: '0.85rem', marginTop: '12px' }}>{error}</p>}
         {notice && <p style={{ color: '#9be3a8', fontSize: '0.85rem', marginTop: '12px' }}>{notice}</p>}
       </div>
