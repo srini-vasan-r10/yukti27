@@ -906,10 +906,12 @@ export default function RegistrationSection({
                   You can still enter, but the committee may not accept the entry.
                 </div>
               )}
-              <div className="reg-total">
-                <span>Total payable</span>
-                <strong>{formatRupees(total)}</strong>
-              </div>
+              {screen === 'details' && (
+                <div className="reg-total">
+                  <span>Total payable</span>
+                  <strong>{formatRupees(total)}</strong>
+                </div>
+              )}
 
               {screen === 'arenas' ? (
                 <button type="button" className="btn reg-submit" onClick={goToDetails}>

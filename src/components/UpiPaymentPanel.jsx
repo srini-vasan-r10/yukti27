@@ -196,22 +196,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
           <span className="mono">Pay by UPI QR</span>
           <em>Any UPI app &middot; instant</em>
         </button>
-        <button
-          type="button"
-          className={`upi-choice-btn${choice === 'online' ? ' is-on' : ''}`}
-          onClick={() => setChoice('online')}
-        >
-          <span className="mono">Pay online</span>
-          <em>Card, netbanking &middot; being switched on</em>
-        </button>
       </div>
-
-      {choice === 'online' && (
-        <div className="upi-note">
-          Card and netbanking open once the payment gateway keys are in place. Until then, pay by UPI
-          below, or at the campus registration desk. Your docket is already saved.
-        </div>
-      )}
 
       {choice === 'upi' && loading && <div className="upi-note">Preparing your payment code&hellip;</div>}
 
