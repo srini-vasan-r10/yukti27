@@ -467,7 +467,7 @@ export default function AdminConsolePage() {
         </div>
         <h1 style={{ fontSize: '1.5rem', marginBottom: '6px' }}>Committee console</h1>
         <p style={{ color: '#b9aecb', fontSize: '0.88rem', marginBottom: '20px' }}>
-          Sign in with the email your super admin added and your password.
+          Sign in to the YUKTI '27 committee console.
         </p>
         <form onSubmit={handleSignIn} style={{ display: 'grid', gap: '12px' }}>
           <input style={input} type="email" placeholder="College email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
