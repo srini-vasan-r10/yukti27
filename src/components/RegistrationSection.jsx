@@ -597,6 +597,7 @@ export default function RegistrationSection({
     return (
       <section className="section reg-section" id="register">
         <div className="reg-wrap">
+          <RegStepper step={3} />
           <UpiPaymentPanel
             regId={result.regId}
             amount={result.payableAmount}
@@ -724,6 +725,8 @@ export default function RegistrationSection({
             <a href="/events/cultural" style={{ color: '#F5D77F' }}>cultural events</a>.
           </p>
         </header>
+
+        <RegStepper step={screen === 'details' ? 2 : 1} />
 
         <form className="reg-grid" onSubmit={handleSubmit}>
           <div className="reg-main">
@@ -948,6 +951,37 @@ export default function RegistrationSection({
         </form>
       </div>
     </section>
+  )
+}
+
+/**
+ * The three-step stepper above the register flow.
+ *
+ * Three numbered circles on one line. A finished step is a plain gold outline
+ * and the path behind it glows gold; the step you are on is a filled gold
+ * circle with a slow pulse, not a hard blink; a step you have not reached is
+ * muted. Under prefers-reduced-motion the pulse becomes a static ring, so the
+ * current step is still obvious without anything moving.
+ */
+function RegStepper({ step }) {
+  const steps = ['Arenas', 'Details', 'Payment']
+  const filled = ((Math.min(step, 3) - 1) / 2) * 100
+  return (
+    <div className="reg-stepper" aria-label={`Step ${step} of 3`}>
+      <div className="reg-stepper-track" aria-hidden="true">
+        <span style={{ width: `${filled}%` }} />
+      </div>
+      {steps.map((label, i) => {
+        const n = i + 1
+        const cls = n < step ? 'is-done' : n === step ? 'is-current' : 'is-ahead'
+        return (
+          <div key={label} className={`reg-step ${cls}`}>
+            <span className="reg-step-dot mono">{n}</span>
+            <span className="reg-step-label mono">{label}</span>
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
