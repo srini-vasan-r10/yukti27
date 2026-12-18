@@ -487,7 +487,7 @@ export default function AdminConsolePage() {
           type="button"
           onClick={handleForgotPassword}
           disabled={busy}
-          style={{ background: 'none', border: 'none', color: '#C59B3C', fontSize: '0.84rem', marginTop: '14px', cursor: 'pointer', padding: 0, textAlign: 'left' }}
+          style={{ background: 'none', border: 'none', color: '#C59B3C', fontSize: '0.84rem', marginTop: '14px', cursor: 'pointer', padding: 0, textAlign: 'left', whiteSpace: 'normal', lineHeight: 1.5, maxWidth: '100%' }}
         >
           Forgot your password, or never set one? Mail me a link to set it
         </button>
