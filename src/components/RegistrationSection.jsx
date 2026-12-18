@@ -125,6 +125,11 @@ export default function RegistrationSection({
   // never asks for them again.
   const signedIn = Boolean(delegate && delegate.email)
   const [selectedIds, setSelectedIds] = useState([])
+  // Two screens after sign-in: pick the arenas, then fill in the delegate and
+  // team details. They used to be one page, and the details sat below a long
+  // arena list where nobody scrolled to them.
+  const [screen, setScreen] = useState('arenas')
+
   const [form, setForm] = useState({
     name: delegate?.fullName || '',
     email: delegate?.email || '',
@@ -366,6 +371,20 @@ export default function RegistrationSection({
       }
     }
     return ''
+  }
+
+  // Step 1 to step 2. At least one arena has to be ticked, and the page goes
+  // back to the top so the details are the first thing on the screen rather
+  // than something below a long list.
+  const goToDetails = () => {
+    if (selectedEvents.length === 0) {
+      setError('Pick at least one arena first.')
+      return
+    }
+    setError('')
+    setScreen('details')
+    const section = document.getElementById('register')
+    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const handleSubmit = async (event) => {
@@ -708,6 +727,7 @@ export default function RegistrationSection({
 
         <form className="reg-grid" onSubmit={handleSubmit}>
           <div className="reg-main">
+            {screen === 'arenas' && (
             <div className="reg-block">
               <div className="reg-block-head">
                 <div>
@@ -728,7 +748,10 @@ export default function RegistrationSection({
               <div className="reg-track mono">Cultural tracks &middot; 10</div>
               <div className="reg-event-grid">{culturalList.map(renderEventCard)}</div>
             </div>
+            )}
 
+            {screen === 'details' && (
+            <>
             <div className="reg-block">
               <div className="reg-block-head">
                 <div>
@@ -840,6 +863,8 @@ export default function RegistrationSection({
                 {teamEvents.map(renderTeamEditor)}
               </div>
             )}
+            </>
+            )}
           </div>
 
           <aside className="reg-summary">
@@ -883,15 +908,28 @@ export default function RegistrationSection({
                 <strong>{formatRupees(total)}</strong>
               </div>
 
-              <button type="submit" className="btn reg-submit" disabled={phase === 'paying'}>
-                {phase === 'paying'
-                  ? 'Saving your docket'
-                  : editRegId
-                    ? `Update docket and continue \u00b7 ${formatRupees(total)}`
-                    : razorpayReady
-                      ? `Pay ${formatRupees(total)}`
-                      : `Continue to payment \u00b7 ${formatRupees(total)}`}
-              </button>
+              {screen === 'arenas' ? (
+                <button type="button" className="btn reg-submit" onClick={goToDetails}>
+                  {selectedEvents.length === 0
+                    ? 'Pick an arena to continue'
+                    : `Proceed to delegate details \u00b7 ${formatRupees(total)}`}
+                </button>
+              ) : (
+                <>
+                  <button type="submit" className="btn reg-submit" disabled={phase === 'paying'}>
+                    {phase === 'paying'
+                      ? 'Saving your docket'
+                      : editRegId
+                        ? `Update docket and continue \u00b7 ${formatRupees(total)}`
+                        : razorpayReady
+                          ? `Next: pay ${formatRupees(total)}`
+                          : `Next: payment \u00b7 ${formatRupees(total)}`}
+                  </button>
+                  <button type="button" className="reg-back" onClick={() => setScreen('arenas')}>
+                    Back to the arenas
+                  </button>
+                </>
+              )}
 
               {error && <p className="reg-error">{error}</p>}
 

@@ -703,3 +703,19 @@
 .reg-done-code strong { font-size: 1.05rem; letter-spacing: 0.14em; color: var(--gold-figure); }
 
 .upi-handle { text-transform: none; letter-spacing: 0.04em; }
+
+/* Step 2 carries a quiet way back to the arenas, so a delegate who wants to
+   change a pick does not have to hunt for it. */
+.reg-back{
+  display:block;
+  width:100%;
+  margin-top:10px;
+  padding:6px 0;
+  background:none;
+  border:0;
+  color:#b9aecb;
+  font-size:0.82rem;
+  text-decoration:underline;
+  cursor:pointer;
+}
+.reg-back:hover{color:#f5d77f}
