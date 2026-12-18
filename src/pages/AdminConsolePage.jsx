@@ -67,6 +67,22 @@ const TAB_TITLES = {
   accounts: 'Accounts',
 }
 
+
+/** True below the phone breakpoint, where a wide table cannot be read. */
+function useNarrow(breakpoint = 720) {
+  const [narrow, setNarrow] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(`(max-width: ${breakpoint}px)`).matches : false)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined
+    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`)
+    const onChange = (e) => setNarrow(e.matches)
+    mq.addEventListener('change', onChange)
+    setNarrow(mq.matches)
+    return () => mq.removeEventListener('change', onChange)
+  }, [breakpoint])
+  return narrow
+}
+
 const money = (value) => {
   const n = Number(value)
   return Number.isFinite(n) ? `\u20b9${n.toLocaleString('en-IN')}` : '\u2014'
@@ -125,6 +141,7 @@ const card = {
 export default function AdminConsolePage() {
   const [session, setSession] = useState(() => loadSession())
   const [role, setRole] = useState(null)
+  const isNarrow = useNarrow()
   const [registrations, setRegistrations] = useState([])
   const [payments, setPayments] = useState([])
   const [itemsByDocket, setItemsByDocket] = useState({})
@@ -1406,6 +1423,29 @@ export default function AdminConsolePage() {
       </p>
       {roles.length === 0 ? (
         <p style={{ color: '#b9aecb' }}>No roles yet.</p>
+      ) : isNarrow ? (
+        // A phone cannot scroll a six-column table sideways and stay readable,
+        // so each account becomes a card: the email is the heading and every
+        // other field is a label with its value under it.
+        <div style={{ display: 'grid', gap: '12px' }}>
+          {roles.map((row) => (
+            <div key={row.email} style={{ border: '1px solid rgba(197,155,60,0.28)', borderRadius: '14px', padding: '14px 16px', background: 'rgba(12,6,26,0.5)' }}>
+              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#F5EDE0', wordBreak: 'break-word' }}>{row.email}</div>
+              {[
+                ['Name', row.display_name || '\u2014'],
+                ['Role', ROLE_LABELS[row.role] || row.role],
+                ['Active', row.is_active === false ? 'No' : 'Yes'],
+                ['Created', when(activity[String(row.email || '').toLowerCase()]?.created_at)],
+                ['Last sign-in', when(activity[String(row.email || '').toLowerCase()]?.last_sign_in_at)],
+              ].map(([label, value]) => (
+                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', marginTop: '8px', fontSize: '0.84rem' }}>
+                  <span style={{ color: '#8d81a0' }}>{label}</span>
+                  <span style={{ color: '#E7DCF5', textAlign: 'right', wordBreak: 'break-word' }}>{value}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       ) : (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
           <thead>
