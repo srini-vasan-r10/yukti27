@@ -4,7 +4,8 @@ import {
   ensurePaymentCode,
   buildUpiUri,
   uploadProof,
-  attachProof,
+  fetchDocketPayments,
+  submitInstalment,
   PROOF_ACCEPT_ATTR,
 } from '../utils/paymentProofService'
 import { ensureFreshSession } from '../utils/supabaseAuth'
@@ -53,6 +54,17 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
   // open panel, from the browser's own random source.
   const [captcha] = useState(() => makeCheckCode())
   const [busy, setBusy] = useState(false)
+  const [ledger, setLedger] = useState(null) // { payable, paid, balance, cap, payments }
+  // What this QR asks for: the whole balance when it fits under the UPI cap,
+  // otherwise one instalment at the cap. Kept above the QR memo so the code and
+  // the link can never disagree.
+  const balance = ledger ? Number(ledger.balance) : Number(amount || 0)
+  const cap = ledger ? Number(ledger.cap) : 0
+  const payable = ledger ? Number(ledger.payable) : Number(amount || 0)
+  const paidSoFar = ledger ? Number(ledger.paid) : 0
+  const splits = cap > 0 && balance > cap
+  const instalmentForQr = splits ? cap : balance
+  const instalment = instalmentForQr
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -92,8 +104,8 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
     // The note carries this delegate's docket number, so the payment shows up in
     // the committee's UPI statement against that docket. The payee name is the
     // committee's collection account.
-    return buildUpiUri({ vpa: upiHandle, amount, note: regId, payee: payee || 'YUKTI 27 TSM' })
-  }, [upiHandle, code, amount, payee, regId])
+    return buildUpiUri({ vpa: upiHandle, amount: instalmentForQr, note: regId, payee: payee || 'YUKTI 27 TSM' })
+  }, [upiHandle, code, instalmentForQr, payee, regId])
 
   // The read runs beside the form, never in front of it: the delegate can type
   // the UTR and send while it is still going, exactly as before this existed.
@@ -152,6 +164,23 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
     readScreenshot(picked)
   }
 
+  const loadLedger = async () => {
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      if (!fresh?.access_token) return
+      const data = await fetchDocketPayments({ regId, token: fresh.access_token })
+      setLedger(data)
+    } catch {
+      /* the panel still works; the balance line simply stays hidden */
+    }
+  }
+
+  useEffect(() => { loadLedger() }, [regId])
+
+  const paidCount = (ledger?.payments || []).filter((p) => p.status === 'Verified').length
+  const awaiting = (ledger?.payments || []).filter((p) => p.status === 'Awaiting verification')
+  const rejected = (ledger?.payments || []).filter((p) => p.status === 'Rejected')
+
   const submit = async (event) => {
     event.preventDefault()
     setError('')
@@ -168,8 +197,12 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
       const token = fresh?.access_token
       if (!token) throw new Error('Your session expired. Sign in again and open this docket.')
       const path = await uploadProof({ file, regId, email: email || fresh.email, token })
-      await attachProof({ regId, path, utr: utr.trim(), token })
-      if (onDone) onDone({ status: 'Payment Submitted', utr: utr.trim(), code })
+      const sent = await submitInstalment({ regId, amount: instalment, path, utr: utr.trim(), token })
+      setFile(null)
+      setUtr('')
+      setRead({ state: 'idle', note: '' })
+      await loadLedger()
+      if (onDone) onDone({ status: 'Payment Submitted', utr: utr.trim(), code, balance: sent.balance })
     } catch (err) {
       setError(err.message || 'Could not send the payment proof.')
     } finally {
@@ -181,11 +214,47 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
     <div className="upi-panel">
       <div className="upi-head">
         <span className="mono gold">Payment</span>
-        <h3>Pay {rupees(amount)}</h3>
+        <h3>Pay {rupees(instalment)}</h3>
         <p className="upi-sub">
           Docket <span className="mono">{regId}</span>
+          {splits && (
+            <> &middot; {rupees(paidSoFar)} of {rupees(payable)} already paid &middot; {rupees(balance)} left</>
+          )}
         </p>
+        {splits && (
+          <p className="upi-split">
+            UPI takes {rupees(cap)} at a time, so this docket is paid in instalments. This is
+            instalment {paidCount + 1}: pay {rupees(instalment)} now, and the remaining {rupees(balance - instalment)} after this one is
+            approved. Nothing is lost between them: every instalment sits against this same docket.
+          </p>
+        )}
+        {!splits && paidSoFar > 0 && (
+          <p className="upi-split">{rupees(paidSoFar)} of this docket is already approved. {rupees(balance)} is left.</p>
+        )}
       </div>
+
+      {(paidSoFar > 0 || awaiting.length > 0 || rejected.length > 0) && (
+        <ul className="upi-ledger">
+          {(ledger?.payments || []).map((p) => (
+            <li key={p.id} className={`upi-ledger-row is-${p.status.replace(/\s+/g, '-').toLowerCase()}`}>
+              <span className="upi-ledger-amount">{rupees(p.amount)}</span>
+              <span className="upi-ledger-state">
+                {p.status === 'Verified' ? 'Approved' : p.status === 'Rejected' ? 'Rejected' : 'Waiting for approval'}
+              </span>
+              {p.status === 'Rejected' && p.reject_reason && (
+                <span className="upi-ledger-why">{p.reject_reason}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {rejected.length > 0 && (
+        <p className="upi-split">
+          A rejected instalment does not count towards the balance. Send it again below with the right
+          screenshot or UTR, and it goes back to the committee.
+        </p>
+      )}
 
       <div className="upi-choice">
         <button
@@ -228,7 +297,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
               )}
             </div>
             <div className="upi-pay-side">
-              <div className="upi-amount">{rupees(amount)}</div>
+              <div className="upi-amount">{rupees(instalment)}</div>
               <div className="upi-handle mono">{upiHandle}</div>
               <a className="btn upi-open" href={upiUri || '#'}>Open my UPI app</a>
               <p className="upi-fineprint">
@@ -264,7 +333,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
           </div>
 
           <ol className="upi-steps">
-            <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app. Your docket number <span className="mono">{regId}</span> rides in the note when your app keeps it.</li>
+            <li><strong>Pay {rupees(instalment)}</strong> to {upiHandle} from any UPI app. Your docket number <span className="mono">{regId}</span> rides in the note when your app keeps it.</li>
             <li><strong>Note the UTR / reference number</strong> of that transaction before you leave the UPI app. It is on the payment confirmation screen.</li>
             <li><strong>Take a screenshot</strong> of the payment confirmation.</li>
             <li><strong>Upload the screenshot below</strong>, then type the UTR / reference number from your app and the six-character code shown beside it. The UTR is how the committee finds your payment.</li>

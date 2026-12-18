@@ -561,6 +561,39 @@
 .upi-choice-btn.is-on { border-color: var(--gold-border); background: rgba(197, 155, 60, 0.12); }
 .upi-choice-btn.is-on span { color: var(--gold-figure); }
 
+.upi-split {
+  margin: 10px 0 0;
+  color: #E9DFC6;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  border-left: 2px solid var(--gold-border);
+  padding-left: 12px;
+}
+
+.upi-ledger {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.upi-ledger-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(12, 6, 26, 0.45);
+  font-size: 0.82rem;
+}
+.upi-ledger-amount { font-weight: 700; color: var(--ink); }
+.upi-ledger-state { color: var(--muted); }
+.upi-ledger-row.is-verified .upi-ledger-state { color: #9be3a8; }
+.upi-ledger-row.is-rejected .upi-ledger-state { color: #ff9b9b; }
+.upi-ledger-why { flex-basis: 100%; color: #ff9b9b; }
+
 .upi-note {
   border: 1px dashed rgba(197, 155, 60, 0.45);
   border-radius: 14px;

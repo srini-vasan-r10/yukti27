@@ -317,3 +317,40 @@ export async function forwardProofToDrive({ path, token, folder, filename, mime 
     base64,
   })
 }
+
+/** The instalments on a docket, with paid, balance and the cap in one call. */
+export async function fetchDocketPayments({ regId, token }) {
+  const res = await fetch(`${REST}/rpc/docket_payments`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ p_reg_id: regId }),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not read the payments on this docket'))
+  return res.json()
+}
+
+/**
+ * One instalment: its own amount, its own proof, its own approval.
+ *
+ * A docket above the UPI cap is paid in several of these, and the pass is
+ * issued only when the last one is verified.
+ */
+export async function submitInstalment({ regId, amount, path, utr, token, note }) {
+  const res = await fetch(`${REST}/rpc/submit_instalment`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ p_reg_id: regId, p_amount: amount, p_utr: utr, p_proof_path: path, p_note: note || null }),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not send this payment'))
+  return res.json()
+}
+
+/** Every instalment row, for the console's money maths. */
+export async function fetchPayments(token) {
+  const res = await fetch(`${REST}/payments?select=reg_id,amount,status,utr,submitted_at,verified_at,reject_reason`, {
+    headers: authHeaders(token),
+  })
+  if (!res.ok) return []
+  const rows = await res.json().catch(() => [])
+  return Array.isArray(rows) ? rows : []
+}
