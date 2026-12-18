@@ -467,4 +467,4 @@ select
   r.razorpay_payment_id,
   r.created_at
 from public.registrations r
-where public.has_role(array['super_admin', 'president', 'vice_president', 'finance']);
+where public.can_read_finance();
