@@ -580,11 +580,14 @@
 .upi-code-label { font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-border); }
 .upi-code {
   font-family: 'JetBrains Mono','JetBrains Mono Fallback', monospace;
-  font-size: clamp(1.8rem, 6vw, 2.6rem);
-  letter-spacing: 0.16em;
+  /* The code is eight characters and a dash. On a phone the letter spacing is
+     what used to push it onto a second line, so both scale with the width and
+     the line stays whole: a code that breaks mid-way is a code people mistype. */
+  font-size: clamp(1.35rem, 7.2vw, 2.6rem);
+  letter-spacing: clamp(0.02em, 0.9vw, 0.16em);
   color: var(--gold-figure);
   margin: 6px 0 8px;
-  word-break: break-all;
+  white-space: nowrap;
 }
 .upi-code-line { color: var(--ink); font-size: 0.86rem; }
 

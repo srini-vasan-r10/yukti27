@@ -69,7 +69,7 @@ const TAB_TITLES = {
 
 const money = (value) => {
   const n = Number(value)
-  return Number.isFinite(n) && n > 0 ? `\u20b9${n.toLocaleString('en-IN')}` : '\u2014'
+  return Number.isFinite(n) ? `\u20b9${n.toLocaleString('en-IN')}` : '\u2014'
 }
 
 const when = (iso) => {
@@ -326,7 +326,16 @@ export default function AdminConsolePage() {
   }, [payments])
 
   const totals = useMemo(() => {
-    const collected = visible.reduce((sum, row) => sum + (paidByDocket.get(row.reg_id) || 0), 0)
+    // What was approved, from the payment rows. If those cannot be read, fall
+    // back to the docket totals rather than showing nothing: a finance figure
+    // that silently disappears cannot be told apart from "no money came in".
+    const fromPayments = visible.reduce((sum, row) => sum + (paidByDocket.get(row.reg_id) || 0), 0)
+    const fromDockets = visible.reduce((sum, row) => {
+      const status = String(row.status || '').toLowerCase()
+      const paid = status.includes('verified') || status.includes('confirmed')
+      return sum + (paid ? Number(row.payable_amount) || 0 : 0)
+    }, 0)
+    const collected = fromPayments > 0 ? fromPayments : fromDockets
     const pending = visible.filter((row) => {
       const status = String(row.status || '').toLowerCase()
       return !(status.includes('verified') || status.includes('confirmed'))
