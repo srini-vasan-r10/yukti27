@@ -1287,6 +1287,30 @@ export default function AdminConsolePage() {
 
       <div style={{ ...card, marginBottom: '14px' }}>
         <h2 style={{ fontSize: '1rem', marginBottom: '10px' }}>Who checked what</h2>
+        {isNarrow ? (
+          <div style={{ display: 'grid', gap: '12px' }}>
+            {audit.people.length === 0 && (
+              <div style={{ color: '#8d81a0', fontSize: '0.84rem' }}>Nothing reviewed in this range yet. Press Show after picking the dates.</div>
+            )}
+            {audit.people.map((p, index) => (
+              <div key={`${p.person}-${index}`} style={{ border: '1px solid rgba(197,155,60,0.28)', borderRadius: '14px', padding: '14px 16px', background: 'rgba(12,6,26,0.5)' }}>
+                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#F5EDE0', wordBreak: 'break-word' }}>{p.person}</div>
+                {[
+                  ['Register no.', p.regno || '\u2014'],
+                  ['Login', p.login],
+                  ['Approved', p.approved],
+                  ['Rejected', p.rejected],
+                  ['Amount approved', money(p.amount)],
+                ].map(([label, value]) => (
+                  <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', marginTop: '8px', fontSize: '0.84rem' }}>
+                    <span style={{ color: '#8d81a0' }}>{label}</span>
+                    <span style={{ color: '#E7DCF5', textAlign: 'right', wordBreak: 'break-word' }}>{value}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        ) : (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
           <thead>
             <tr>
@@ -1314,6 +1338,7 @@ export default function AdminConsolePage() {
             ))}
           </tbody>
         </table>
+        )}
       </div>
 
       <div style={{ ...card, marginBottom: '14px' }}>
