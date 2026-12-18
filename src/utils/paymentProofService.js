@@ -317,3 +317,13 @@ export async function forwardProofToDrive({ path, token, folder, filename, mime 
     base64,
   })
 }
+
+/** Every payment row, for the console's money maths. */
+export async function fetchPayments(token) {
+  const res = await fetch(`${REST}/payments?select=reg_id,amount,status,utr,submitted_at,verified_at,reject_reason`, {
+    headers: authHeaders(token),
+  })
+  if (!res.ok) return []
+  const rows = await res.json().catch(() => [])
+  return Array.isArray(rows) ? rows : []
+}

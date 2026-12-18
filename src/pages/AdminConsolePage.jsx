@@ -11,7 +11,7 @@ import {
   requestEmailCode,
   verifyEmailCode, signIn } from '../utils/supabaseAuth'
 import DelegatePassCard from '../components/DelegatePassCard'
-import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive } from '../utils/paymentProofService'
+import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive, fetchPayments } from '../utils/paymentProofService'
 import { downloadPassPdf } from '../utils/passPdf'
 import { fetchPassByCode, passUrl, startPassSend, checkInPass } from '../utils/passService'
 import { collectionHandle, saveHandle } from '../utils/upiHandleService'
@@ -126,6 +126,7 @@ export default function AdminConsolePage() {
   const [session, setSession] = useState(() => loadSession())
   const [role, setRole] = useState(null)
   const [registrations, setRegistrations] = useState([])
+  const [payments, setPayments] = useState([])
   const [itemsByDocket, setItemsByDocket] = useState({})
   const [roles, setRoles] = useState([])
   const [activity, setActivity] = useState({})
@@ -193,6 +194,11 @@ export default function AdminConsolePage() {
       setRole(myRole)
       const rows = await fetchRegistrations(fresh.access_token)
       setRegistrations(rows)
+      try {
+        setPayments(await fetchPayments(fresh.access_token))
+      } catch {
+        setPayments([])
+      }
       try {
         setItemsByDocket(await fetchRegistrationItems(fresh.access_token, rows.map((row) => row.reg_id)))
       } catch {
@@ -307,12 +313,20 @@ export default function AdminConsolePage() {
     )
   }, [liveRows, query])
 
+  // Money is what the committee has actually approved: the sum of verified
+  // payment rows. A docket approved without a row gets one from the approval
+  // function itself, so nothing is missed.
+  const paidByDocket = useMemo(() => {
+    const map = new Map()
+    ;(payments || []).forEach((p) => {
+      if (String(p.status) !== 'Verified') return
+      map.set(p.reg_id, (map.get(p.reg_id) || 0) + (Number(p.amount) || 0))
+    })
+    return map
+  }, [payments])
+
   const totals = useMemo(() => {
-    const collected = visible.reduce((sum, row) => {
-      const status = String(row.status || '').toLowerCase()
-      const paid = status.includes('verified') || status.includes('confirmed')
-      return sum + (paid ? Number(row.payable_amount) || 0 : 0)
-    }, 0)
+    const collected = visible.reduce((sum, row) => sum + (paidByDocket.get(row.reg_id) || 0), 0)
     const pending = visible.filter((row) => {
       const status = String(row.status || '').toLowerCase()
       return !(status.includes('verified') || status.includes('confirmed'))
@@ -443,6 +457,11 @@ export default function AdminConsolePage() {
       const fresh = (await ensureFreshSession(session)) || session
       const rows = await fetchRegistrations(fresh.access_token)
       setRegistrations(rows)
+      try {
+        setPayments(await fetchPayments(fresh.access_token))
+      } catch {
+        setPayments([])
+      }
       try {
         setItemsByDocket(await fetchRegistrationItems(fresh.access_token, rows.map((r) => r.reg_id)))
       } catch {
@@ -689,8 +708,11 @@ export default function AdminConsolePage() {
         entry.dockets += 1
         entry.people += Number(item.quantity) || 1
         const value = (Number(item.fee_amount) || 0) * (Number(item.quantity) || 1)
-        if (isVerified(row)) entry.collected += value
-        else entry.dues += value
+        const paid = paidByDocket.get(row.reg_id) || 0
+        const docketTotal = Number(row.payable_amount) || Number(row.total_amount) || 0
+        const share = docketTotal > 0 ? Math.min(value, (paid * value) / docketTotal) : 0
+        entry.collected += share
+        entry.dues += Math.max(0, value - share)
         if (item.team_members) entry.rosters.push(`${row.lead_name}: ${item.team_members}`)
         map.set(key, entry)
       })
