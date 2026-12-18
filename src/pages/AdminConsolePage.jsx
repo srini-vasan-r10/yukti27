@@ -944,6 +944,9 @@ export default function AdminConsolePage() {
       .map((line, i) => {
         const [rawName, ...rest] = line.split('|')
         const name = rawName.trim()
+        // "Session" is a label, not a numbered round: an event that runs as one
+        // session says so, and the panel renders it without round numbering.
+        if (/^session$/i.test(name)) return { name: 'Session', desc: rest.join('|').trim() }
         return { name: /^round\s*\d+/i.test(name) ? name : `Round ${i + 1}: ${name}`, desc: rest.join('|').trim() }
       })
 
