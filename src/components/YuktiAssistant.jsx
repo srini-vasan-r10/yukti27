@@ -12,7 +12,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
 const ENDPOINT = `${SUPABASE_URL}/functions/v1/ai-chat`
 
 const GREETING =
-  'Vanakkam. Ask me about YUKTI ’27: events, entry fees, the schedule, or how to register.'
+  'Vanakkam, I am Sumukha. Ask me about YUKTI ’27: events, entry fees, the schedule, or how to register.'
 
 const SUGGESTIONS = ['Entry fees', 'Event schedule', 'How to register', 'Hackathon rules']
 
@@ -117,13 +117,13 @@ export default function YuktiAssistant() {
   return (
     <div className={`yassist${open ? ' is-open' : ''}`}>
       {open && (
-        <div className="yassist-panel" role="dialog" aria-label="YUKTI ’27 assistant">
+        <div className="yassist-panel" role="dialog" aria-label="Ask Sumukha">
           <div className="yassist-head">
             <span className="yassist-avatar">
               <Robot size={22} />
             </span>
             <span className="yassist-title">
-              <span className="yassist-name">YUKTI ’27 Assistant</span>
+              <span className="yassist-name">Ask Sumukha</span>
               <span className="yassist-sub">Events · fees · schedule</span>
             </span>
             <button
@@ -186,9 +186,9 @@ export default function YuktiAssistant() {
         type="button"
         className="yassist-launch"
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? 'Close the YUKTI assistant' : 'Open the YUKTI assistant'}
+        aria-label={open ? 'Close Ask Sumukha' : 'Open Ask Sumukha'}
         aria-expanded={open}
-        title="Ask the YUKTI ’27 assistant"
+        title="Ask Sumukha"
       >
         <span className="yassist-halo" aria-hidden="true" />
         <Robot />

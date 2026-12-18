@@ -20,14 +20,13 @@ export default function AiChatPage() {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const [model, setModel] = useState('')
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
 
   // A page nobody should index, whatever route it was reached by.
   useEffect(() => {
     const previousTitle = document.title
-    document.title = "YUKTI '27 · Private AI"
+    document.title = "Ask Sumukha · YUKTI '27"
     const meta = document.createElement('meta')
     meta.setAttribute('name', 'robots')
     meta.setAttribute('content', 'noindex, nofollow, noarchive, nosnippet')
@@ -71,7 +70,6 @@ export default function AiChatPage() {
         setError(parts.join(' ') || `The server answered ${res.status}.`)
         return
       }
-      setModel(data.model || '')
       setMessages([...next, { role: 'assistant', content: data.reply }])
     } catch {
       setError('Could not reach the server. Check the connection and send again.')
@@ -116,13 +114,10 @@ export default function AiChatPage() {
             YUKTI ’27 · PRIVATE
           </div>
           <h1 style={{ margin: '6px 0 0', fontSize: '1.15rem', fontWeight: 600, color: INK }}>
-            AI console
+            Ask Sumukha
           </h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <span className="mono" style={{ fontSize: '0.68rem', color: '#9b93a8' }}>
-            {model || 'YUKTI ’27'}
-          </span>
           {messages.length > 0 && (
             <button
               type="button"
