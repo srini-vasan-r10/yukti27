@@ -325,6 +325,15 @@ export default function AdminConsolePage() {
     return map
   }, [payments])
 
+  const awaitingByDocket = useMemo(() => {
+    const map = new Map()
+    ;(payments || []).forEach((p) => {
+      if (String(p.status) !== 'Awaiting verification') return
+      map.set(p.reg_id, (map.get(p.reg_id) || 0) + 1)
+    })
+    return map
+  }, [payments])
+
   const totals = useMemo(() => {
     const collected = visible.reduce((sum, row) => sum + (paidByDocket.get(row.reg_id) || 0), 0)
     const pending = visible.filter((row) => {
@@ -737,6 +746,8 @@ export default function AdminConsolePage() {
   }
 
   const rolesWith = (list) => (role && list.includes(role.role) ? true : false)
+
+  const waitingCount = (detail && awaitingByDocket.get(detail.reg_id)) || 1
 
   const actionLabel = (entry) => {
     const detail = entry.detail || {}
@@ -1572,11 +1583,19 @@ export default function AdminConsolePage() {
           {!isVerified(detail) && rolesWith(CAN_VERIFY) && (
             <>
               <button type="button" style={button} disabled={actionBusy !== ''} onClick={() => verifyAndSend(detail)}>
-                {actionBusy === 'verify' || actionBusy === 'send' ? 'Working\u2026' : 'Verified, send pass'}
+                {actionBusy === 'verify' || actionBusy === 'send'
+                  ? 'Working\u2026'
+                  : `Approve this instalment${waitingCount > 1 ? ` (1 of ${waitingCount})` : ''}`}
               </button>
               <button type="button" style={ghostButton} disabled={actionBusy !== ''} onClick={() => verifyOnly(detail)}>
-                Verify without sending
+                Approve without sending the pass
               </button>
+              {waitingCount > 1 && (
+                <p style={{ color: '#F5D77F', fontSize: '0.8rem', margin: 0 }}>
+                  {waitingCount} instalments are waiting on this docket. The pass issues on the last one,
+                  when the balance reaches zero.
+                </p>
+              )}
             </>
           )}
           {isVerified(detail) && !detail.pass_sent_at && rolesWith(CAN_SEND) && (

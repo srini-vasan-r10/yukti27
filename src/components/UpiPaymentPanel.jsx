@@ -233,6 +233,14 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
         )}
       </div>
 
+      {awaiting.length > 0 && (
+        <p className="upi-split">
+          {awaiting.length === 1 ? 'One instalment is' : `${awaiting.length} instalments are`} with the committee
+          for approval. {balance > 0 ? `${rupees(balance)} is still due on this docket` : 'Nothing is left to pay'}, and
+          the pass issues once the last instalment is approved.
+        </p>
+      )}
+
       {(paidSoFar > 0 || awaiting.length > 0 || rejected.length > 0) && (
         <ul className="upi-ledger">
           {(ledger?.payments || []).map((p) => (
