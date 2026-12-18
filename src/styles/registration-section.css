@@ -719,3 +719,82 @@
   cursor:pointer;
 }
 .reg-back:hover{color:#f5d77f}
+
+/* ── the three-step stepper ──────────────────────────────────────────────
+   Room above and below, so it reads as its own band rather than something
+   tucked under the header. Numbers stay legible at phone widths. */
+.reg-stepper{
+  position:relative;
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  max-width:420px;
+  margin:30px auto 38px;
+  padding:0 4px;
+}
+.reg-stepper-track{
+  position:absolute;
+  left:22px;
+  right:22px;
+  top:17px;
+  height:2px;
+  border-radius:2px;
+  background:rgba(212,175,55,0.18);
+}
+.reg-stepper-track span{
+  display:block;
+  height:100%;
+  border-radius:2px;
+  background:linear-gradient(90deg,#b98b2e,#f5d77f);
+  box-shadow:0 0 10px rgba(245,215,127,0.45);
+  transition:width .45s ease;
+}
+.reg-step{
+  position:relative;
+  z-index:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  min-width:44px;
+}
+.reg-step-dot{
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:0.9rem;
+  border:1px solid rgba(212,175,55,0.4);
+  background:#120a20;
+  color:#8f84a3;
+}
+.reg-step-label{
+  font-size:0.6rem;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:#8f84a3;
+}
+.reg-step.is-done .reg-step-dot{border-color:#c59b3c;color:#f5d77f;background:transparent}
+.reg-step.is-done .reg-step-label{color:#c9bcd8}
+.reg-step.is-current .reg-step-dot{
+  background:#f5d77f;
+  border-color:#f5d77f;
+  color:#1a0f2b;
+  animation:regStepPulse 2.6s ease-in-out infinite;
+}
+.reg-step.is-current .reg-step-label{color:#f5d77f}
+@keyframes regStepPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(245,215,127,0.42)}
+  50%{box-shadow:0 0 0 9px rgba(245,215,127,0)}
+}
+@media (prefers-reduced-motion: reduce){
+  .reg-step.is-current .reg-step-dot{animation:none;box-shadow:0 0 0 5px rgba(245,215,127,0.28)}
+  .reg-stepper-track span{transition:none}
+}
+@media (max-width:520px){
+  .reg-stepper{max-width:none;margin:24px auto 30px}
+  .reg-step-dot{width:32px;height:32px;font-size:0.82rem}
+  .reg-stepper-track{top:15px;left:18px;right:18px}
+  .reg-step-label{font-size:0.55rem;letter-spacing:0.1em}
+}
