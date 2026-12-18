@@ -1064,7 +1064,21 @@ export default function App() {
               )
             })()}
 
-            {modalData.rounds && modalData.rounds.length > 0 && (
+            {/* An event that runs as one session rather than a round list says so:
+                the events team sets a single entry named "Session" and the panel
+                stops calling it a competition round. */}
+            {modalData.rounds && modalData.rounds.length > 0 && modalData.rounds.every((r) => /^session$/i.test((r.name || '').trim())) && (
+              <div style={{ marginTop: '14px' }}>
+                <span className="mono" style={{ fontSize: '0.72rem' }}>Session</span>
+                <ul style={{ paddingLeft: '18px', marginTop: '6px', fontSize: '0.84rem', color: '#b6a8cb' }}>
+                  {modalData.rounds.map((r, i) => (
+                    <li key={i} style={{ marginBottom: '4px' }}>{r.desc || 'Runs as a single session, not a round-based event.'}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {modalData.rounds && modalData.rounds.length > 0 && !modalData.rounds.every((r) => /^session$/i.test((r.name || '').trim())) && (
               <div style={{ marginTop: '14px' }}>
                 <span className="mono" style={{ fontSize: '0.72rem' }}>Competition Rounds:</span>
                 <ul style={{ paddingLeft: '18px', marginTop: '6px', fontSize: '0.84rem', color: '#b6a8cb' }}>
