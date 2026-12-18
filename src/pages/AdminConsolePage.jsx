@@ -82,6 +82,40 @@ function useNarrow(breakpoint = 720) {
   return narrow
 }
 
+
+/** A password field with an eye that shows what was typed, and hides again once cleared. */
+function PasswordField({ value, onChange, placeholder, autoComplete }) {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!value) setShown(false)
+  }, [value])
+  return (
+    <div style={{ position: 'relative' }}>
+      <input
+        style={{ ...input, paddingRight: '52px' }}
+        type={shown ? 'text' : 'password'}
+        placeholder={placeholder}
+        value={value}
+        onChange={onChange}
+        autoComplete={autoComplete}
+      />
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? 'Hide the password' : 'Show the password'}
+        aria-pressed={shown}
+        style={{
+          position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)',
+          background: 'none', border: 'none', cursor: 'pointer', padding: '8px 10px',
+          color: shown ? '#F5D77F' : '#8d81a0', fontSize: '0.9rem', lineHeight: 1,
+        }}
+      >
+        {shown ? '\u25C9' : '\u25CB'}
+      </button>
+    </div>
+  )
+}
+
 const money = (value) => {
   const n = Number(value)
   return Number.isFinite(n) ? `\u20b9${n.toLocaleString('en-IN')}` : '\u2014'
@@ -449,8 +483,8 @@ export default function AdminConsolePage() {
           Choose the password you will sign in with. Eight characters or more.
         </p>
         <form onSubmit={handleSetPassword} style={{ display: 'grid', gap: '12px' }}>
-          <input style={input} type="password" placeholder="New password" value={newPassword} onChange={(e) => setNewPasswordValue(e.target.value)} autoComplete="new-password" required />
-          <input style={input} type="password" placeholder="Same password again" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" required />
+          <PasswordField value={newPassword} onChange={(e) => setNewPasswordValue(e.target.value)} placeholder="New password" autoComplete="new-password" />
+          <PasswordField value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Same password again" autoComplete="new-password" />
           <button style={button} type="submit" disabled={busy}>{busy ? 'Working\u2026' : 'Set the password'}</button>
         </form>
         {error && <p style={{ color: '#ff9b9b', fontSize: '0.85rem', marginTop: '12px' }}>{error}</p>}
@@ -471,12 +505,10 @@ export default function AdminConsolePage() {
         </p>
         <form onSubmit={handleSignIn} style={{ display: 'grid', gap: '12px' }}>
           <input style={input} type="email" placeholder="College email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
-          <input
-            style={input}
-            type="password"
-            placeholder="Password"
+          <PasswordField
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password"
             autoComplete="current-password"
           />
           <button style={button} type="submit" disabled={busy}>
