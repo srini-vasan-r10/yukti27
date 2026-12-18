@@ -884,7 +884,20 @@ export default function AdminConsolePage() {
     team_max: event.teamConstraints?.maxMembers ?? '',
     prize: event.prizes || '',
     poc: event.poc || '',
+    rounds: (event.rounds || []).map((r) => `${r.name || ''}${r.desc ? ` | ${r.desc}` : ''}`).join('\n'),
   }
+
+  /** "Round 1: Name | description" per line, back into the shape the site renders. */
+  const roundsFromText = (text) =>
+    String(text || '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line, i) => {
+        const [rawName, ...rest] = line.split('|')
+        const name = rawName.trim()
+        return { name: /^round\s*\d+/i.test(name) ? name : `Round ${i + 1}: ${name}`, desc: rest.join('|').trim() }
+      })
 
   const setDraftField = (event, key, value) =>
     setEventDraft((prev) => ({ ...prev, [event.id]: { ...draftFor(event), [key]: value } }))
@@ -898,6 +911,9 @@ export default function AdminConsolePage() {
     if (String(draft.team_max) !== String(event.teamConstraints?.maxMembers ?? '')) fields.team_max = draft.team_max
     if (draft.prize !== (event.prizes || '')) fields.prize = draft.prize
     if (draft.poc !== (event.poc || '')) fields.poc = draft.poc
+    const roundsNow = JSON.stringify(event.rounds || [])
+    const roundsDraft = JSON.stringify(roundsFromText(draft.rounds))
+    if (roundsDraft !== roundsNow) fields.rounds = roundsFromText(draft.rounds)
     if (Object.keys(fields).length === 0) {
       setActionNotice('Nothing changed on that event.')
       return
@@ -958,6 +974,16 @@ export default function AdminConsolePage() {
                 </label>
                 <label style={{ fontSize: '0.7rem', color: '#C59B3C' }}>POC contacts
                   <input value={draft.poc} disabled={!canEditEvents} onChange={(e) => setDraftField(event, 'poc', e.target.value)} style={fieldStyle} />
+                </label>
+                <label style={{ fontSize: '0.7rem', color: '#C59B3C', gridColumn: '1 / -1' }}>
+                  Rounds — one per line, "Round 1: Name | what happens in it"
+                  <textarea
+                    value={draft.rounds}
+                    disabled={!canEditEvents}
+                    onChange={(e) => setDraftField(event, 'rounds', e.target.value)}
+                    rows={Math.max(3, (draft.rounds || '').split('\n').length)}
+                    style={{ ...fieldStyle, fontFamily: "'JetBrains Mono', monospace", fontSize: '0.76rem', lineHeight: 1.5, resize: 'vertical' }}
+                  />
                 </label>
               </div>
               {canEditEvents && (

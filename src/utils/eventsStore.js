@@ -30,6 +30,9 @@ export function applyOverride(event, row) {
   }
   if (row.prize) event.prizes = row.prize
   if (row.poc) event.poc = row.poc
+  // Rounds come back as the same {name, desc} array the dataset uses, so the
+  // detail panel renders an override with no other change.
+  if (Array.isArray(row.rounds) && row.rounds.length) event.rounds = row.rounds
   event.__edited = { by: row.updated_by || '', at: row.updated_at || '' }
   return event
 }
