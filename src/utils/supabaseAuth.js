@@ -267,6 +267,29 @@ export async function cancelDocket(regId, session) {
   return res.json()
 }
 
+/**
+ * Every team name already in use, in one round trip.
+ *
+ * The generator used to ask about one candidate at a time; on a slow link that
+ * was tens of seconds before a blank-name save could finish. One call, then the
+ * picking happens locally.
+ */
+export async function fetchTakenTeamNames() {
+  try {
+    const res = await fetch(`${REST}/rpc/taken_team_names`, {
+      method: 'POST',
+      headers: baseHeaders(),
+      body: JSON.stringify({}),
+    })
+    if (!res.ok) return null
+    const rows = await res.json()
+    const list = Array.isArray(rows) ? rows : []
+    return new Set(list.map((n) => String(n || '').trim().toLowerCase()).filter(Boolean))
+  } catch {
+    return null
+  }
+}
+
 /** Whether another docket already carries this team name. */
 export async function teamNameTaken(name) {
   const clean = String(name || '').trim()

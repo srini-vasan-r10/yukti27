@@ -1,4 +1,4 @@
-import { teamNameTaken } from './supabaseAuth'
+import { fetchTakenTeamNames } from './supabaseAuth'
 
 /**
  * Team Name Generator for YUKTI '27
@@ -44,22 +44,39 @@ export const generateRandomTeamName = () => {
 /** Names this browser has already offered, so the same one is never shown twice. */
 const offeredThisSession = new Set()
 
+/** The taken set, fetched once per page, so picking a name costs no round trips. */
+let takenCache = null
+let takenAt = 0
+const TAKEN_TTL_MS = 60 * 1000
+
+async function takenSet(alsoTaken) {
+  if (!takenCache || Date.now() - takenAt > TAKEN_TTL_MS) {
+    takenCache = await fetchTakenTeamNames()
+    takenAt = Date.now()
+  }
+  const merged = new Set(alsoTaken || [])
+  if (takenCache) takenCache.forEach((n) => merged.add(n))
+  return merged
+}
+
 /**
- * A suggestion nobody else is using. The pool is large but not unique by itself,
- * so each draw is checked against the dockets already in the database and
- * against the names this session has offered. When the draws keep landing on
- * taken names, a numbered variant is returned rather than a duplicate.
+ * A suggestion nobody else is using.
+ *
+ * The whole taken set arrives in one query, so the draws below are local and
+ * the save never waits on the network per candidate. If that query cannot be
+ * reached the generated name is taken as-is: a duplicate is refused by the
+ * database's own team-name trigger with a message the delegate can act on,
+ * which is a far better outcome than a button that appears to hang.
  */
 export async function suggestUniqueTeamName(alsoTaken = new Set()) {
-  for (let i = 0; i < 24; i += 1) {
+  const taken = await takenSet(alsoTaken)
+  for (let i = 0; i < 40; i += 1) {
     const name = generateRandomTeamName()
-    if (offeredThisSession.has(name) || alsoTaken.has(name)) continue
-    // eslint-disable-next-line no-await-in-loop
-    const taken = await teamNameTaken(name)
-    if (taken) continue
+    if (offeredThisSession.has(name) || taken.has(name.toLowerCase())) continue
     offeredThisSession.add(name)
     return name
   }
+  // The pool is 10,000 names, so this is only reachable once most of it is used.
   const fallback = `${generateRandomTeamName()} ${Math.floor(Math.random() * 900) + 100}`
   offeredThisSession.add(fallback)
   return fallback

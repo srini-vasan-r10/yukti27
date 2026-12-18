@@ -934,7 +934,13 @@ export default function RegistrationSection({
                 </>
               )}
 
-              {error && <p className="reg-error">{error}</p>}
+              {error && (
+                <p className={/already have docket/i.test(error) ? 'reg-notice' : 'reg-error'}>
+                  {/already have docket/i.test(error)
+                    ? `${error} Nothing was lost: that docket is yours, and paying it or cancelling it takes one tap in the list above.`
+                    : error}
+                </p>
+              )}
 
               <p className="reg-fineprint">
                 {razorpayReady

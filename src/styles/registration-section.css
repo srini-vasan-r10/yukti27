@@ -354,6 +354,16 @@
   line-height: 1.5;
 }
 
+.reg-notice {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-left: 2px solid var(--gold);
+  background: rgba(197, 155, 60, 0.08);
+  color: #E9DFC6;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
 .reg-fineprint {
   margin: 12px 0 0;
   color: var(--muted);
