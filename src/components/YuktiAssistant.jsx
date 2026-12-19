@@ -41,6 +41,70 @@ function Robot({ size = 34 }) {
   )
 }
 
+
+/**
+ * The mascot's face: the hologram loop when the visitor has not asked for less
+ * motion and the connection is not metered, the drawn robot otherwise. The
+ * clip only starts once it is on screen, and stops when it leaves.
+ */
+function HologramFace() {
+  const videoRef = useRef(null)
+  const [playable, setPlayable] = useState(false)
+
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection
+    const metered = Boolean(connection?.saveData) || /(^|-)2g$/.test(connection?.effectiveType || '')
+    if (reduced?.matches || metered) return undefined
+
+    const node = videoRef.current
+    if (!node) return undefined
+    setPlayable(true)
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) node.play().catch(() => {})
+          else node.pause()
+        }
+      },
+      { threshold: 0.15 },
+    )
+    observer.observe(node)
+
+    const onChange = () => {
+      if (reduced?.matches) {
+        node.pause()
+        setPlayable(false)
+      }
+    }
+    reduced?.addEventListener?.('change', onChange)
+    return () => {
+      observer.disconnect()
+      reduced?.removeEventListener?.('change', onChange)
+    }
+  }, [])
+
+  return (
+    <>
+      <video
+        ref={videoRef}
+        className="yassist-face-video"
+        style={{ display: playable ? 'block' : 'none' }}
+        src="/sumukha-hologram.mp4"
+        poster="/sumukha-hologram-poster.jpg"
+        muted
+        loop
+        playsInline
+        preload="none"
+        aria-hidden="true"
+        tabIndex={-1}
+      />
+      {!playable && <Robot />}
+    </>
+  )
+}
+
 export default function YuktiAssistant() {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([{ role: 'assistant', content: GREETING }])
@@ -192,7 +256,7 @@ export default function YuktiAssistant() {
         title="Ask Sumukha"
       >
         <span className="yassist-halo" aria-hidden="true" />
-        <Robot />
+        <HologramFace />
       </button>
     </div>
   )
