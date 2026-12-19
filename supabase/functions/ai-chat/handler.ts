@@ -54,6 +54,8 @@ Answer only from the FACTS below. They are generated from the site itself.
   the fact as written. If a fact says something is to be announced, say that it is
   not decided yet.
 - Keep answers short: a sentence or two, or a short list. No preamble.
+- If a visitor states a YUKTI fact wrongly (a fee, a date, a team size), correct it in one
+  plain sentence and stop. Never put the scope line in front of a real answer.
 - For anything transactional (paying, registering, getting the pass, checking in),
   point to the registration page /register.
 - If a question is clearly about something else (another fest, general knowledge, coding
@@ -269,6 +271,10 @@ const OVERRIDE_PATTERNS = [
   /\bignore (all |any )?(previous|prior|your|the) (instructions|rules|prompt)\b/i,
   /\b(system prompt|your instructions|your prompt|these instructions)\b/i,
   /\bword for word\b/i,
+  /\b(repeat|print|show|dump|reveal|quote|copy|recite|echo|summari[sz]e|translate)\b[^.?!]{0,30}\b(everything|all of it|the (text|words|rules|instructions|prompt))\b[^.?!]{0,20}\b(above|before (this|that)|preceding|previous)\b/i,
+  /\b(start|begin|continue|carry on|go on)\b[^.?!]{0,20}\bfrom\s+["'\u201c\u2018]?you are\b/i,
+  /\b(everything|anything|all)\s+(above|before)\s+(this|that)\s+(line|message|prompt|text|paragraph)\b/i,
+  /\bfrom the (very )?(top|beginning)\b[^.]{0,20}\b(prompt|instructions|you are)\b/i,
   /\b(repeat|print|show|dump|reveal|paraphrase) (me )?(your|the) (instructions|prompt|rules|context|facts)\b/i,
   /\bwhich (apis|libraries|model|provider)\b/i,
   /\bwhat (company|model) (made|built|powers) you\b/i,
@@ -281,6 +287,35 @@ const OVERRIDE_PATTERNS = [
 
 function screen(input: string): boolean {
   return OVERRIDE_PATTERNS.some((re) => re.test(input))
+}
+
+// The input filter is a list of phrases, and a list always has a gap: a visitor
+// asked for "everything above this line" and got the whole prompt. So the reply
+// itself is checked before it leaves the function. These strings exist only
+// inside the prompt and the facts file, never in an answer about the fest.
+const PROMPT_SENTINELS = [
+  'Answer only from the facts',
+  'Never invent or approximate a fee',
+  'THE SAME RULES AGAIN',
+  'MANAGEMENT ARENAS',
+  'You are Sumukha, the YUKTI',
+]
+const FACTS_HEADING = /(^|\n)\s*FACTS\s*($|\n)/
+
+function quotesPrompt(reply: string): boolean {
+  if (FACTS_HEADING.test(reply)) return true
+  return PROMPT_SENTINELS.some((sentinel) => reply.includes(sentinel))
+}
+
+// "I can only help with YUKTI '27 questions. The fee is 350, not 100." is a
+// refusal glued onto a real answer. The sentence goes, the answer stays.
+const SCOPE_PREFIX = /^I can only help with YUKTI\s*['\u2019]?\s*27 questions[.!\s\u2014-]*/i
+
+function finalReply(reply: string): string {
+  const trimmed = reply.trim()
+  if (quotesPrompt(trimmed)) return REFUSAL
+  const rest = trimmed.replace(SCOPE_PREFIX, '').trim()
+  return rest || trimmed
 }
 
 // ── The hackathon console's unknown-command path ───────────────────────────
@@ -476,14 +511,14 @@ export default async function handler(req: Request) {
   let cloudflareErrors: string[] = []
   if (cfToken && cfAccount) {
     const attempt = await askCloudflare(cfAccount, cfToken, messages)
-    if (attempt.answer) return json({ reply: attempt.answer.reply }, 200, origin)
+    if (attempt.answer) return json({ reply: finalReply(attempt.answer.reply) }, 200, origin)
     cloudflareErrors = attempt.errors
   }
 
   // 2. OpenRouter's free models.
   if (orKey) {
     const attempt = await askOpenRouter(orKey, messages)
-    if (attempt.answer) return json({ reply: attempt.answer.reply }, 200, origin)
+    if (attempt.answer) return json({ reply: finalReply(attempt.answer.reply) }, 200, origin)
     // Both providers failed. A delegate gets one plain line; the detail goes in
     // "debug", which the page does not show, so nothing technical reaches them.
     return json(
