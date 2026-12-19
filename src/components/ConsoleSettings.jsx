@@ -159,7 +159,7 @@ export default function ConsoleSettings({ session }) {
             ref={fileRef}
             type="file"
             accept="image/*"
-            style={{ display: 'none' }}
+            style={{ display: 'block', padding: '8px', border: '1px dashed rgba(197,155,60,0.45)', borderRadius: '9px', color: '#b9aecb', fontSize: '0.82rem', background: 'rgba(255,255,255,0.04)' }}
             onChange={async (event) => {
               const file = event.target.files?.[0]
               if (!file) return

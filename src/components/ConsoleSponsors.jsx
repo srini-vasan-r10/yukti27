@@ -158,7 +158,7 @@ export default function ConsoleSponsors({ session }) {
           </div>
           <div style={{ marginTop: '10px', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
             {form.logo_url ? <img src={form.logo_url} alt="" style={{ height: '44px', objectFit: 'contain', background: 'rgba(255,255,255,0.06)', padding: '6px', borderRadius: '8px' }} /> : <span style={{ color: DIM, fontSize: '0.8rem' }}>No logo yet</span>}
-            <input ref={fileRef} type="file" accept="image/*" onChange={uploadLogo} style={{ display: 'none' }} />
+            <input ref={fileRef} type="file" accept="image/*" onChange={uploadLogo} style={{ padding: '8px', border: '1px dashed rgba(197,155,60,0.45)', borderRadius: '9px', color: '#b9aecb', fontSize: '0.82rem', background: 'rgba(255,255,255,0.04)' }} />
             <button type="button" style={ghost} onClick={() => fileRef.current?.click()} disabled={busy === 'upload'}>
               {busy === 'upload' ? 'Uploading\u2026' : 'Upload a logo'}
             </button>
