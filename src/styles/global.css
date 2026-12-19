@@ -3505,7 +3505,9 @@ body.yconsole-open .topbar{display:none}
 
 @media(max-width:640px){
   .yassist{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}
-  .yassist-launch{width:56px;height:56px}
+  /* Big enough that the mascot's face reads: the button carries a video now,
+     and at 56 the figure was a dark smudge. */
+  .yassist-launch{width:84px;height:84px}
   .yassist-panel{width:calc(100vw - 24px);height:min(66dvh, 470px);border-radius:16px}
   .yassist-input{font-size:16px}
 }
