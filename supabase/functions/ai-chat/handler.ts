@@ -88,35 +88,72 @@ ${CLOSING}`
 // ── the edition, read live ────────────────────────────────────────────────
 // The facts file is built at deploy time, so it cannot know that the console
 // changed the dates or the prize an hour ago. The edition row is read on the
-// request instead, cached for a minute, and appended as the values that win.
+// request instead, cached for a minute, and its values are written into the
+// facts themselves, so the model never has two numbers to choose between.
 const PROJECT_URL = 'https://ospfuodcoyybtdgxbhar.supabase.co'
 const PUBLIC_KEY = 'sb_publishable_KF0zIbYkB84MTZULmQZOSA_1o4Ew3fg'
-let editionCache: { at: number; text: string } | null = null
+let editionCache: { at: number; row: any } | null = null
 
-async function editionBlock(): Promise<string> {
-  if (editionCache && Date.now() - editionCache.at < 60_000) return editionCache.text
+async function getEdition(): Promise<any> {
+  if (editionCache && Date.now() - editionCache.at < 60_000) return editionCache.row
   try {
     const res = await fetch(`${PROJECT_URL}/rest/v1/rpc/get_edition`, {
       method: 'POST',
       headers: { apikey: PUBLIC_KEY, Authorization: `Bearer ${PUBLIC_KEY}`, 'Content-Type': 'application/json' },
       body: '{}',
     })
-    if (!res.ok) return ''
-    const e = await res.json()
-    if (!e || typeof e !== 'object') return ''
-    const text =
-      '\n\nTHE CURRENT EDITION (read from the console just now; where these disagree with anything above, these win)\n' +
-      `Edition number: ${e.number}\n` +
-      `Dates: ${e.start_date} to ${e.end_date}\n` +
-      `Theme: ${e.theme}\n` +
-      `Tagline: ${e.tagline}\n` +
-      `Prize pool: INR ${e.prize_pool}\n` +
-      `Venue: ${e.venue}`
-    editionCache = { at: Date.now(), text }
-    return text
+    if (!res.ok) return null
+    const row = await res.json()
+    if (!row || typeof row !== 'object') return null
+    editionCache = { at: Date.now(), row }
+    return row
   } catch {
-    return ''
+    return null
   }
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+function dateParts(value: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''))
+  return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null
+}
+
+/** "January 28, 29 & 30, 2027", the way the facts write the dates. */
+function longDates(e: any): string {
+  const a = dateParts(e.start_date)
+  const b = dateParts(e.end_date)
+  if (!a || !b) return ''
+  if (a.y === b.y && a.m === b.m) {
+    const days: number[] = []
+    for (let d = a.d; d <= b.d; d += 1) days.push(d)
+    const list = days.length === 1 ? `${days[0]}` : `${days.slice(0, -1).join(', ')} & ${days[days.length - 1]}`
+    return `${list} ${MONTHS[a.m]} ${a.y}`
+  }
+  return `${a.d} ${MONTHS[a.m]} ${a.y} to ${b.d} ${MONTHS[b.m]} ${b.y}`
+}
+
+function ordinal(n: number): string {
+  const mod100 = n % 100
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`
+  return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`
+}
+
+function money(n: number): string {
+  return '\u20b9' + Number(n || 0).toLocaleString('en-IN')
+}
+
+/** Write the live edition into the facts, so the prompt holds one truth. */
+function applyEdition(base: string, e: any): string {
+  if (!e) return base
+  let out = base
+  out = out.replace(/Total prize pool across all events: [^\n]*/, () => `Total prize pool across all events: ${money(e.prize_pool)}`)
+  out = out.replace(/(^|\n)Dates: [^\n]*/, (_m, lead) => `${lead}Dates: ${longDates(e)}`)
+  out = out.replace(/(^|\n)Venue: [^\n]*/, (_m, lead) => `${lead}Venue: ${e.venue}`)
+  out = out.replace(/, theme [^\n]*/, () => `, theme ${e.theme} ${e.tagline}`)
+  out = out.replace(/\(the \d+(st|nd|rd|th) edition\)/, () => `(the ${ordinal(Number(e.number))} edition)`)
+  out = out.replace(/on 28, 29 and 30 January 2027/g, () => `on ${longDates(e).replace(' & ', ' and ').replace(/, ([^,]*)$/, ' and $1')}`)
+  return out
 }
 
 const MAX_MESSAGES = 40
@@ -542,7 +579,7 @@ export default async function handler(req: Request) {
 
   // The edition row wins over the facts file: the console may have changed it
   // since the last deploy, and a stale date is worse than a slower answer.
-  const system = SYSTEM_PROMPT + (await editionBlock())
+  const system = applyEdition(SYSTEM_PROMPT, await getEdition())
 
   const cfToken = Deno.env.get('CLOUDFLARE_API_TOKEN')
   const cfAccount = Deno.env.get('CLOUDFLARE_ACCOUNT_ID')
