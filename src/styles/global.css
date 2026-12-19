@@ -454,7 +454,9 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .scroll-cue{position:absolute;bottom:30px;left:7vw;display:flex;align-items:center;gap:12px;color:#94a3b8;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase}
 .scroll-cue span{display:block;width:42px;height:1px;background:var(--gold);animation:cue 1.8s ease-in-out infinite}
 @keyframes cue{50%{width:70px;opacity:.45}}
-.side-note{position:absolute;right:3vw;bottom:40px;writing-mode:vertical-rl;color:#64748b;font:.65rem 'DM Mono',monospace;letter-spacing:.2em}
+/* Clears the Sumukha button and its label at the bottom right: 18px label + 8px gap,
+   96px button, then air, all above the button's own bottom offset. */
+.side-note{position:absolute;right:3vw;bottom:calc(clamp(14px,2.4vw,28px) + 166px);writing-mode:vertical-rl;color:#64748b;font:.65rem 'DM Mono',monospace;letter-spacing:.2em}
 
 /* ═══ SPONSORSHIP CONTINUOUS MARQUEE (Right to Left Scrolling) ═══ */
 .sponsors-marquee-section{
