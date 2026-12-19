@@ -196,7 +196,9 @@ button,a,.btn{cursor:pointer}
 }
 .hero-hologram-video{transition:opacity .3s ease}
 @media(max-width:900px){
-  .hero-hologram{left:50%;transform:translate(-50%,-50%);height:min(34vh,300px);top:46%}
+  /* The hero card fills the phone screen, so the hologram would sit behind the
+     copy as a ghost. It stays off there until it has a place of its own. */
+  .hero-hologram{display:none}
 }
 .hero-canvas{
   width:100%;
