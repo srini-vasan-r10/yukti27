@@ -741,9 +741,15 @@ export default function RegistrationSection({
               </div>
 
               {rootRegId && !editRegId && (
-                <p style={{ color: '#F5D77F', fontSize: '0.82rem', margin: '0 0 12px' }}>
-                  Adding to docket {rootRegId}. Your pass keeps every arena you hold, and this one is paid separately.
-                </p>
+                <div style={{ border: '1px solid rgba(245,215,127,0.45)', borderRadius: '12px', padding: '12px 14px', margin: '0 0 14px', background: 'rgba(197,155,60,0.08)' }}>
+                  <p style={{ color: '#F5D77F', fontSize: '0.84rem', margin: 0 }}>
+                    You already hold a pass. This does not make a second one: these arenas are added
+                    to the pass you have, and this booking is paid separately.
+                  </p>
+                  <p style={{ color: '#b9aecb', fontSize: '0.78rem', margin: '6px 0 0' }}>
+                    Reference number {rootRegId}
+                  </p>
+                </div>
               )}
               <div className="reg-track mono">Management tracks &middot; 12</div>
               <div className="reg-event-grid">{managementList.map(renderEventCard)}</div>
