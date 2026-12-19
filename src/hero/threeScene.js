@@ -109,7 +109,9 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         let robotScale = (0.42 * viewHeight) / modelH
         const copyEl = document.querySelector('.hero-copy')
         const copyLeft = copyEl ? copyEl.getBoundingClientRect().left : 0
-        const sideBySide = copyLeft > window.innerWidth * 0.45
+        // Any real column to the left of the card is enough to fit him into: at
+        // 45% a narrower desktop-mode phone got no column and he was clipped.
+        const sideBySide = copyLeft > window.innerWidth * 0.26
         if (sideBySide) {
           const leftWorld = -viewWidth / 2
           const cardLeftWorld = (copyLeft - window.innerWidth / 2) * (viewWidth / window.innerWidth)
