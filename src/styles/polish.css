@@ -55,3 +55,13 @@ textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
 
 /* The laser headline's black outline follows the palette ink instead */
 .outlined-base-text{-webkit-text-stroke:2.2px #120a1f}
+
+/* Phones: the mascot's own label now sits in the bottom-right corner, so the
+   scroll cue keeps to one line on the left rather than centring into it. */
+@media(max-width:550px){
+  .scroll-cue{
+    left:7vw;right:auto;bottom:12px;transform:none;
+    white-space:nowrap;font-size:.56rem;letter-spacing:.12em;
+    max-width:calc(100vw - 160px);
+  }
+}
