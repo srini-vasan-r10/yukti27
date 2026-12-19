@@ -293,7 +293,6 @@ export default function App() {
       {currentPage !== 'pass' && currentPage !== 'aichat' && (
         <div id="webgl-container">
           <canvas ref={canvasRef} className="hero-canvas" aria-label="3D Strategic Universe Canvas" />
-          {currentPage === 'home' && <HeroHologram />}
         </div>
       )}
 
@@ -676,6 +675,7 @@ export default function App() {
 
             </div>
 
+            <HeroHologram />
             <div className="scroll-cue"><span></span>Scroll to explore the summit</div>
             <div className="side-note">INNOVATION · CULTURE · LEADERSHIP</div>
           </section>

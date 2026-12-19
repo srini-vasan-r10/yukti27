@@ -183,23 +183,6 @@ button,a,.btn{cursor:pointer}
   z-index:1;
   pointer-events:none;
 }
-.hero-hologram{
-  position:fixed;left:3vw;top:50%;transform:translateY(-50%);
-  height:min(52vh,520px);aspect-ratio:848/480;z-index:2;pointer-events:none;
-  mix-blend-mode:screen;
-  -webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 48%, #000 58%, transparent 88%);
-  mask-image:radial-gradient(ellipse 62% 58% at 50% 48%, #000 58%, transparent 88%);
-}
-.hero-hologram-poster,.hero-hologram-video{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
-  mix-blend-mode:screen;
-}
-.hero-hologram-video{transition:opacity .3s ease}
-@media(max-width:900px){
-  /* The hero card fills the phone screen, so the hologram would sit behind the
-     copy as a ghost. It stays off there until it has a place of its own. */
-  .hero-hologram{display:none}
-}
 .hero-canvas{
   width:100%;
   height:100%;
@@ -3530,4 +3513,34 @@ body.yconsole-open .topbar{display:none}
 @media (prefers-reduced-motion: reduce){
   .yassist-halo,.yassist-typing span{animation:none}
   .yassist-launch:hover,.yassist-launch:focus-visible{transform:none}
+}
+
+/* ─── THE HOLOGRAM IN THE HERO ────────────────────────────────────────────────
+   It belongs to the hero: absolute inside it, so it scrolls away with the
+   section instead of following the page. Sized by the space it actually has,
+   which is what is left of the viewport beside the hero card, never by height:
+   a height-driven box turns into a 900px-wide slab on a narrow screen. */
+.hero-hologram{
+  position:absolute;left:3vw;top:50%;transform:translateY(-50%);
+  width:min(calc(100vw - min(680px, 58%) - 12vw), 620px);
+  height:auto;aspect-ratio:848/480;z-index:1;pointer-events:none;
+  mix-blend-mode:screen;
+  -webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 48%, #000 58%, transparent 88%);
+  mask-image:radial-gradient(ellipse 62% 58% at 50% 48%, #000 58%, transparent 88%);
+}
+.hero-hologram-poster,.hero-hologram-video{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  mix-blend-mode:screen;
+}
+.hero-hologram-video{transition:opacity .3s ease}
+
+/* Below this the space beside the card is not worth having, so the hero stacks
+   and the figure sits under the card as part of it, whole, beam included. */
+@media(max-width:1024px){
+  .hero{flex-direction:column;justify-content:center}
+  .hero-copy{width:100%;max-width:none}
+  .hero-hologram{
+    position:relative;left:auto;top:auto;transform:none;
+    width:min(78%,320px);margin:14px auto 0;
+  }
 }
