@@ -5,8 +5,9 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
  * YUKTI — this year's partners.
  *
  * A hidden page, no nav link and no sitemap entry: it is ready for the season's
- * sponsors as they sign, and it reads the same table the home page uses, for the
- * next edition's number. Empty until rows are added for that edition.
+ * sponsors as they sign. It reads the edition the site is currently pointing at
+ * (29th for YUKTI '27) and shows that edition's rows only, so last year's logos
+ * never appear here twice. Empty until rows are added for this edition.
  */
 export default function SponsorsThisYearPage({ onBackToHome }) {
   const [rows, setRows] = useState([])
@@ -21,10 +22,10 @@ export default function SponsorsThisYearPage({ onBackToHome }) {
           headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
           body: '{}',
         }).then((r) => (r.ok ? r.json() : null))
-        const next = (Number(ed?.number) || 29) + 1
-        if (alive) setEdition(next)
+        const current = Number(ed?.number) || 29
+        if (alive) setEdition(current)
         const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/sponsors?select=*&archived=eq.false&edition_number=eq.${next}&order=sort_order.asc`,
+          `${SUPABASE_URL}/rest/v1/sponsors?select=*&archived=eq.false&edition_number=eq.${current}&order=sort_order.asc`,
           { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } },
         )
         if (res.ok && alive) {

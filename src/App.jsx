@@ -853,7 +853,7 @@ export default function App() {
           {/* ═══ SPONSORSHIP CONTINUOUS MARQUEE (Restored on Homepage) ═══ */}
           <section className="sponsors-marquee-section" id="sponsors">
             <div className="marquee-section-head">
-              <span className="mono gold">Last year's sponsors · 29th edition</span>
+              <span className="mono gold">Last year's sponsors</span>
               <h2>Proudly Supported by Industry Titans</h2>
             </div>
 
