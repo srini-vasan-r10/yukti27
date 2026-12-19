@@ -1,0 +1,372 @@
+{
+  "edition": "29th",
+  "note": "Winners, runners-up, timings and venues for the YUKTI '27 season. Edit this file and the winners page follows on the next load. Leave a field empty and the page says to be announced.",
+  "days": [
+    {
+      "date": "2027-01-28",
+      "label": "Day one"
+    },
+    {
+      "date": "2027-01-29",
+      "label": "Day two"
+    },
+    {
+      "date": "2027-01-30",
+      "label": "Day three"
+    }
+  ],
+  "events": [
+    {
+      "id": "the-apex-manager",
+      "title": "THE APEX MANAGER",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "08:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "fintorum",
+      "title": "FINTORUM",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "datavista",
+      "title": "DATAVISTA",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "emporia",
+      "title": "EMPORIA",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "roster-edge",
+      "title": "ROSTER EDGE",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "optimize",
+      "title": "OPTIMIZE",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "quorum-quest",
+      "title": "BIZZ-QUIZ",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "10:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "founder-sandbox",
+      "title": "FOUNDER SANDBOX",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "mindjack",
+      "title": "MINDJACK",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "10:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "ipl-auction",
+      "title": "IPL AUCTION",
+      "type": "man",
+      "date": "2027-01-29",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "pivot-or-perish-reboot",
+      "title": "PIVOT OR PERISH: REBOOT",
+      "type": "man",
+      "date": "2027-01-29",
+      "time": "09:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "meltyrag",
+      "title": "MELTYRAG",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "10:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "riff-rumbles",
+      "title": "RIFF RUMBLES",
+      "type": "cul",
+      "date": "2027-01-29",
+      "time": "01:00 PM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "floor-faceoff",
+      "title": "FLOOR FACEOFF",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "10:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "groove-gala",
+      "title": "GROOVE GALA",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "02:00 PM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "rampherit",
+      "title": "RAMPHERIT",
+      "type": "cul",
+      "date": "2027-01-28",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "adgenix",
+      "title": "ADGENIX",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "11:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "cineverse",
+      "title": "CINEVERSE",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "10:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "frame-x",
+      "title": "FRAME X",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "09:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "rolling-shutter",
+      "title": "ROLLING SHUTTER",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "operation-z",
+      "title": "OPERATION Z",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "11:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "hackathon-nexus",
+      "title": "HACKATHON",
+      "type": "man",
+      "date": "2027-01-29",
+      "time": "",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      }
+    }
+  ]
+}

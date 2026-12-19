@@ -117,6 +117,22 @@
     {
       "source": "/(.*)",
       "destination": "/index.html"
+    },
+    {
+      "source": "/sponsors-2027",
+      "destination": "/"
+    },
+    {
+      "source": "/sponsors-2027/",
+      "destination": "/"
+    },
+    {
+      "source": "/winners-2027",
+      "destination": "/"
+    },
+    {
+      "source": "/winners-2027/",
+      "destination": "/"
     }
   ],
   "headers": [

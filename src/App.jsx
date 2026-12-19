@@ -13,6 +13,8 @@ const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
 const PassViewPage = lazy(() => import('./pages/PassViewPage'))
 const PassLookupPage = lazy(() => import('./pages/PassLookupPage'))
 const AiChatPage = lazy(() => import('./pages/AiChatPage'))
+import SponsorsThisYearPage from './pages/SponsorsThisYearPage'
+import WinnersPage from './pages/WinnersPage'
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
@@ -42,6 +44,9 @@ function pageFromLocation() {
   if (path.includes('management')) return 'management'
   if (path.includes('cultural')) return 'cultural'
   if (path.includes('register') || path.includes('portal') || path.includes('login')) return REGISTRATION_OPEN ? 'portal' : 'home'
+  // Hidden pages: no nav link, no sitemap entry, reachable only by URL.
+  if (path.replace(/\/+$/, '') === '/sponsors-2027') return 'sponsors2027'
+  if (path.replace(/\/+$/, '') === '/winners-2027') return 'winners'
   if (path.includes('sponsors')) return 'sponsors'
   if (path.startsWith('/p/')) return 'passview'
   if (path.includes('pass')) return 'pass'
@@ -116,6 +121,8 @@ export default function App() {
         // anywhere else on the site.
         setCurrentPage(REGISTRATION_OPEN ? 'portal' : 'home')
       }
+      else if (path.replace(/\/+$/, '') === '/sponsors-2027') setCurrentPage('sponsors2027')
+      else if (path.replace(/\/+$/, '') === '/winners-2027') setCurrentPage('winners')
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
       else if (path.startsWith('/p/')) setCurrentPage('passview')
       else if (path.includes('pass')) setCurrentPage('pass')
@@ -176,6 +183,8 @@ export default function App() {
       cultural: '/events/cultural',
       portal: '/register',
       sponsors: '/sponsors',
+      sponsors2027: '/sponsors-2027',
+      winners: '/winners-2027',
       pass: '/pass'
     }
     const targetPath = pathMap[pageId] || '/'
@@ -586,6 +595,29 @@ export default function App() {
           />
         </>
       )}
+      {currentPage === 'sponsors2027' && (
+        <>
+          <SEOHead
+            title="This year's partners | YUKTI"
+            description="The partners signing with YUKTI this season."
+            path="/sponsors-2027"
+            noindex
+          />
+          <SponsorsThisYearPage onBackToHome={() => navigateTo('home')} />
+        </>
+      )}
+
+      {currentPage === 'winners' && (
+        <>
+          <SEOHead
+            title="Results & schedule | YUKTI"
+            description="Winners and runners-up, with each event's timing and venue."
+            path="/winners-2027"
+            noindex
+          />
+          <WinnersPage onBackToHome={() => navigateTo('home')} />
+        </>
+      )}
 
       {/* ── 404 UNIVERSAL NOT FOUND PAGE ── */}
       {currentPage === '404' && (
@@ -821,7 +853,7 @@ export default function App() {
           {/* ═══ SPONSORSHIP CONTINUOUS MARQUEE (Restored on Homepage) ═══ */}
           <section className="sponsors-marquee-section" id="sponsors">
             <div className="marquee-section-head">
-              <span className="mono gold">Legacy of Trust · Corporate Partners & Supporters</span>
+              <span className="mono gold">Last year's sponsors · 29th edition</span>
               <h2>Proudly Supported by Industry Titans</h2>
             </div>
 
