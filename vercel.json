@@ -47,6 +47,22 @@
   ],
   "rewrites": [
     {
+      "source": "/sponsors-2027",
+      "destination": "/"
+    },
+    {
+      "source": "/sponsors-2027/",
+      "destination": "/"
+    },
+    {
+      "source": "/winners-2027",
+      "destination": "/"
+    },
+    {
+      "source": "/winners-2027/",
+      "destination": "/"
+    },
+    {
       "source": "/sponsors",
       "destination": "/"
     },
@@ -117,22 +133,6 @@
     {
       "source": "/(.*)",
       "destination": "/index.html"
-    },
-    {
-      "source": "/sponsors-2027",
-      "destination": "/"
-    },
-    {
-      "source": "/sponsors-2027/",
-      "destination": "/"
-    },
-    {
-      "source": "/winners-2027",
-      "destination": "/"
-    },
-    {
-      "source": "/winners-2027/",
-      "destination": "/"
     }
   ],
   "headers": [
