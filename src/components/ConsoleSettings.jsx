@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
 import { loadEdition, clearEditionCache, EDITION_DEFAULTS } from '../utils/editionStore'
+import { uploadAsset } from '../utils/sponsorsStore'
 
 /**
  * YUKTI — the edition the site points at, as a form.
@@ -55,6 +56,8 @@ export default function ConsoleSettings({ session }) {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const fileRef = React.useRef(null)
 
   useEffect(() => {
     let alive = true
@@ -143,6 +146,53 @@ export default function ConsoleSettings({ session }) {
           onChange={set('hero_sub')}
         />
       </label>
+
+      <div style={{ marginTop: '4px', marginBottom: '18px' }}>
+        <span style={label}>Share image (the picture WhatsApp and X show)</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '8px', flexWrap: 'wrap' }}>
+          <img
+            src={form.og_image_url || '/og-image.png'}
+            alt=""
+            style={{ height: '72px', borderRadius: '8px', border: '1px solid rgba(197,155,60,0.28)' }}
+          />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            style={{ display: 'none' }}
+            onChange={async (event) => {
+              const file = event.target.files?.[0]
+              if (!file) return
+              setUploading(true)
+              setError('')
+              try {
+                const ext = (file.name.split('.').pop() || 'png').toLowerCase()
+                const url = await uploadAsset(file, `share/share-image-${Date.now()}.${ext}`, session?.access_token)
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/edition?id=eq.1`, {
+                  method: 'PATCH',
+                  headers: {
+                    apikey: SUPABASE_ANON_KEY,
+                    Authorization: `Bearer ${session?.access_token || SUPABASE_ANON_KEY}`,
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({ og_image_url: url }),
+                })
+                if (!res.ok) throw new Error(`Uploaded, but could not point the site at it (HTTP ${res.status})`)
+                clearEditionCache()
+                setForm((prev) => ({ ...prev, og_image_url: url }))
+                setNotice('Share image updated.')
+              } catch (err) {
+                setError(err.message)
+              } finally {
+                setUploading(false)
+              }
+            }}
+          />
+          <button type="button" style={button} disabled={uploading} onClick={() => fileRef.current?.click()}>
+            {uploading ? 'Uploading\u2026' : 'Upload a share image'}
+          </button>
+        </div>
+      </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '6px' }}>
         <button type="button" style={button} disabled={busy} onClick={save}>

@@ -20,6 +20,7 @@ import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cached
 import { loadEventOverrides, loadEvents, EVENTS } from './utils/eventsStore'
 import { useEdition, editionBadge, datesLong, rupees } from './utils/editionStore'
 import { loadNotifications } from './utils/notificationsStore'
+import { loadSponsors } from './utils/sponsorsStore'
 
 /**
  * The page a deep link asks for, worked out before the first render.
@@ -135,6 +136,7 @@ export default function App() {
   useEffect(() => {
     let cancelled = false
     loadEvents()
+      .then(() => loadSponsors())
       .then(() => loadEventOverrides())
       .then(() => {
         if (!cancelled) setEventTick((n) => n + 1)
@@ -508,6 +510,7 @@ export default function App() {
       <Suspense fallback={<div style={{ minHeight: '100vh' }} aria-hidden="true" />}>
       {currentPage === 'home' && (
         <SEOHead
+          image={edition.og_image_url || undefined}
           title="YUKTI ’27 — National Management Fest | TSM Madurai"
           description={`YUKTI is the ${edition.number}th national management and cultural fest at TSM Madurai, ${datesLong(edition)}: ${counts.man} management tracks, ${counts.cul} cultural tracks, ${counts.total} arenas.`}
           path="/"
@@ -517,6 +520,7 @@ export default function App() {
       {currentPage === 'management' && (
         <>
           <SEOHead
+            image={edition.og_image_url || undefined}
             title="Management Events & National Arenas | YUKTI ’27 · TSM"
             description={`The ${counts.man} management tracks of YUKTI at TSM Madurai: ${counts.man - 1} arenas from Fintorum to Founder Sandbox, plus the flagship hackathon.`}
             path="/events/management"
@@ -532,6 +536,7 @@ export default function App() {
       {currentPage === 'cultural' && (
         <>
           <SEOHead
+            image={edition.og_image_url || undefined}
             title="Cultural Confluence & Spectacles | YUKTI ’27 · TSM"
             description="Experience uninhibited artistry, battle of the bands, choreography, and solo performances at YUKTI '27 Cultural Confluence, TSM Madurai."
             path="/events/cultural"
@@ -552,6 +557,7 @@ export default function App() {
 
       {currentPage === 'portal' && (
         <SEOHead
+          image={edition.og_image_url || undefined}
           title="Delegate Registration | YUKTI ’27 · TSM Madurai"
           description={`Register for YUKTI at TSM Madurai: ${counts.man} management tracks, ${counts.cul} cultural tracks, ${counts.total} arenas. Pick your events, one docket, one fee.`}
           path="/register"
@@ -569,6 +575,7 @@ export default function App() {
       {currentPage === 'sponsors' && (
         <>
           <SEOHead
+            image={edition.og_image_url || undefined}
             title="Sponsors & Corporate Partners | YUKTI ’27 · TSM"
             description="Corporate partners, sponsors, and supporters of YUKTI at Thiagarajar School of Management (TSM), Madurai."
             path="/sponsors"

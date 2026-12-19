@@ -1,6 +1,7 @@
 import ConsoleSettings from '../components/ConsoleSettings'
 import ConsoleEventList from '../components/ConsoleEventList'
 import ConsoleBell from '../components/ConsoleBell'
+import ConsoleSponsors from '../components/ConsoleSponsors'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -74,6 +75,7 @@ const TAB_TITLES = {
   settings: 'Settings',
   eventlist: 'Event list',
   bell: 'Bell',
+  sponsors: 'Sponsors',
 }
 
 
@@ -886,6 +888,7 @@ export default function AdminConsolePage() {
     { id: 'settings', show: rolesWith(CAN_SETTINGS) },
     { id: 'eventlist', show: rolesWith(CAN_EVENTS) },
     { id: 'bell', show: rolesWith(CAN_EVENTS) },
+    { id: 'sponsors', show: rolesWith(CAN_EVENTS) },
   ].filter((t) => t.show)
 
   // A tab this role cannot see must never stay open: signing out of one account
@@ -1886,6 +1889,7 @@ export default function AdminConsolePage() {
       {activeTab === 'settings' && <ConsoleSettings session={session} />}
       {activeTab === 'eventlist' && <ConsoleEventList session={session} />}
       {activeTab === 'bell' && <ConsoleBell session={session} />}
+      {activeTab === 'sponsors' && <ConsoleSponsors session={session} />}
 
       {drawer}
 
