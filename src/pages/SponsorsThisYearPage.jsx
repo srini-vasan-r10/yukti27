@@ -41,7 +41,7 @@ export default function SponsorsThisYearPage({ onBackToHome }) {
   }, [])
 
   return (
-    <div className="subpage-wrapper">
+    <div className="subpage-wrapper" style={{ background: 'var(--bg)', position: 'relative' }}>
       <div className="blueprint-top-bar">
         <button className="back-breadcrumb-btn" onClick={onBackToHome}>
           ← Return to YUKTI ’27 Confluence

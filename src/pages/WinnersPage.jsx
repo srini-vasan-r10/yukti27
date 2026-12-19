@@ -46,7 +46,7 @@ export default function WinnersPage({ onBackToHome }) {
     : [...new Set(events.map((e) => e.date).filter(Boolean))].map((date) => ({ date, label: dayLabel(date) }))
 
   return (
-    <div className="subpage-wrapper">
+    <div className="subpage-wrapper" style={{ background: 'var(--bg)', position: 'relative' }}>
       <div className="blueprint-top-bar">
         <button className="back-breadcrumb-btn" onClick={onBackToHome}>
           ← Return to YUKTI ’27 Confluence
