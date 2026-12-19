@@ -19,6 +19,7 @@ import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notifi
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides, loadEvents, EVENTS } from './utils/eventsStore'
 import { useEdition, editionBadge, datesLong, rupees } from './utils/editionStore'
+import { loadNotifications } from './utils/notificationsStore'
 
 /**
  * The page a deep link asks for, worked out before the first render.
@@ -73,12 +74,9 @@ export default function App() {
   const [quickJoinEvent, setQuickJoinEvent] = useState('')
 
   useEffect(() => {
-    fetch('/notifications.json')
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
-        if (Array.isArray(data)) setNotifications(data)
-      })
-      .catch(() => {})
+    loadNotifications().then((data) => {
+      if (Array.isArray(data)) setNotifications(data)
+    })
   }, [])
 
   // Sync clean browser URL without full reload (preserves SEO navigation & direct sharing)
