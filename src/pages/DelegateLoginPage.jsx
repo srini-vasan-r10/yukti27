@@ -330,7 +330,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                             : `Pay \u20b9${Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')} and send the proof`}
                       </button>
                       <button type="button" className="btn ghost" onClick={() => startEdit(row)}>
-                        Update docket
+                        Update reference
                       </button>
                       {cancelConfirm === row.reg_id ? (
                         <>
@@ -343,7 +343,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                         </>
                       ) : (
                         <button type="button" className="delegate-link" onClick={() => setCancelConfirm(row.reg_id)}>
-                          Cancel docket
+                          Cancel reference
                         </button>
                       )}
                     </div>
