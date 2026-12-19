@@ -52,7 +52,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
 
           <div className="subpage-quick-stats">
             <div>
-              <strong>12 Management Tracks</strong>
+              <strong>{MANAGEMENT_EVENTS.length + 1} Management Tracks</strong>
               <small>11 arenas plus the flagship hackathon, listed separately below</small>
             </div>
             <div>

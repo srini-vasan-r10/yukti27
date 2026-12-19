@@ -33,7 +33,7 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
 
           <div className="subpage-quick-stats">
             <div>
-              <strong>10 Cultural Tracks</strong>
+              <strong>{CULTURAL_EVENTS.length} Cultural Tracks</strong>
               <small>Singing, Bands, Dance, Theatre, Photo, Reels & Cipher Hunt</small>
             </div>
             <div>
