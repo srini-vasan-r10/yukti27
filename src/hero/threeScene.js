@@ -152,7 +152,13 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           const findClip = (needle) => gltf.animations.find((c) => c.name.toLowerCase().includes(needle))
           const walkClip = null
           const idleClip = findClip('idle') || findClip('standing')
-          const featureClips = ['wave', 'thumbsup'].map(findClip).filter(Boolean)
+          // Every clip the model has, in an order that reads as a character
+          // doing things rather than a shuffle: settle, greet, show off, react,
+          // goof around, then bow out and start again. Walking and WalkJump are
+          // deliberately absent.
+          const featureClips = ['idle', 'wave', 'thumbsup', 'yes', 'no', 'punch', 'jump', 'running', 'dance', 'sitting', 'standing', 'death']
+            .map(findClip)
+            .filter(Boolean)
 
           const homeX = wrapper.position.x
           const homeRotY = wrapper.rotation.y
