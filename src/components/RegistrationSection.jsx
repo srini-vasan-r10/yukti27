@@ -635,9 +635,9 @@ export default function RegistrationSection({
         <div className="reg-wrap">
           <div className="reg-done">
             <span className="mono gold">
-              {paid ? 'Payment verified' : submitted ? 'Payment sent for verification' : 'Docket reserved'}
+              {paid ? 'Payment verified' : submitted ? 'Payment sent for verification' : 'Reference reserved'}
             </span>
-            <h2>{paid ? 'You are in.' : submitted ? 'Proof received.' : 'Your docket is open.'}</h2>
+            <h2>{paid ? 'You are in.' : submitted ? 'Proof received.' : 'Your reference is open.'}</h2>
             <div className="reg-done-docket mono">{result.regId}</div>
             {result.paymentCode && (
               <div className="reg-done-code">
@@ -649,7 +649,7 @@ export default function RegistrationSection({
               {paid
                 ? 'Your seats are confirmed. Your delegate pass is on its way to the address you registered with.'
                 : submitted
-                  ? 'Your screenshot and UTR are with the committee. Nothing confirms automatically: a committee member opens your proof and marks it verified, and your delegate pass is mailed the moment they do. Keep this docket number.'
+                  ? 'Your screenshot and UTR are with the committee. Nothing confirms automatically: a committee member opens your proof and marks it verified, and your delegate pass is mailed the moment they do. Keep this reference number.'
                   : 'We have your details. The fee is still pending, so the seats are held for you at the campus desk.'}
             </p>
 

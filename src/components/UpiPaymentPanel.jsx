@@ -31,11 +31,11 @@ function makeCheckCode(length = 6) {
 }
 
 /**
- * YUKTI '27 — the payment step of a docket.
+ * YUKTI '27 — the payment step of a registration.
  *
  * Two ways to pay sit side by side. Online is not switched on until the gateway
  * keys arrive, so UPI is the live one: pay to the committee handle with the
- * docket number in the note, then send the screenshot and the UTR. Nothing here
+ * reference number in the note, then send the screenshot and the UTR. Nothing here
  * marks anything paid. A committee member does that after looking at the proof.
  */
 export default function UpiPaymentPanel({ regId, amount, email, session, onDone, onBack, onEdit, initialUtr = '' }) {
@@ -59,7 +59,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
     let cancelled = false
     ;(async () => {
       // The backend picks the handle: the one still under its 24-hour cap, and
-      // the same one this docket already holds if it has one.
+      // the same one this reference already holds if it has one.
       let handle = ''
       let member = ''
       try {
@@ -89,8 +89,8 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
 
   const upiUri = useMemo(() => {
     if (!upiHandle || !code) return ''
-    // The note carries this delegate's docket number, so the payment shows up in
-    // the committee's UPI statement against that docket. The payee name is the
+    // The note carries this delegate's reference number, so the payment shows up in
+    // the committee's UPI statement against that reference. The payee name is the
     // committee's collection account.
     return buildUpiUri({ vpa: upiHandle, amount, note: regId, payee: payee || 'YUKTI 27 TSM' })
   }, [upiHandle, code, amount, payee, regId])
@@ -166,7 +166,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
     try {
       const fresh = (await ensureFreshSession(session)) || session
       const token = fresh?.access_token
-      if (!token) throw new Error('Your session expired. Sign in again and open this docket.')
+      if (!token) throw new Error('Your session expired. Sign in again and open this reference.')
       const path = await uploadProof({ file, regId, email: email || fresh.email, token })
       await attachProof({ regId, path, utr: utr.trim(), token })
       if (onDone) onDone({ status: 'Payment Submitted', utr: utr.trim(), code })
@@ -202,7 +202,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
 
       {choice === 'upi' && !loading && !upiHandle && (
         <div className="upi-note">
-          UPI collection is not switched on yet. Your docket is saved as Pending Payment, and the fee
+          UPI collection is not switched on yet. Your reference number is saved as Pending Payment, and the fee
           is collected at the campus registration desk.
         </div>
       )}
@@ -213,7 +213,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
             <div className="upi-code-label mono">Your payment code</div>
             <div className="upi-code">{code || '\u2014'}</div>
             <div className="upi-code-line">
-              Your docket number goes into the UPI note where your app keeps it. Some apps drop the
+              Your reference number goes into the UPI note where your app keeps it. Some apps drop the
               note, so the UTR / reference number you type below is what the committee matches your
               payment on.
             </div>
@@ -232,7 +232,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
               <div className="upi-handle mono">{upiHandle}</div>
               <a className="btn upi-open" href={upiUri || '#'}>Open my UPI app</a>
               <p className="upi-fineprint">
-                The link carries the amount and your docket number. If your app asks, confirm the
+                The link carries the amount and your reference number. If your app asks, confirm the
                 payee name before paying. If the note does not show up in your app, nothing is lost:
                 your UTR below is what we match on.
               </p>
@@ -259,17 +259,36 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
           >
             <strong>Pay, note the UTR, then screenshot the payment.</strong> Pay with any UPI app.
             Before you leave the app, note or copy the UTR / reference number of that transaction.
-            Then screenshot the confirmation and upload it below with the UTR. Your docket stays
+            Then screenshot the confirmation and upload it below with the UTR. Your reference number stays
             pending until a volunteer verifies it.
           </div>
 
           <ol className="upi-steps">
-            <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app. Your docket number <span className="mono">{regId}</span> rides in the note when your app keeps it.</li>
+            <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app. Your reference number <span className="mono">{regId}</span> rides in the note when your app keeps it.</li>
             <li><strong>Note the UTR / reference number</strong> of that transaction before you leave the UPI app. It is on the payment confirmation screen.</li>
             <li><strong>Take a screenshot</strong> of the payment confirmation.</li>
             <li><strong>Upload the screenshot below</strong>, then type the UTR / reference number from your app and the six-character code shown beside it. The UTR is how the committee finds your payment.</li>
             <li>A committee member checks it and marks it verified. <strong>That</strong> is what makes it paid.</li>
           </ol>
+
+          {onEdit && (
+            <div style={{ marginBottom: '18px' }}>
+              <button
+                type="button"
+                onClick={() => onEdit({ utr: utr.trim() })}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '8px',
+                  padding: '12px 22px', borderRadius: '999px',
+                  border: '1.5px solid rgba(245,215,127,0.75)',
+                  background: 'rgba(197,155,60,0.12)',
+                  color: '#F5D77F', fontWeight: 700, fontSize: '0.86rem',
+                  cursor: 'pointer',
+                }}
+              >
+                Edit team or details
+              </button>
+            </div>
+          )}
 
           <form className="upi-form" onSubmit={submit}>
             <div className="upi-form-head">
@@ -326,7 +345,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
             </button>
 
             <p className="upi-fineprint">
-              Nothing confirms automatically. Your docket stays <strong>Payment Submitted</strong> until
+              Nothing confirms automatically. Your reference number stays <strong>Payment Submitted</strong> until
               a committee member opens your screenshot and UTR and marks it verified. The screenshot is
               deleted the moment it is verified.
             </p>
@@ -334,25 +353,11 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
         </>
       )}
 
-      {onEdit && (
-        <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid rgba(197,155,60,0.22)' }}>
-          <button
-            type="button"
-            className="btn ghost"
-            onClick={() => onEdit({ utr: utr.trim() })}
-          >
-            Edit team / Edit details
-          </button>
-          <p className="upi-fineprint" style={{ marginTop: '8px' }}>
-            Nothing has been charged yet. Change the team or the arenas and come back to this
-            payment page; it stays the same docket, with the same payment code.
-          </p>
-        </div>
-      )}
+
 
       {onBack && (
         <button type="button" className="upi-back" onClick={onBack}>
-          Back to the docket
+          Back to the reference
         </button>
       )}
     </div>
