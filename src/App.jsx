@@ -14,6 +14,7 @@ const PassViewPage = lazy(() => import('./pages/PassViewPage'))
 const PassLookupPage = lazy(() => import('./pages/PassLookupPage'))
 const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import YuktiAssistant from './components/YuktiAssistant'
+import HeroHologram from './components/HeroHologram'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
@@ -292,6 +293,7 @@ export default function App() {
       {currentPage !== 'pass' && currentPage !== 'aichat' && (
         <div id="webgl-container">
           <canvas ref={canvasRef} className="hero-canvas" aria-label="3D Strategic Universe Canvas" />
+          {currentPage === 'home' && <HeroHologram />}
         </div>
       )}
 

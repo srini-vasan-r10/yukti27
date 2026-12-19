@@ -80,7 +80,9 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
     // render loop can call it without knowing anything about the clips.
     let walkStep = null
     const gltfLoader = new GLTFLoader()
-    gltfLoader.load(
+    // The hologram video stands where the robot used to, so the model is not
+    // loaded at all: that takes 392 KB of the first load with it.
+    if (false) gltfLoader.load(
       '/animated-robot.glb',
       (gltf) => {
         const model = gltf.scene
