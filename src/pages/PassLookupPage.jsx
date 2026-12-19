@@ -8,7 +8,7 @@ import '../styles/pass.css'
 /**
  * YUKTI '27 — finding a pass.
  *
- * /pass used to answer with the "docket not found" error, which read as if the
+ * /pass used to answer with the "reference not found" error, which read as if the
  * visitor had done something wrong. It is now a lookup with two ways in:
  *
  *   pass number  the code under the QR, or in the mail. The code is the secret,
@@ -57,19 +57,19 @@ export default function PassLookupPage({ onBackToHome }) {
       openPass(pass.code)
       return
     }
-    setNote('That pass number does not match a docket. Check the mail we sent when the payment was verified, or ask at the registration desk.')
+    setNote('That pass number does not match a reference. Check the mail we sent when the payment was verified, or ask at the registration desk.')
   }
 
   const submitEmail = async (event) => {
     event.preventDefault()
     const wanted = String(email || '').trim().toLowerCase()
     if (!wanted) {
-      setNote('Type the address the docket was registered with.')
+      setNote('Type the address the reference was registered with.')
       return
     }
     const session = loadSession()
     if (!session || !session.access_token) {
-      setNote('Sign in first with the address on the docket, on the register page, then come back here. A pass code opens the gate, so the address has to be proved before the pass is shown.')
+      setNote('Sign in first with the address on the reference, on the register page, then come back here. A pass code opens the gate, so the address has to be proved before the pass is shown.')
       return
     }
     setNote('')
@@ -81,7 +81,7 @@ export default function PassLookupPage({ onBackToHome }) {
       const me = meRes.ok ? await meRes.json() : null
       const signedIn = String((me && me.email) || '').toLowerCase()
       if (signedIn && signedIn !== wanted) {
-        setNote(`You are signed in as ${signedIn}. Sign in with the address on the docket to open its pass.`)
+        setNote(`You are signed in as ${signedIn}. Sign in with the address on the reference to open its pass.`)
         return
       }
       const res = await fetch(
@@ -112,7 +112,7 @@ export default function PassLookupPage({ onBackToHome }) {
     <div className="pass-page">
       <SEOHead
         title="Find your pass | YUKTI ’27 · TSM Madurai"
-        description="Find your YUKTI '27 delegate pass by pass number, or with the email on your docket."
+        description="Find your YUKTI '27 delegate pass by pass number, or with the email on your reference."
         path="/pass"
       />
       <div className="pass-shell">
@@ -120,7 +120,7 @@ export default function PassLookupPage({ onBackToHome }) {
           <span className="mono gold">YUKTI ’27 · DELEGATE PASS</span>
           <h1 className="pass-lookup-title">Find your pass</h1>
           <p className="pass-lookup-lede">
-            Two ways in: the pass number from your mail, or the email the docket was registered with.
+            Two ways in: the pass number from your mail, or the email the reference was registered with.
           </p>
 
           <form className="pass-lookup-form" onSubmit={submitCode}>
@@ -145,7 +145,7 @@ export default function PassLookupPage({ onBackToHome }) {
           <div className="pass-lookup-or"><span>or</span></div>
 
           <form className="pass-lookup-form" onSubmit={submitEmail}>
-            <label className="pass-lookup-label" htmlFor="pass-email">Email on the docket</label>
+            <label className="pass-lookup-label" htmlFor="pass-email">Email on the reference</label>
             <div className="pass-lookup-row">
               <input
                 id="pass-email"

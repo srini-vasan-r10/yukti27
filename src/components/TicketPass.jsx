@@ -157,7 +157,7 @@ export default function TicketPass({ pass, passUrl }) {
         </div>
 
         <div style={{ borderTop: `1px solid ${PAPER_EDGE}`, marginTop: '12px', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: INK_SOFT }}>
-          <span>One pass per docket · not transferable · keep it after the tear</span>
+          <span>One pass per reference · not transferable · keep it after the tear</span>
           <span style={{ fontFamily: mono, letterSpacing: '1px' }}>{pass.reg_id || ''}</span>
         </div>
       </div>

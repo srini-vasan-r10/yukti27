@@ -233,13 +233,13 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
       const fresh = (await ensureFreshSession(session)) || session
       await cancelDocket(regId, fresh)
       setCancelConfirm('')
-      setNotice('Docket cancelled. Nothing was charged for it, and the committee can still see it.')
+      setNotice('Reference cancelled. Nothing was charged for it, and the committee can still see it.')
       if (editDocket && editDocket.reg_id === regId) setEditDocket(null)
       setPayRow(null)
       setFormKey((n) => n + 1)
       setDocketTick((n) => n + 1)
     } catch (err) {
-      setError(err.message || 'Could not cancel this docket.')
+      setError(err.message || 'Could not cancel this reference.')
     } finally {
       setCancelBusy(false)
     }
@@ -277,7 +277,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
           </div>
           {Array.isArray(docket) && docket.length > 0 && (
             <div id="my-docket" className="about-frosted-container" style={{ marginBottom: '26px', padding: '26px 28px' }}>
-              <span className="mono gold">Your docket</span>
+              <span className="mono gold">Your reference</span>
               <p style={{ color: '#cbd5e1', fontSize: '0.85rem', margin: '6px 0 18px' }}>
                 What you have already registered for, on this account.
               </p>

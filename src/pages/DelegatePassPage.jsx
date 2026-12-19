@@ -166,7 +166,7 @@ export default function DelegatePassPage({ onBackToHome }) {
         <SEOHead
           title="Delegate Pass Not Found | YUKTI ’27 · TSM"
           noindex
-          description="Direct access restricted. Pass dockets are accessible only through verified registration or official QR scan."
+          description="Direct access restricted. Pass references are accessible only through verified registration or official QR scan."
           path="/pass"
         />
 
@@ -212,7 +212,7 @@ export default function DelegatePassPage({ onBackToHome }) {
           </h1>
 
           <h2 style={{ fontSize: '1.3rem', color: '#FFF2A6', marginBottom: '12px' }}>
-            {celebrating ? 'Access Granted: Confluence Protocol Initiated' : 'Delegate Docket Not Found'}
+            {celebrating ? 'Access Granted: Confluence Protocol Initiated' : 'Delegate Reference Not Found'}
           </h2>
 
           <p style={{ color: '#cbd5e1', fontSize: '0.90rem', lineHeight: '1.6', marginBottom: '22px' }}>
@@ -220,7 +220,7 @@ export default function DelegatePassPage({ onBackToHome }) {
               <strong style={{ color: '#10b981' }}>Connecting to official fest broadcast stream...</strong>
             ) : (
               <>
-                Delegate credentials are tied directly to an approved registration docket or scanned from your physical registration badge.
+                Delegate credentials are tied directly to an approved registration reference or scanned from your physical registration badge.
               </>
             )}
           </p>
@@ -338,7 +338,7 @@ export default function DelegatePassPage({ onBackToHome }) {
   const qrPassPayload = [
     `YUKTI '27 OFFICIAL ENTRY PASS`,
     `----------------------------`,
-    `DOCKET ID: ${passData.regId}`,
+    `REFERENCE NUMBER: ${passData.regId}`,
     `TEAM: ${passData.teamName || 'N/A'}`,
     `EVENT: ${passData.event || 'Flagship Arena'}`,
     `TEAM LEADER: ${passData.name}`,
@@ -392,7 +392,7 @@ export default function DelegatePassPage({ onBackToHome }) {
             <div>
               <h3 className="mobile-action-heading">Official Delegate Pass Verified</h3>
               <p className="mobile-action-sub">
-                Registration docket confirmed for <strong>{passData.name}</strong>. Save the pass image directly to your device or print for gate inspection.
+                Registration reference confirmed for <strong>{passData.name}</strong>. Save the pass image directly to your device or print for gate inspection.
               </p>
             </div>
           </div>
@@ -572,7 +572,7 @@ export default function DelegatePassPage({ onBackToHome }) {
           <div className="pass-guidelines-footer">
             <div className="pass-terms-title mono gold">TERMS OF ADMISSION & CONFLUENCE CODE OF CONDUCT</div>
             <div className="pass-terms-grid">
-              <div>• <strong>Identity Verification:</strong> A valid physical college/institution photo ID card and this verified delegate pass docket must be produced at the registration desk for badge clearance.</div>
+              <div>• <strong>Identity Verification:</strong> A valid physical college/institution photo ID card and this verified delegate pass reference must be produced at the registration desk for badge clearance.</div>
               <div>• <strong>Access Protocols:</strong> Admission is restricted strictly to registered delegates and authorized contingent members. Badges are non-transferable; impersonation entails immediate disqualification.</div>
               <div>• <strong>Campus Discipline:</strong> Thiagarajar School of Management (TSM) maintains a strict zero-tolerance policy against substance use, hazing, harassment, or property damage. Violators face immediate debarment.</div>
               <div>• <strong>Schedule & Jury Governance:</strong> Decisions rendered by appointed corporate judges and executive review panels are definitive and binding across all management and cultural arenas.</div>

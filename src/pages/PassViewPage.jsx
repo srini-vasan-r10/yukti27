@@ -50,7 +50,7 @@ export default function PassViewPage() {
         {!state.loading && !state.pass && (
           <div className="pass-empty">
             <span className="mono gold">No pass found</span>
-            <p>That code does not match a docket. Check the link in the mail, or ask at the registration desk.</p>
+            <p>That code does not match a reference. Check the link in the mail, or ask at the registration desk.</p>
           </div>
         )}
         {state.pass && (
