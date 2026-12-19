@@ -1,3 +1,4 @@
+import { useEdition, datesLong, datesShort } from '../utils/editionStore'
 import React, { useEffect, useState, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import JsBarcode from 'jsbarcode'
@@ -12,6 +13,7 @@ import { YUKTI_LOGO_DATA_URI, TSM_LOGO_DATA_URI } from '../utils/passLogos'
  * In print / PDF: Automatically converts to crisp black-and-white / gold A4 page with 0 page breaks, 0 clipping, and perfect 1-page fit!
  */
 export default function DelegatePassPage({ onBackToHome }) {
+  const edition = useEdition()
   const [passData, setPassData] = useState(null)
   const [isDirectAccess, setIsDirectAccess] = useState(false)
   const [typedKeys, setTypedKeys] = useState('')
@@ -346,7 +348,7 @@ export default function DelegatePassPage({ onBackToHome }) {
     `MEMBERS: ${passData.members && passData.members.length > 0 ? passData.members.join(', ') : 'Single Contender'}`,
     `STATUS: PAID & VERIFIED (${passData.fee || '₹500'})`,
     `UTR REF: ${passData.utr || 'VERIFIED'}`,
-    `VENUE: TSM Madurai (Jan 28-30, 2027)`
+    `VENUE: TSM Madurai (${datesShort(edition)})`
   ].filter(Boolean).join('\n')
 
   return (
@@ -529,7 +531,7 @@ export default function DelegatePassPage({ onBackToHome }) {
               <div className="pass-logistics-strip">
                 <div>
                   <span className="pass-micro-label">CONFERENCE DATES</span>
-                  <strong>January 28, 29 & 30, 2027</strong>
+                  <strong>{datesLong(edition)}</strong>
                 </div>
                 <div>
                   <span className="pass-micro-label">REPORTING DESK</span>

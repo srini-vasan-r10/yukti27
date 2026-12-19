@@ -17,7 +17,8 @@ import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
-import { loadEventOverrides } from './utils/eventsStore'
+import { loadEventOverrides, EVENTS } from './utils/eventsStore'
+import { useEdition, editionBadge, datesLong, rupees } from './utils/editionStore'
 
 /**
  * The page a deep link asks for, worked out before the first render.
@@ -46,6 +47,13 @@ function pageFromLocation() {
 }
 
 export default function App() {
+  // The edition the site is pointing at: number, dates, theme, prize, copy.
+  const edition = useEdition()
+  const counts = {
+    man: EVENTS.filter((e) => e.type === 'man' && !e.archived).length,
+    cul: EVENTS.filter((e) => e.type === 'cul' && !e.archived).length,
+  }
+  counts.total = counts.man + counts.cul
   const canvasRef = useRef(null)
   const [currentPage, setCurrentPage] = useState(pageFromLocation) // 'home' | 'management' | 'cultural' | 'portal' | 'sponsors' | '404'
   const [menuOpen, setMenuOpen] = useState(false)
@@ -501,7 +509,7 @@ export default function App() {
       {currentPage === 'home' && (
         <SEOHead
           title="YUKTI ’27 — National Management Fest | TSM Madurai"
-          description="YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 12 management tracks, 10 cultural tracks, 22 arenas."
+          description={`YUKTI is the ${edition.number}th national management and cultural fest at TSM Madurai, ${datesLong(edition)}: ${counts.man} management tracks, ${counts.cul} cultural tracks, ${counts.total} arenas.`}
           path="/"
         />
       )}
@@ -510,7 +518,7 @@ export default function App() {
         <>
           <SEOHead
             title="Management Events & National Arenas | YUKTI ’27 · TSM"
-            description="The 12 management tracks of YUKTI ’27 at TSM Madurai: 11 arenas from Fintorum to Founder Sandbox, plus the flagship hackathon."
+            description={`The ${counts.man} management tracks of YUKTI at TSM Madurai: ${counts.man - 1} arenas from Fintorum to Founder Sandbox, plus the flagship hackathon.`}
             path="/events/management"
           />
           <ManagementEventsPage
@@ -545,7 +553,7 @@ export default function App() {
       {currentPage === 'portal' && (
         <SEOHead
           title="Delegate Registration | YUKTI ’27 · TSM Madurai"
-          description="Register for YUKTI ’27 at TSM Madurai: 12 management tracks, 10 cultural tracks, 22 arenas. Pick your events, one docket, one fee."
+          description={`Register for YUKTI at TSM Madurai: ${counts.man} management tracks, ${counts.cul} cultural tracks, ${counts.total} arenas. Pick your events, one docket, one fee.`}
           path="/register"
         />
       )}
@@ -642,29 +650,27 @@ export default function App() {
               <div className="hero-titles-wrap">
                 <RobotHandWriter />
                 <div className="hero-theme-clean-subtitle">
-                  <div className="theme-super-title">INTANGIBLES</div>
-                  <div className="theme-tagline-text mono">INFINITE POSSIBILITIES</div>
+                  <div className="theme-super-title">{edition.theme}</div>
+                  <div className="theme-tagline-text mono">{edition.tagline}</div>
                 </div>
               </div>
 
               <div className="theme-headline-badge mono">
-                29th Edition · Pan-India Management & Cultural Fest
+                {editionBadge(edition)}
               </div>
 
-              <div className="hero-prize" role="note" aria-label="Total prize pool: rupees three lakh fifty thousand">
+              <div className="hero-prize" role="note" aria-label={`Total prize pool: ${rupees(edition.prize_pool)}`}>
                 <div className="hero-prize-label mono">Total prize pool</div>
-                <div className="hero-prize-figure"><span className="hero-prize-currency">₹</span>3,50,000</div>
-                <div className="hero-prize-foot mono">Across 22 arenas · 12 management · 10 cultural</div>
+                <div className="hero-prize-figure"><span className="hero-prize-currency">₹</span>{rupees(edition.prize_pool).slice(1)}</div>
+                <div className="hero-prize-foot mono">Across {counts.total} arenas · {counts.man} management · {counts.cul} cultural</div>
               </div>
 
-              <p className="hero-sub">
-                Exploring the human-AI nexus, celebrating the core values of innovation and creativity. Where logic meets magic and human intuition collaborates with artificial intelligence.
-              </p>
+              <p className="hero-sub">{edition.hero_sub}</p>
 
               {/* Primary Call-to-Action Buttons */}
               <div className="hero-actions">
                 <button className="btn" onClick={() => navigateTo('portal')}>
-                  Register for YUKTI ’27
+                  {edition.cta_primary}
                 </button>
                 <button className="btn ghost" onClick={() => navigateTo('management')}>
                   Management Tracks (12)
@@ -675,8 +681,8 @@ export default function App() {
               </div>
 
               <div className="hero-meta">
-                <div><span className="mono">Theme</span><strong>INTANGIBLES</strong></div>
-                <div><span className="mono">Dates</span><strong>{SITE_CONFIG.dates}</strong></div>
+                <div><span className="mono">Theme</span><strong>{edition.theme}</strong></div>
+                <div><span className="mono">Dates</span><strong>{datesLong(edition)}</strong></div>
                 <div><span className="mono">Campus</span><strong>TSM · Madurai</strong></div>
               </div>
 

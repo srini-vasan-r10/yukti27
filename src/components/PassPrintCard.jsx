@@ -1,3 +1,4 @@
+import { useEdition, datesRange, datesShort } from '../utils/editionStore'
 import React from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 
@@ -26,6 +27,7 @@ const label = {
 const rupees = (n) => `\u20b9${Number(n || 0).toLocaleString('en-IN')}`
 
 export default function PassPrintCard({ pass, passUrl }) {
+  const edition = useEdition()
   if (!pass) return null
   const arenas = Array.isArray(pass.arenas) ? pass.arenas : []
   const code = pass.code || pass.reg_id || ''
@@ -54,7 +56,7 @@ export default function PassPrintCard({ pass, passUrl }) {
         <div style={{ flex: 1 }}>
           <div style={{ ...label, fontSize: '14px', letterSpacing: '5px' }}>Thiagarajar School of Management, Madurai</div>
           <div style={{ fontSize: '46px', fontWeight: 700, letterSpacing: '1px', color: GOLD, lineHeight: 1.05, marginTop: '4px' }}>YUKTI &rsquo;27</div>
-          <div style={{ fontSize: '18px', color: DIM, letterSpacing: '1.5px', marginTop: '4px' }}>28 &ndash; 30 January 2027 &middot; TSM Madurai</div>
+          <div style={{ fontSize: '18px', color: DIM, letterSpacing: '1.5px', marginTop: '4px' }}>{datesRange(edition)} &middot; TSM Madurai</div>
         </div>
         <img src="/tsm-logo.png" alt="" style={{ width: '86px', height: '86px', objectFit: 'contain' }} />
       </div>
@@ -133,7 +135,7 @@ export default function PassPrintCard({ pass, passUrl }) {
       {/* what it admits to */}
       <div style={{ marginTop: '26px', display: 'flex', gap: '18px' }}>
         {[
-          ['Dates', '28 \u2013 30 Jan 2027'],
+          ['Dates', datesShort(edition)],
           ['Venue', 'TSM Madurai'],
           ['Entry', 'All three days'],
         ].map(([k, v]) => (

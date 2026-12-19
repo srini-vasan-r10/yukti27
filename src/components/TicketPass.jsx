@@ -1,3 +1,4 @@
+import { useEdition, datesRange, datesShort } from '../utils/editionStore'
 import React from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 
@@ -57,6 +58,7 @@ function Scallops({ side }) {
 }
 
 export default function TicketPass({ pass, passUrl }) {
+  const edition = useEdition()
   if (!pass) return null
   const arenas = Array.isArray(pass.arenas) ? pass.arenas : []
   const pendingArenas = Array.isArray(pass.pending_arenas) ? pass.pending_arenas : []
@@ -90,7 +92,7 @@ export default function TicketPass({ pass, passUrl }) {
             <div style={{ fontFamily: serif, fontSize: '40px', lineHeight: 1, letterSpacing: '1px', marginTop: '6px' }}>
               YUKTI <span style={{ color: GOLD }}>&rsquo;27</span>
             </div>
-            <div style={{ ...small, marginTop: '6px' }}>28 &ndash; 30 January 2027 · All three days · One entry</div>
+            <div style={{ ...small, marginTop: '6px' }}>{datesRange(edition)} · All three days · One entry</div>
           </div>
           <div
             style={{
@@ -226,7 +228,7 @@ export default function TicketPass({ pass, passUrl }) {
           {qr ? <QRCodeCanvas value={qr} size={104} bgColor="#ffffff" fgColor="#2A1B3D" level="M" /> : null}
         </div>
         <div style={{ fontFamily: mono, fontSize: '15px', fontWeight: 700, letterSpacing: '2px', textAlign: 'center' }}>{code}</div>
-        <div style={{ ...small, fontSize: '9px', letterSpacing: '1.6px', textAlign: 'center' }}>28&ndash;30 Jan 2027</div>
+        <div style={{ ...small, fontSize: '9px', letterSpacing: '1.6px', textAlign: 'center' }}>{datesShort(edition)}</div>
       </div>
     </div>
   )

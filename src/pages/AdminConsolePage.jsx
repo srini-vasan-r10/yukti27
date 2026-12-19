@@ -1,3 +1,4 @@
+import ConsoleSettings from '../components/ConsoleSettings'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -55,6 +56,8 @@ const CAN_CHECK_IN = ['super_admin', 'president', 'vice_president', 'events', 'o
 // enforces the same two roles in void_docket and log_console_export.
 const CAN_VOID = ['super_admin', 'treasurer']
 const CAN_EXPORT = ['super_admin', 'treasurer']
+// The edition record: leadership only, since it changes what the whole site says.
+const CAN_SETTINGS = ['super_admin', 'president', 'vice_president']
 
 const TAB_TITLES = {
   registrations: 'Registrations',
@@ -64,6 +67,7 @@ const TAB_TITLES = {
   finance: 'Finance',
   handles: 'Collection QR',
   accounts: 'Accounts',
+  settings: 'Settings',
 }
 
 
@@ -873,6 +877,7 @@ export default function AdminConsolePage() {
     { id: 'audit', show: rolesWith(CAN_AUDIT) },
     { id: 'finance', show: rolesWith(CAN_REPORTS) },
     { id: 'accounts', show: role?.role === 'super_admin' },
+    { id: 'settings', show: rolesWith(CAN_SETTINGS) },
   ].filter((t) => t.show)
 
   // A tab this role cannot see must never stay open: signing out of one account
@@ -1870,6 +1875,7 @@ export default function AdminConsolePage() {
       {activeTab === 'audit' && auditView}
       {activeTab === 'finance' && financeView}
       {activeTab === 'accounts' && accountsView}
+      {activeTab === 'settings' && <ConsoleSettings session={session} />}
 
       {drawer}
 

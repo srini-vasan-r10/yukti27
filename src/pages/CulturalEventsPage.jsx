@@ -1,7 +1,9 @@
+import { useEdition, dayLong } from '../utils/editionStore'
 import React, { useState } from 'react'
 import { CULTURAL_EVENTS } from '../utils/confluenceData'
 
 export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpenRegister }) {
+  const edition = useEdition()
   const [selectedCategory, setSelectedCategory] = useState('All')
 
   // Category labels are the subtitles printed against each event in the cultural brochure.
@@ -140,7 +142,7 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
             <span className="domain-tag">Applies to all cultural events</span>
           </div>
           <ul style={{ paddingLeft: '18px', marginTop: '14px', fontSize: '0.88rem', color: '#b6a8cb', lineHeight: 1.7 }}>
-            <li>All cultural events will be held on 30 January 2027, except Riff Rumbles (29 January 2027) and Rampherit (28 January 2027).</li>
+            <li>All cultural events will be held on {dayLong(edition, 'end')}, except Riff Rumbles ({dayLong(edition, 'middle')}) and Rampherit ({dayLong(edition, 'start')}).</li>
             <li>There is no limit on the number of teams a college can send for any event (except Floor Faceoff: only 2 participants from the same college).</li>
             <li>The decisions made by the judges will be final and binding. In case of any dispute, the decision of the judges is final.</li>
             <li>All participants must follow the specified team size for each event.</li>

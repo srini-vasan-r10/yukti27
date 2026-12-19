@@ -85,6 +85,40 @@ ${SITE_CONTEXT}
 
 ${CLOSING}`
 
+// ── the edition, read live ────────────────────────────────────────────────
+// The facts file is built at deploy time, so it cannot know that the console
+// changed the dates or the prize an hour ago. The edition row is read on the
+// request instead, cached for a minute, and appended as the values that win.
+const PROJECT_URL = 'https://ospfuodcoyybtdgxbhar.supabase.co'
+const PUBLIC_KEY = 'sb_publishable_KF0zIbYkB84MTZULmQZOSA_1o4Ew3fg'
+let editionCache: { at: number; text: string } | null = null
+
+async function editionBlock(): Promise<string> {
+  if (editionCache && Date.now() - editionCache.at < 60_000) return editionCache.text
+  try {
+    const res = await fetch(`${PROJECT_URL}/rest/v1/rpc/get_edition`, {
+      method: 'POST',
+      headers: { apikey: PUBLIC_KEY, Authorization: `Bearer ${PUBLIC_KEY}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    })
+    if (!res.ok) return ''
+    const e = await res.json()
+    if (!e || typeof e !== 'object') return ''
+    const text =
+      '\n\nTHE CURRENT EDITION (read from the console just now; where these disagree with anything above, these win)\n' +
+      `Edition number: ${e.number}\n` +
+      `Dates: ${e.start_date} to ${e.end_date}\n` +
+      `Theme: ${e.theme}\n` +
+      `Tagline: ${e.tagline}\n` +
+      `Prize pool: INR ${e.prize_pool}\n` +
+      `Venue: ${e.venue}`
+    editionCache = { at: Date.now(), text }
+    return text
+  } catch {
+    return ''
+  }
+}
+
 const MAX_MESSAGES = 40
 const MAX_CHARS = 8000
 const MAX_TOKENS = 1024
@@ -144,6 +178,7 @@ async function askCloudflare(
   accountId: string,
   token: string,
   messages: Msg[],
+  system: string,
 ): Promise<{ answer?: Answer; errors: string[] }> {
   const errors: string[] = []
   for (const model of CF_MODELS) {
@@ -157,7 +192,7 @@ async function askCloudflare(
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+            messages: [{ role: 'system', content: system }, ...messages],
             max_tokens: MAX_TOKENS,
           }),
         },
@@ -194,6 +229,7 @@ async function askCloudflare(
 async function askOpenRouter(
   key: string,
   messages: Msg[],
+  system: string,
 ): Promise<{ answer?: Answer; error?: string; detail?: string; hint?: string }> {
   let upstream: Response
   try {
@@ -208,7 +244,7 @@ async function askOpenRouter(
       body: JSON.stringify({
         model: FREE_MODELS[0],
         models: FREE_MODELS,
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+        messages: [{ role: 'system', content: system }, ...messages],
         max_tokens: MAX_TOKENS,
         temperature: 0.6,
       }),
@@ -504,6 +540,10 @@ export default async function handler(req: Request) {
     return json({ reply: REFUSAL }, 200, origin)
   }
 
+  // The edition row wins over the facts file: the console may have changed it
+  // since the last deploy, and a stale date is worse than a slower answer.
+  const system = SYSTEM_PROMPT + (await editionBlock())
+
   const cfToken = Deno.env.get('CLOUDFLARE_API_TOKEN')
   const cfAccount = Deno.env.get('CLOUDFLARE_ACCOUNT_ID')
   const orKey = Deno.env.get('OPENROUTER_API_KEY')
@@ -515,14 +555,14 @@ export default async function handler(req: Request) {
   // 1. Cloudflare Workers AI.
   let cloudflareErrors: string[] = []
   if (cfToken && cfAccount) {
-    const attempt = await askCloudflare(cfAccount, cfToken, messages)
+    const attempt = await askCloudflare(cfAccount, cfToken, messages, system)
     if (attempt.answer) return json({ reply: finalReply(attempt.answer.reply) }, 200, origin)
     cloudflareErrors = attempt.errors
   }
 
   // 2. OpenRouter's free models.
   if (orKey) {
-    const attempt = await askOpenRouter(orKey, messages)
+    const attempt = await askOpenRouter(orKey, messages, system)
     if (attempt.answer) return json({ reply: finalReply(attempt.answer.reply) }, 200, origin)
     // Both providers failed. A delegate gets one plain line; the detail goes in
     // "debug", which the page does not show, so nothing technical reaches them.
