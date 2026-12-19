@@ -254,17 +254,20 @@ export default function YuktiAssistant() {
         </div>
       )}
 
-      <button
-        type="button"
-        className="yassist-launch"
-        onClick={() => setOpen((v) => !v)}
-        aria-label={open ? 'Close Ask Sumukha' : 'Open Ask Sumukha'}
-        aria-expanded={open}
-        title="Ask Sumukha"
-      >
-        <span className="yassist-halo" aria-hidden="true" />
-        <HologramFace />
-      </button>
+      <div className="yassist-fab">
+        <button
+          type="button"
+          className="yassist-launch"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? 'Close Ask Sumukha' : 'Open Ask Sumukha'}
+          aria-expanded={open}
+          title="Ask Sumukha"
+        >
+          <span className="yassist-halo" aria-hidden="true" />
+          <HologramFace />
+        </button>
+        <span className="yassist-label">Ask Sumukha</span>
+      </div>
     </div>
   )
 }
