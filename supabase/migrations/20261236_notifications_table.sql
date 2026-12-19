@@ -34,7 +34,7 @@ create policy notifications_console_write on public.notifications
   using (public.is_console_member())
   with check (public.is_console_member());
 
-insert into public.notifications (id, title, message, date_label, type, links, sort_order)
+insert into public.notifications (id, title, message, date_label, type, links, sort_order, highlight, published)
 values
 ('notif-6', 'Ask Sumukha is live', 'The site has its own assistant now. Ask him about events, fees, team sizes or dates and he answers on the spot, any hour.', '19 Dec 2026', 'info', '[{"label": "Ask him something", "href": "assistant"}]'::jsonb, 0, false, true),
 ('notif-4', 'Hackathon registrations are open', 'AI for Business Reinvention, 29 January 2027. A 12-hour build for engineering students, teams of 2 or 3, with a 50,000 rupee prize pool. Beyond limits, reinvent possibilities.', '19 Dec 2026', 'info', '[{"label": "Open the hackathon track", "href": "/events/management#hackathon"}]'::jsonb, 1, false, true),
