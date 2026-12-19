@@ -42,7 +42,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
 
     scene = new THREE.Scene()
     camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100)
-    const isMobile = window.innerWidth <= 768
+    const isMobile = window.innerWidth <= 820
     camera.position.set(0, 0, isMobile ? 14 : 11)
 
     // Strict Royal Purple & Brilliant Metallic Gold Materials (Zero Blue Tones)
@@ -156,7 +156,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           // doing things rather than a shuffle: settle, greet, show off, react,
           // goof around, then bow out and start again. Walking and WalkJump are
           // deliberately absent.
-          const featureClips = ['idle', 'wave', 'thumbsup', 'yes', 'no', 'punch', 'jump', 'running', 'dance', 'sitting', 'standing', 'death']
+          const featureClips = ['idle', 'wave', 'thumbsup', 'yes', 'no', 'punch', 'jump', 'dance', 'sitting', 'standing', 'death']
             .map(findClip)
             .filter(Boolean)
 

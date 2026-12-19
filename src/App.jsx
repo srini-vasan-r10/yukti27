@@ -219,9 +219,11 @@ export default function App() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return undefined
-    // Phones carry no 3D robot at all: the engine and the 401KB model are never
-    // downloaded there. The phone hero is the card, on its own.
-    if (window.innerWidth <= 768) return undefined
+    // The gate follows the layout, not the device: whenever the wide hero is
+    // what renders, the robot loads and animates, even on a phone browsing in
+    // desktop mode. Only the stacked phone layout, which is the card on its
+    // own, skips the engine and the model.
+    if (window.innerWidth <= 820) return undefined
 
     let cancelled = false
     let dispose = null
