@@ -54,3 +54,34 @@ export async function refreshEvents(token) {
   applyOverrides(rows)
   return rows
 }
+
+/* ── the event list itself, one row per track ──────────────── */
+export async function saveEventRow(fields, token) {
+  const res = await fetch(`${REST}/rpc/save_event`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ p: fields }),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not save the event'))
+  return res.json()
+}
+
+export async function setEventArchived(eventId, archived, by, token) {
+  const res = await fetch(`${REST}/rpc/set_event_archived`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ p_event_id: eventId, p_archived: archived, p_by: by }),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not archive the event'))
+  return res.json()
+}
+
+export async function copyEditionEvents(from, to, by, token) {
+  const res = await fetch(`${REST}/rpc/copy_edition_events`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ p_from: Number(from), p_to: Number(to), p_by: by }),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not copy the event list'))
+  return res.json()
+}

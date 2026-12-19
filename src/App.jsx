@@ -17,7 +17,7 @@ import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
-import { loadEventOverrides, EVENTS } from './utils/eventsStore'
+import { loadEventOverrides, loadEvents, EVENTS } from './utils/eventsStore'
 import { useEdition, editionBadge, datesLong, rupees } from './utils/editionStore'
 
 /**
@@ -136,9 +136,11 @@ export default function App() {
   const [, setEventTick] = useState(0)
   useEffect(() => {
     let cancelled = false
-    loadEventOverrides().then(() => {
-      if (!cancelled) setEventTick((n) => n + 1)
-    })
+    loadEvents()
+      .then(() => loadEventOverrides())
+      .then(() => {
+        if (!cancelled) setEventTick((n) => n + 1)
+      })
     return () => { cancelled = true }
   }, [])
 

@@ -1,4 +1,5 @@
 import ConsoleSettings from '../components/ConsoleSettings'
+import ConsoleEventList from '../components/ConsoleEventList'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -58,6 +59,8 @@ const CAN_VOID = ['super_admin', 'treasurer']
 const CAN_EXPORT = ['super_admin', 'treasurer']
 // The edition record: leadership only, since it changes what the whole site says.
 const CAN_SETTINGS = ['super_admin', 'president', 'vice_president']
+// The event list itself: the events team, plus leadership.
+const CAN_EVENTS = ['super_admin', 'president', 'vice_president', 'events']
 
 const TAB_TITLES = {
   registrations: 'Registrations',
@@ -68,6 +71,7 @@ const TAB_TITLES = {
   handles: 'Collection QR',
   accounts: 'Accounts',
   settings: 'Settings',
+  eventlist: 'Event list',
 }
 
 
@@ -878,6 +882,7 @@ export default function AdminConsolePage() {
     { id: 'finance', show: rolesWith(CAN_REPORTS) },
     { id: 'accounts', show: role?.role === 'super_admin' },
     { id: 'settings', show: rolesWith(CAN_SETTINGS) },
+    { id: 'eventlist', show: rolesWith(CAN_EVENTS) },
   ].filter((t) => t.show)
 
   // A tab this role cannot see must never stay open: signing out of one account
@@ -1876,6 +1881,7 @@ export default function AdminConsolePage() {
       {activeTab === 'finance' && financeView}
       {activeTab === 'accounts' && accountsView}
       {activeTab === 'settings' && <ConsoleSettings session={session} />}
+      {activeTab === 'eventlist' && <ConsoleEventList session={session} />}
 
       {drawer}
 

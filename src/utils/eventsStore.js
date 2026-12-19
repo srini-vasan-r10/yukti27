@@ -60,3 +60,92 @@ export async function loadEventOverrides() {
     return []
   }
 }
+
+/* ── the table, which is the real list now ─────────────────────
+   public.events holds every field of every track. The JSON above is the
+   fallback for a page that cannot reach the database, so a visitor never
+   sees an empty events page. */
+function rupeesText(n) {
+  return `\u20b9${Number(n || 0).toLocaleString('en-IN')}`
+}
+
+export function applyEventRow(event, row) {
+  if (!event || !row) return event
+  event.type = row.type || event.type
+  event.num = row.num ?? event.num
+  event.title = row.title || event.title
+  event.domain = row.domain || event.domain
+  if (row.description) event.shortDesc = row.description
+  if (Array.isArray(row.rounds)) event.rounds = row.rounds
+  if (row.team_label) event.teamSize = row.team_label
+  if (row.team_min != null) event.teamConstraints = { ...(event.teamConstraints || {}), minMembers: Number(row.team_min) }
+  if (row.team_max != null) event.teamConstraints = { ...(event.teamConstraints || {}), maxMembers: Number(row.team_max) }
+  if (row.fee_amount != null && Number(row.fee_amount) > 0) {
+    const amount = Number(row.fee_amount)
+    event.feeStructure = { ...(event.feeStructure || {}), amount, displayFee: `${rupeesText(amount)} (per participant)` }
+    event.fee = `${rupeesText(amount)} (per participant)`
+  }
+  if (row.prize) event.prizes = row.prize
+  if (row.poc) event.poc = row.poc
+  if (row.eligibility && typeof row.eligibility === 'object') {
+    event.eligibility = { ...(event.eligibility || {}), ...row.eligibility }
+  }
+  if (row.event_date) event.scheduleMeta = { ...(event.scheduleMeta || {}), date: row.event_date }
+  event.__row = row
+  return event
+}
+
+function blankEvent(row) {
+  return {
+    id: row.id,
+    type: row.type || 'man',
+    num: row.num || '',
+    title: row.title || '',
+    domain: row.domain || '',
+    club: '',
+    shortDesc: row.description || '',
+    rounds: [],
+    teamSize: row.team_label || '',
+    prizes: row.prize || '',
+    fee: '',
+    participationType: 'individual',
+    paymentModel: 'individual',
+    feeStructure: {},
+    teamConstraints: {},
+    eligibility: {},
+    scheduleMeta: {},
+  }
+}
+
+/** Read the event table and make EVENTS match it, in place. */
+export async function loadEvents() {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/events?select=*&order=sort_order.asc`, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+    })
+    if (!res.ok) return []
+    const rows = await res.json()
+    if (!Array.isArray(rows) || rows.length === 0) return []
+    const live = rows.filter((row) => !row.archived)
+    const byId = new Map(live.map((row) => [row.id, row]))
+
+    // A track archived in the console leaves the site; one added joins it.
+    for (let i = EVENTS.length - 1; i >= 0; i -= 1) {
+      if (!byId.has(EVENTS[i].id)) EVENTS.splice(i, 1)
+    }
+    live.forEach((row) => {
+      const found = EVENTS.find((event) => event.id === row.id)
+      const event = found || blankEvent(row)
+      applyEventRow(event, row)
+      if (!found) EVENTS.push(event)
+    })
+    EVENTS.sort((a, b) => {
+      const ra = a.__row?.sort_order ?? 0
+      const rb = b.__row?.sort_order ?? 0
+      return ra - rb
+    })
+    return live
+  } catch {
+    return []
+  }
+}
