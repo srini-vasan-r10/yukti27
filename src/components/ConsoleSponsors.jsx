@@ -131,6 +131,42 @@ export default function ConsoleSponsors({ session }) {
     }
   }
 
+  /** Remove the uploaded file behind a row, then clear the row's logo. */
+  const removeLogoFile = async (row) => {
+    const marker = '/site-assets/'
+    const at = String(row.logo_url || '').indexOf(marker)
+    if (at === -1) {
+      setError('That logo is not one of ours to delete.')
+      return
+    }
+    const path = row.logo_url.slice(at + marker.length)
+    setBusy(`file-${row.id}`)
+    setError('')
+    setNotice('')
+    try {
+      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/site-assets/${path}`, {
+        method: 'DELETE',
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token || SUPABASE_ANON_KEY}` },
+      })
+      if (!res.ok) throw new Error(`Could not delete the file (HTTP ${res.status})`)
+      await fetch(`${SUPABASE_URL}/rest/v1/sponsors?id=eq.${encodeURIComponent(row.id)}`, {
+        method: 'PATCH',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ logo_url: '', updated_by: session?.user?.email || '' }),
+      })
+      setNotice(`Removed the logo file for ${row.name}.`)
+      await load()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
   return (
     <div>
       <p style={{ color: DIM, fontSize: '0.86rem', marginBottom: '14px' }}>
@@ -184,6 +220,11 @@ export default function ConsoleSponsors({ session }) {
             <button type="button" style={ghost} disabled={busy === row.id} onClick={() => toggle(row)}>
               {row.archived ? 'Restore' : 'Archive'}
             </button>
+            {String(row.logo_url || '').includes('/site-assets/') && (
+              <button type="button" style={ghost} disabled={busy === `file-${row.id}`} onClick={() => removeLogoFile(row)}>
+                {busy === `file-${row.id}` ? 'Deleting\u2026' : 'Delete logo file'}
+              </button>
+            )}
           </div>
         ))}
         {rows.length === 0 && <p style={{ color: DIM }}>{busy === 'load' ? 'Loading\u2026' : 'No partners yet.'}</p>}
