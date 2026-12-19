@@ -107,6 +107,13 @@ function HologramFace() {
 
 export default function YuktiAssistant() {
   const [open, setOpen] = useState(false)
+
+  // The bell's Ask Sumukha row opens the panel through this event.
+  useEffect(() => {
+    const openIt = () => setOpen(true)
+    window.addEventListener('yukti:open-assistant', openIt)
+    return () => window.removeEventListener('yukti:open-assistant', openIt)
+  }, [])
   const [messages, setMessages] = useState([{ role: 'assistant', content: GREETING }])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)

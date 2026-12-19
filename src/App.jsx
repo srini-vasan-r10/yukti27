@@ -189,6 +189,12 @@ export default function App() {
   // A notification row with links in public/notifications.json opens the page it
   // is about; the panel closes first, exactly as the bell closes it.
   const openNotification = (href) => {
+    // One row opens the assistant itself rather than a page.
+    if (href === 'assistant') {
+      setNotifOpen(false)
+      window.dispatchEvent(new Event('yukti:open-assistant'))
+      return
+    }
     const target = splitNotificationLink(href)
     setNotifOpen(false)
     if (!target) return
