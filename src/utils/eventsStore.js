@@ -7,6 +7,7 @@
  * imports, so a change shows up on the next page load without a deploy.
  */
 import base from '../../public/events.json'
+import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './confluenceData'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
 
 export const EVENTS = base
@@ -138,6 +139,22 @@ export async function loadEvents() {
       const event = found || blankEvent(row)
       applyEventRow(event, row)
       if (!found) EVENTS.push(event)
+    })
+
+    // The two event pages keep their own arrays, built from the same objects.
+    // Prune and extend them here so an archived track leaves those pages too.
+    const keep = (list) => {
+      for (let i = list.length - 1; i >= 0; i -= 1) if (!byId.has(list[i].id)) list.splice(i, 1)
+    }
+    keep(MANAGEMENT_EVENTS)
+    keep(CULTURAL_EVENTS)
+    live.forEach((row) => {
+      const list = row.type === 'cul' ? CULTURAL_EVENTS : MANAGEMENT_EVENTS
+      if (row.id === 'hackathon-nexus') return
+      if (!list.some((event) => event.id === row.id)) {
+        const added = EVENTS.find((event) => event.id === row.id)
+        if (added) list.push(added)
+      }
     })
     EVENTS.sort((a, b) => {
       const ra = a.__row?.sort_order ?? 0
