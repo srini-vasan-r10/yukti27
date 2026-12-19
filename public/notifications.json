@@ -1,27 +1,27 @@
 [
  {
-  "id": "notif-1",
-  "title": "Registrations are Open and Live Now!",
-  "message": "Checkout the registrations page using the below link.",
-  "time": "14 Dec 2026",
-  "type": "info",
-  "links": [
-   {
-    "label": "Click here to enter Registration Portal",
-    "href": "/register"
-   }
-  ]
- },
- {
-  "id": "notif-2",
-  "title": "YUKTI Hackathon — AI for Business Reinvention",
-  "message": "Beyond limits, reinvent possibilities. The flagship hackathon runs on 29 January 2027, a 12-hour build with a ₹50,000 prize pool.",
-  "time": "8 Dec 2026",
+  "id": "notif-4",
+  "title": "Hackathon registrations are open",
+  "message": "AI for Business Reinvention, 29 January 2027. A 12-hour build for engineering students, teams of 2 or 3, with a 50,000 rupee prize pool. Beyond limits, reinvent possibilities.",
+  "time": "19 Dec 2026",
   "type": "info",
   "links": [
    {
     "label": "Open the hackathon track",
     "href": "/events/management#hackathon"
+   }
+  ]
+ },
+ {
+  "id": "notif-5",
+  "title": "Registrations are open",
+  "message": "Delegate passes are going out now. Pick your arenas, pay, and your pass with the gate QR comes up on screen.",
+  "time": "19 Dec 2026",
+  "type": "info",
+  "links": [
+   {
+    "label": "Enter the registration portal",
+    "href": "/register"
    }
   ]
  },
