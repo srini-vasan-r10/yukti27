@@ -256,7 +256,7 @@ export default function YuktiAssistant() {
         title="Ask Sumukha"
       >
         <span className="yassist-halo" aria-hidden="true" />
-        <Robot />
+        <HologramFace />
       </button>
     </div>
   )

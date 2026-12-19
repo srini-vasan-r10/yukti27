@@ -14,7 +14,6 @@ const PassViewPage = lazy(() => import('./pages/PassViewPage'))
 const PassLookupPage = lazy(() => import('./pages/PassLookupPage'))
 const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import YuktiAssistant from './components/YuktiAssistant'
-import HeroHologram from './components/HeroHologram'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
@@ -675,7 +674,6 @@ export default function App() {
 
             </div>
 
-            <HeroHologram />
             <div className="scroll-cue"><span></span>Scroll to explore the summit</div>
             <div className="side-note">INNOVATION · CULTURE · LEADERSHIP</div>
           </section>

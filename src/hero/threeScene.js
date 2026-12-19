@@ -80,9 +80,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
     // render loop can call it without knowing anything about the clips.
     let walkStep = null
     const gltfLoader = new GLTFLoader()
-    // The hologram video stands where the robot used to, so the model is not
-    // loaded at all: that takes 392 KB of the first load with it.
-    if (false) gltfLoader.load(
+    gltfLoader.load(
       '/animated-robot.glb',
       (gltf) => {
         const model = gltf.scene
@@ -146,17 +144,15 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         scene.add(floorLight)
 
         // ── the robot's entrance ───────────────────────────────
-        // It walks a few steps out of its spot, turns, walks back, and only then
-        // settles into the wave / dance / thumbs-up it has always played. The
-        // walk is the model's own baked clip, so the legs actually move; the
-        // wrapper carries the travel. One pass per page load, then the old
-        // sequence loops for as long as the page is open.
+        // It stands where it is and cycles through its own clips: a wave, then a
+        // thumbs-up, over and over. There is no walking and no travel: the walk
+        // clip and the camera dolly that went with it are gone.
         if (gltf.animations && gltf.animations.length > 0) {
           robotMixer = new THREE.AnimationMixer(model)
           const findClip = (needle) => gltf.animations.find((c) => c.name.toLowerCase().includes(needle))
-          const walkClip = findClip('walking') || findClip('running')
+          const walkClip = null
           const idleClip = findClip('idle') || findClip('standing')
-          const featureClips = ['wave', 'dance', 'thumbsup'].map(findClip).filter(Boolean)
+          const featureClips = ['wave', 'thumbsup'].map(findClip).filter(Boolean)
 
           const homeX = wrapper.position.x
           const homeRotY = wrapper.rotation.y
@@ -187,7 +183,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
             idleLoop.setEffectiveWeight(0)
           }
 
-          let phase = walkClip && !isMobile ? 'out' : 'idle'
+          let phase = 'features'
           let elapsed = 0
           let featureIdx = 0
           let featureTimer = 0
@@ -201,10 +197,7 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
             if (a) a.clampWhenFinished = true
           }
 
-          if (isMobile) {
-            phase = 'features'
-            nextFeature()
-          }
+          nextFeature()
 
           // Camera dolly: it moves in as the robot walks toward the viewer and
           // back out as it returns, so the robot reads as approaching rather than
