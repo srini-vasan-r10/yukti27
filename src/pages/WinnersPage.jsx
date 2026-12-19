@@ -20,6 +20,18 @@ const dash = (value) => (value && String(value).trim() ? value : 'To be announce
 export default function WinnersPage({ onBackToHome }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
+  // Desktop only, as asked: the table needs the width, and the phone view of the
+  // rest of the site is not touched by this page at all.
+  const [wide, setWide] = useState(() =>
+    typeof window === 'undefined' ? true : window.matchMedia('(min-width: 821px)').matches,
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 821px)')
+    const onChange = (event) => setWide(event.matches)
+    mq.addEventListener?.('change', onChange)
+    return () => mq.removeEventListener?.('change', onChange)
+  }, [])
 
   useEffect(() => {
     fetch('/results.json')
@@ -41,6 +53,16 @@ export default function WinnersPage({ onBackToHome }) {
         </button>
       </div>
 
+      {!wide && (
+        <div className="blueprint-container" style={{ maxWidth: '560px' }}>
+          <h1 style={{ fontSize: '1.5rem', margin: '6px 0 8px' }}>Results &amp; schedule</h1>
+          <p style={{ color: '#b6a8cb' }}>
+            This page is built for the desktop view. Open it on a computer to see the full table.
+          </p>
+        </div>
+      )}
+
+      {wide && (
       <div className="blueprint-container" style={{ maxWidth: '1080px' }}>
         <h1 style={{ fontSize: '2.2rem', margin: '6px 0 4px' }}>Results &amp; Schedule</h1>
         <p style={{ color: '#b6a8cb', marginBottom: '22px' }}>
@@ -93,6 +115,7 @@ export default function WinnersPage({ onBackToHome }) {
 
         {data && events.length === 0 && <p style={{ color: '#b6a8cb' }}>Nothing in the results file yet.</p>}
       </div>
+      )}
     </div>
   )
 }
