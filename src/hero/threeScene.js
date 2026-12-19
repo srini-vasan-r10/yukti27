@@ -118,8 +118,16 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           const freeWidth = cardLeftWorld - leftWorld
           // The wave and dance clips swing the arms well past the rest pose, so the
           // static bounding box understates the on-screen width; allow for that.
-          robotScale = Math.min(robotScale, (freeWidth * 0.92) / (modelW * 1.6))
-          wrapper.position.x = leftWorld + freeWidth * 0.56
+          const ARM_SWING = 1.6
+          const MARGIN = 0.22
+          robotScale = Math.min(robotScale, (freeWidth * 0.92) / (modelW * ARM_SWING))
+          // Centre him in the column, then pull him back inside if an outstretched
+          // arm would still cross the screen edge or the card edge.
+          const halfSpan = (modelW * robotScale * ARM_SWING) / 2
+          const minX = leftWorld + halfSpan + MARGIN
+          const maxX = cardLeftWorld - halfSpan - MARGIN
+          const centreX = leftWorld + freeWidth * 0.56
+          wrapper.position.x = minX <= maxX ? Math.min(Math.max(centreX, minX), maxX) : (leftWorld + cardLeftWorld) / 2
         }
         wrapper.scale.setScalar(robotScale)
         wrapper.rotation.y = 0.5
