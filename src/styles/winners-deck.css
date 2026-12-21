@@ -1,11 +1,16 @@
 /* ═══ YUKTI ’27 — results deck (/winners-2027) ═══════════════════════════
-   One event per slide, made for a 42-inch screen read from about ten feet.
-   The deck is a fixed 1920×1080 canvas that scales to whatever it is opened on,
-   so a laptop shows the same design as the TV, just smaller. Sizes below are
-   real pixels on that canvas: event name 132px, winner and runner-up 68px,
-   labels 42px, nothing decorative under 28px. */
+   One event per slide, made for a 42-inch screen read from about ten feet, with
+   a two-second mark card between events. The deck is a fixed 1920×1080 canvas
+   scaled to whatever it is opened on, so a laptop shows the same design as the
+   TV, just smaller. Sizes are real pixels on that canvas: event name 132px,
+   winner and runner-up 68px, labels 42px, nothing decorative under 28px.
+
+   Motion: one easing language (--wk-ease), transform and opacity only so it
+   holds 60fps on a laptop driving a TV over HDMI. The event slide cuts in and
+   its parts rise in order; the mark settles with a single sweep of light. */
 
 .wk-stage {
+  --wk-ease: cubic-bezier(0.16, 1, 0.3, 1);
   position: fixed;
   inset: 0;
   z-index: 2147482000;
@@ -29,15 +34,16 @@
   padding: 76px 120px 104px;
 }
 
+/* ── event slide ───────────────────────────────────────────────────────── */
+
 .wk-slide {
   display: flex;
   flex-direction: column;
   height: 100%;
-  animation: wk-slide-in 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
-@keyframes wk-slide-in {
-  from { opacity: 0; transform: translateY(18px); }
+@keyframes wk-rise {
+  from { opacity: 0; transform: translateY(20px); }
   to   { opacity: 1; transform: none; }
 }
 
@@ -51,6 +57,7 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #b3a7cb;
+  animation: wk-rise 240ms var(--wk-ease) both;
 }
 
 .wk-count {
@@ -77,6 +84,7 @@
   text-transform: uppercase;
   color: var(--gold-figure);
   margin-bottom: 26px;
+  animation: wk-rise 240ms var(--wk-ease) both;
 }
 
 .wk-title {
@@ -88,6 +96,7 @@
   font-weight: 700;
   color: #ffffff;
   text-wrap: balance;
+  animation: wk-rise 300ms var(--wk-ease) both;
 }
 
 .wk-facts {
@@ -98,6 +107,7 @@
   font-size: 42px;
   font-weight: 500;
   color: #ded5ec;
+  animation: wk-rise 300ms 80ms var(--wk-ease) both;
 }
 
 .wk-fact + .wk-fact::before {
@@ -120,6 +130,9 @@
   padding-top: 26px;
   border-top: 3px solid rgba(245, 215, 127, 0.55);
 }
+
+.wk-place:nth-child(1) { animation: wk-rise 300ms 150ms var(--wk-ease) both; }
+.wk-place:nth-child(2) { animation: wk-rise 300ms 215ms var(--wk-ease) both; }
 
 .wk-place-label {
   font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
@@ -150,6 +163,55 @@
   color: #b3a7cb;
 }
 
+/* ── the mark, between events ──────────────────────────────────────────── */
+
+.wk-logo-card {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes wk-logo-settle {
+  from { transform: scale(1.055); }
+  to   { transform: scale(1); }
+}
+
+@keyframes wk-sweep {
+  0%   { transform: translateX(-78%); opacity: 0; }
+  22%  { opacity: 1; }
+  100% { transform: translateX(78%); opacity: 0; }
+}
+
+.wk-logo-wrap {
+  position: relative;
+  width: 620px;
+  height: 620px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: wk-logo-settle 560ms var(--wk-ease) both;
+}
+
+.wk-logo-wrap::after {
+  content: '';
+  position: absolute;
+  inset: -14%;
+  background: linear-gradient(104deg, transparent 40%, rgba(245, 215, 127, 0.16) 50%, transparent 60%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: wk-sweep 900ms 90ms var(--wk-ease) both;
+}
+
+.wk-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 26px 64px rgba(0, 0, 0, 0.5));
+}
+
+/* ── the quiet furniture ───────────────────────────────────────────────── */
+
 .wk-progress {
   position: absolute;
   left: 0;
@@ -161,8 +223,14 @@
 
 .wk-progress-fill {
   height: 100%;
+  width: 100%;
+  transform-origin: left center;
   background: linear-gradient(90deg, var(--gold-border), var(--gold-figure));
-  transition: width 60ms linear;
+  will-change: transform;
+}
+
+.wk-progress.is-logo .wk-progress-fill {
+  background: linear-gradient(90deg, rgba(197, 155, 60, 0.55), rgba(245, 215, 127, 0.75));
 }
 
 .wk-hint {

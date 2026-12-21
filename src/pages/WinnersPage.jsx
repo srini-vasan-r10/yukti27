@@ -3,21 +3,28 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 /**
  * YUKTI — results, as slides.
  *
- * One event per slide, five seconds each, advancing on its own in the same
- * order the events sit in public/results.json (which is the schedule order), so
- * the deck runs 1:1 with the schedule and loops back to the first slide at the
- * end. Built to be put on a projector at the venue: no site chrome, no nav.
+ * One event per slide, five seconds each, with a two-second logo card between
+ * them, looping. The slides run in the same order the events sit in
+ * public/results.json, which is the schedule order, so the deck runs 1:1 with
+ * the schedule.
+ *
+ * Built for a 42-inch screen on a wall read from about ten feet: a fixed
+ * 1920x1080 canvas scaled to the window, so a laptop shows the same design as
+ * the TV. No site chrome, no nav.
  *
  * The data lives in public/results.json so the committee can edit it as a file;
  * the page reads it on load. An empty field reads as "To be announced", never
  * as a guess.
  *
- * Controls: click or Right steps forward, Left steps back, Escape leaves.
- * It pauses while the pointer is over it, while the tab is hidden and while the
- * window is blurred, and picks up where it left off.
+ * Controls: click or Right steps straight to the next event, Left steps back,
+ * Escape leaves. Stepping by hand skips the logo card, since whoever is driving
+ * it does not need the interstitial. It pauses while the pointer is over it,
+ * while the tab is hidden and while the window is blurred, and picks up where
+ * it left off.
  */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const SLIDE_MS = 5000
+const EVENT_MS = 5000
+const LOGO_MS = 2000
 const TICK_MS = 50
 
 function dayLabel(iso) {
@@ -27,7 +34,6 @@ function dayLabel(iso) {
 }
 
 const filled = (value) => Boolean(value && String(value).trim())
-const dash = (value) => (filled(value) ? value : 'To be announced')
 
 function Slide({ event, index, total, dayText }) {
   const winner = event.winner || {}
@@ -35,11 +41,8 @@ function Slide({ event, index, total, dayText }) {
   const kind = event.type === 'cul' ? 'Cultural' : event.type === 'man' ? 'Management' : ''
   const facts = [dayText, event.time, filled(event.venue) ? event.venue : 'Venue to be announced'].filter(Boolean)
 
-  const winnerLine = filled(winner.name) ? winner.name : 'To be announced'
-  const runnerLine = filled(runnerUp.name) ? runnerUp.name : 'To be announced'
-
   return (
-    <div className="wk-slide" key={event.id || index}>
+    <div className="wk-slide">
       <div className="wk-slide-head">
         <span className="wk-kicker">YUKTI ’27 · Results</span>
         <span className="wk-count">
@@ -61,15 +64,30 @@ function Slide({ event, index, total, dayText }) {
         <div className="wk-places">
           <div className="wk-place">
             <span className="wk-place-label">Winner</span>
-            <span className={`wk-place-name${filled(winner.name) ? '' : ' is-empty'}`}>{winnerLine}</span>
+            <span className={`wk-place-name${filled(winner.name) ? '' : ' is-empty'}`}>
+              {filled(winner.name) ? winner.name : 'To be announced'}
+            </span>
             {filled(winner.college) && <span className="wk-place-meta">{winner.college}</span>}
           </div>
           <div className="wk-place">
             <span className="wk-place-label">Runner-up</span>
-            <span className={`wk-place-name${filled(runnerUp.name) ? '' : ' is-empty'}`}>{runnerLine}</span>
+            <span className={`wk-place-name${filled(runnerUp.name) ? '' : ' is-empty'}`}>
+              {filled(runnerUp.name) ? runnerUp.name : 'To be announced'}
+            </span>
             {filled(runnerUp.college) && <span className="wk-place-meta">{runnerUp.college}</span>}
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+/** The mark alone, for two seconds, between events. */
+function LogoCard() {
+  return (
+    <div className="wk-logo-card">
+      <div className="wk-logo-wrap">
+        <img src="/yukti-logo.png" alt="YUKTI ’27" className="wk-logo-img" />
       </div>
     </div>
   )
@@ -79,6 +97,7 @@ export default function WinnersPage({ onBackToHome }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [index, setIndex] = useState(0)
+  const [phase, setPhase] = useState('event')
   const [elapsed, setElapsed] = useState(0)
   const [hovered, setHovered] = useState(false)
   const [tabHidden, setTabHidden] = useState(false)
@@ -116,10 +135,13 @@ export default function WinnersPage({ onBackToHome }) {
 
   const events = useMemo(() => (Array.isArray(data?.events) ? data.events : []), [data])
   const total = events.length
+  const duration = phase === 'logo' ? LOGO_MS : EVENT_MS
 
+  /** By hand: straight to the next event, never through the logo card. */
   const step = useCallback(
     (delta) => {
       if (!total) return
+      setPhase('event')
       setElapsed(0)
       setIndex((current) => (current + delta + total) % total)
     },
@@ -134,15 +156,18 @@ export default function WinnersPage({ onBackToHome }) {
     const id = setInterval(() => {
       setElapsed((ms) => {
         const next = ms + TICK_MS
-        if (next >= SLIDE_MS) {
+        if (next < duration) return next
+        // Event over: show the mark. Mark over: the next event.
+        if (phase === 'event') setPhase('logo')
+        else {
+          setPhase('event')
           setIndex((current) => (current + 1) % total)
-          return 0
         }
-        return next
+        return 0
       })
     }, TICK_MS)
     return () => clearInterval(id)
-  }, [wide, paused, total])
+  }, [wide, paused, total, phase, duration])
 
   // Pause when the tab goes away or the window loses focus.
   useEffect(() => {
@@ -205,33 +230,16 @@ export default function WinnersPage({ onBackToHome }) {
     )
   }
 
-  if (error) {
+  if (error || !data || total === 0) {
     return (
       <div className="wk-stage">
-        <p className="wk-error">{error}</p>
-      </div>
-    )
-  }
-
-  if (!data) {
-    return (
-      <div className="wk-stage">
-        <p className="wk-error">Loading…</p>
-      </div>
-    )
-  }
-
-  if (total === 0) {
-    return (
-      <div className="wk-stage">
-        <p className="wk-error">Nothing in the results file yet.</p>
+        <p className="wk-error">{error || (data ? 'Nothing in the results file yet.' : 'Loading…')}</p>
       </div>
     )
   }
 
   const event = events[index]
-  const dayText = dayLabel(event.date)
-  const progress = Math.min(100, (elapsed / SLIDE_MS) * 100)
+  const progress = Math.min(1, elapsed / duration)
 
   return (
     <div
@@ -242,7 +250,11 @@ export default function WinnersPage({ onBackToHome }) {
       role="presentation"
     >
       <div className="wk-canvas" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
-        <Slide event={event} index={index} total={total} dayText={dayText} />
+        {phase === 'event' ? (
+          <Slide key={`event-${index}`} event={event} index={index} total={total} dayText={dayLabel(event.date)} />
+        ) : (
+          <LogoCard key={`logo-${index}`} />
+        )}
 
         <button
           type="button"
@@ -255,10 +267,10 @@ export default function WinnersPage({ onBackToHome }) {
           ← YUKTI ’27
         </button>
 
-        <div className="wk-progress" aria-hidden="true">
-          <div className="wk-progress-fill" style={{ width: `${progress}%` }} />
+        <div className={`wk-progress${phase === 'logo' ? ' is-logo' : ''}`} aria-hidden="true">
+          <div className="wk-progress-fill" style={{ transform: `scaleX(${progress})` }} />
         </div>
-        <div className="wk-hint">{paused ? 'Paused' : 'Auto-advancing · 5s'}</div>
+        {phase === 'event' && <div className="wk-hint">{paused ? 'Paused' : 'Auto-advancing · 5s'}</div>}
       </div>
     </div>
   )
