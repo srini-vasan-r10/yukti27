@@ -65,7 +65,7 @@ export default function GlitchText({
   text,
   as: Tag = 'span',
   className = '',
-  box = false,
+  box = true,
   children,
   ...rest
 }) {
@@ -145,12 +145,13 @@ export default function GlitchText({
       onGlitchBurst(() => {
         if (reducedMotion()) return
         clearTimers()
-        setPhase('scramble')
+        setPhase('box')
+        timers.current.push(setTimeout(() => setPhase('scramble'), 240))
         timers.current.push(
           setTimeout(() => {
             setPhase('idle')
             setShown(value)
-          }, 1700),
+          }, 1900),
         )
       }),
     [value],
