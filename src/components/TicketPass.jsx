@@ -25,6 +25,7 @@ const GOLD_DIM = 'rgba(232,197,122,0.8)'
 const HAIR = 'rgba(232,197,122,0.35)'
 
 const MARK = `${import.meta.env.BASE_URL || '/'}yukti-mark-160.png`
+const ART = `${import.meta.env.BASE_URL || '/'}pass-art-edge.png`
 
 const label = {
   fontSize: '9.5px',
@@ -47,62 +48,14 @@ function barsFor(code) {
 }
 
 /**
- * A constellation of gold nodes drifting off the right edge, with a plum halo
- * behind it. Drawn from plain boxes and shadows so the PDF capture keeps it.
+ * The dark artwork at the right edge of the header: the fest's own emblem
+ * plate, cropped to the edge and held back so it reads as surface, not as a
+ * badge. Flat opacity only - no glow, no gradient wash.
  */
-function Motif() {
-  const nodes = [
-    [30, 22, 4], [78, 10, 3], [118, 34, 5], [166, 16, 3], [206, 44, 4],
-    [250, 22, 3], [292, 50, 5], [104, 62, 3], [188, 70, 4], [244, 76, 3],
-    [322, 24, 4], [352, 62, 3],
-  ]
-  const links = [
-    [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [7, 8], [8, 9],
-    [2, 7], [7, 10], [10, 6], [9, 11], [4, 8],
-  ]
+function Art() {
   return (
-    <div className="gatepass-motif" aria-hidden="true">
-      <span className="gatepass-motif-halo" />
-      {links.map(([a, b], i) => {
-        const [x1, y1] = nodes[a]
-        const [x2, y2] = nodes[b]
-        const dx = x2 - x1
-        const dy = y2 - y1
-        const len = Math.sqrt(dx * dx + dy * dy)
-        const angle = (Math.atan2(dy, dx) * 180) / Math.PI
-        return (
-          <span
-            key={`l${i}`}
-            style={{
-              position: 'absolute',
-              left: `${x1}px`,
-              top: `${y1}px`,
-              width: `${len}px`,
-              height: '1px',
-              background: 'linear-gradient(90deg, rgba(232,197,122,0.55), rgba(168,120,255,0.35))',
-              transform: `rotate(${angle}deg)`,
-              transformOrigin: '0 0',
-            }}
-          />
-        )
-      })}
-      {nodes.map(([x, y, r], i) => (
-        <span
-          key={`n${i}`}
-          style={{
-            position: 'absolute',
-            left: `${x - r}px`,
-            top: `${y - r}px`,
-            width: `${r * 2}px`,
-            height: `${r * 2}px`,
-            borderRadius: '50%',
-            background: i % 3 === 0 ? '#F3DFAE' : GOLD,
-            boxShadow: i % 3 === 0
-              ? '0 0 10px 3px rgba(232,197,122,0.55)'
-              : '0 0 8px 2px rgba(168,120,255,0.45)',
-          }}
-        />
-      ))}
+    <div className="gatepass-art" aria-hidden="true">
+      <img src={ART} alt="" />
     </div>
   )
 }
@@ -138,7 +91,7 @@ export default function TicketPass({ pass, passUrl }) {
           <div className="gatepass-name">YUKTI &rsquo;27</div>
           <div className="gatepass-sub">Thiagarajar School of Management &middot; Madurai</div>
         </div>
-        <Motif />
+        <Art />
       </div>
 
       {/* ── band ─────────────────────────────────────────────── */}
@@ -185,7 +138,7 @@ export default function TicketPass({ pass, passUrl }) {
             </span>
           </div>
 
-          <div style={{ background: '#FFFFFF', borderRadius: '8px', padding: '8px 10px 5px', marginTop: '10px' }}>
+          <div style={{ background: '#FFFFFF', borderRadius: '8px', padding: '8px 10px 5px', margin: '10px auto 0', width: '216px' }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '2px', height: '28px' }}>
               {bars.map((w, i) => (
                 <span
@@ -203,7 +156,7 @@ export default function TicketPass({ pass, passUrl }) {
               ID: {code}
             </div>
           </div>
-          <div className="gatepass-micro">Secure microtext verification &middot; {code}</div>
+          <div className="gatepass-micro">Secure microtext verification<br />{code} &middot; YUKTI &rsquo;27 &middot; TSM Madurai</div>
         </div>
       </div>
 

@@ -45,24 +45,9 @@ export default function PassWindow({ title = 'YUKTI_GatePass_Delegate.app', chil
           </div>
           <div className="pwin-bar-tail" aria-hidden="true" />
         </div>
-        <div className="pwin-menu" aria-hidden="true">
-          <span>File</span>
-          <span>Edit</span>
-          <span>View</span>
-          <span>Window</span>
-          <span>Help</span>
-        </div>
-        <div className="pwin-body">{children}</div>
+          <div className="pwin-body">{children}</div>
       </div>
 
-      <div className="pdock" aria-hidden="true">
-        <div className="pdock-shelf">
-          <span className="pdock-item">
-            <AppIcon size={54} />
-            <span className="pdock-dot" />
-          </span>
-        </div>
-      </div>
     </div>
   )
 }

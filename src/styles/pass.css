@@ -258,6 +258,8 @@
   width: 900px;
   max-width: 100%;
   background: #1B0F2B;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
   color: #F3ECFA;
   border-radius: 18px;
   overflow: hidden;
@@ -287,7 +289,7 @@
 }
 
 .gatepass-name {
-  font-size: 40px;
+  font-size: 44px;
   font-weight: 800;
   letter-spacing: 0.5px;
   line-height: 1;
@@ -304,7 +306,7 @@
 }
 
 .gatepass-band {
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(255, 255, 255, 0.045);
   padding: 11px 20px;
   text-align: center;
   font-size: 11px;
@@ -390,7 +392,7 @@
   .gatepass-name { font-size: 26px; }
   .gatepass-sub { font-size: 8.5px; letter-spacing: 2px; }
   .gatepass-mark { width: 40px; height: 40px; }
-  .gatepass-motif { display: none; }
+  .gatepass-art { display: none; }
   .gatepass-band { font-size: 9px; letter-spacing: 2px; padding: 9px 12px; }
   .gatepass-grid { grid-template-columns: 1fr; gap: 18px; padding: 16px; }
   .gatepass-right { order: -1; }
@@ -475,8 +477,8 @@
 }
 
 .pwin-body {
-  padding: 14px;
-  background: #1A0F29;
+  padding: 12px;
+  background: #130A1F;
 }
 
 .papp-icon {
@@ -619,4 +621,36 @@
   .gatepass-line { flex-direction: column; align-items: flex-start; gap: 2px; margin-bottom: 9px; }
   .gatepass-line-value { font-size: 13.5px; }
   .gatepass-micro { font-size: 6px; }
+}
+
+/* the header artwork: a flat dark plate at the right edge, no glow */
+.gatepass-art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 320px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gatepass-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  opacity: 1;
+}
+
+/* flat window surface: no backdrop gradient, no outer glow */
+.pwin-backdrop {
+  padding: 0;
+  border-radius: 14px;
+  background: #0B0514;
+}
+
+.pwin {
+  box-shadow: none;
+  border: 1px solid rgba(232, 197, 122, 0.22);
 }
