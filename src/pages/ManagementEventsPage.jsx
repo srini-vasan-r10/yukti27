@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { MANAGEMENT_EVENTS, HACKATHON_EVENT } from '../utils/confluenceData'
 import HackathonConsole from '../components/HackathonConsole'
+import GlitchZone from '../components/GlitchZone'
 import GlitchText, { GlitchPrice } from '../components/GlitchText'
 
 export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOpenRegister }) {
@@ -96,7 +97,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
       {/* ═══ FLAGSHIP HACKATHON — the twelfth management track, shown on its own ═══ */}
       {HACKATHON_EVENT && (
         <section className="hk" id="hackathon" aria-labelledby="hackathon-title">
-          <div className="hk-inner">
+          <GlitchZone className="hk-inner">
             <div className="hk-rail">
               <span className="hk-mono">YUKTI ’27 / Flagship track</span>
               <span className="hk-mono hk-rail-right">
@@ -197,7 +198,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 <strong>yukti@tsm.ac.in</strong>
               </a>
             </div>
-          </div>
+          </GlitchZone>
         </section>
       )}
 

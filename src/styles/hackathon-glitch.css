@@ -206,3 +206,49 @@
   .glitch--box .glitch__scan,
   .glitch--scramble .glitch__scan { opacity: 0; }
 }
+
+/* ═══ THE HACKATHON SECTION'S OWN BURST ═════════════════════════════════════
+   Everything inside the section takes it; nothing outside does. */
+
+.glitch-zone {
+  position: relative;
+}
+
+.glitch-zone.is-glitching {
+  animation: zone-jitter 300ms steps(2, end) 3;
+}
+
+.glitch-zone.is-glitching::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(56, 243, 255, 0.14) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(to right, rgba(255, 61, 240, 0.08) 0 2px, transparent 2px 7px);
+  mix-blend-mode: screen;
+  animation: zone-scan 240ms steps(3, end) infinite;
+}
+
+.glitch-zone.is-glitching :is(h1, h2, h3, p, span, dd, dt, strong, button, a, em, li) {
+  text-shadow:
+    -1.5px 0 rgba(255, 61, 240, 0.85),
+    1.5px 0 rgba(56, 243, 255, 0.85);
+}
+
+@keyframes zone-scan {
+  0%   { background-position: 0 0, 0 0; }
+  100% { background-position: 0 14px, 8px 0; }
+}
+
+@keyframes zone-jitter {
+  0%   { transform: translate(0, 0); }
+  50%  { transform: translate(-2px, 1px); }
+  100% { transform: translate(1px, -1px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glitch-zone.is-glitching { animation: none; }
+  .glitch-zone.is-glitching::after { animation: none; opacity: 0.3; }
+}

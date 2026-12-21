@@ -17,6 +17,7 @@ import SponsorsThisYearPage from './pages/SponsorsThisYearPage'
 import WinnersPage from './pages/WinnersPage'
 import GlitchText, { Glitchify, GlitchLink } from './components/GlitchText'
 import PageGlitch from './components/PageGlitch'
+import GlitchZone from './components/GlitchZone'
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
@@ -59,7 +60,7 @@ function pageFromLocation() {
 // its title and the price kept encrypted.
 function HomeHackStrip({ onEnter, onBrief }) {
   return (
-            <div className="home-hack-strip" id="hackathon">
+            <GlitchZone className="home-hack-strip" id="hackathon">
         <div className="home-hack-strip-main">
           <span className="home-hack-kicker">Flagship track · the twelfth management track</span>
           <GlitchText as="strong" className="home-hack-title" text="HACKATHON" />
@@ -81,7 +82,7 @@ function HomeHackStrip({ onEnter, onBrief }) {
             </button>
           </div>
         </div>
-      </div>
+      </GlitchZone>
   )
 }
 
