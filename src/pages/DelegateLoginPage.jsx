@@ -361,7 +361,13 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                         amount={Number(row.total_amount ?? row.payable_amount ?? 0)}
                         email={row.email || session.email}
                         session={session}
-                        onDone={() => { setPayRow(null); setDocketTick((n) => n + 1) }}
+                        onDone={() => {
+                          setPayRow(null)
+                          setDocketTick((n) => n + 1)
+                          // read the row again a moment later, so the chip
+                          // cannot stay on "pending" while the write settles
+                          setTimeout(() => setDocketTick((n) => n + 1), 1500)
+                        }}
                         onEdit={() => { setPayRow(null); startEdit(row) }}
                         onBack={() => setPayRow(null)}
                       />
