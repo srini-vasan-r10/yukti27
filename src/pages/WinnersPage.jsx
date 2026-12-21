@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 /**
  * YUKTI — results, as slides.
  *
- * One event per slide, five seconds each, with a two-second logo card between
+ * One event per slide, ten seconds each, with a five-second logo card between
  * them, looping. The slides run in the same order the events sit in
  * public/results.json, which is the schedule order, so the deck runs 1:1 with
  * the schedule.
@@ -23,8 +23,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
  * it left off.
  */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const EVENT_MS = 5000
-const LOGO_MS = 2000
+const EVENT_MS = 10000
+const LOGO_MS = 5000
 const TICK_MS = 50
 
 function dayLabel(iso) {
@@ -292,7 +292,7 @@ export default function WinnersPage({ onBackToHome }) {
         <div className={`wk-progress${phase === 'logo' ? ' is-logo' : ''}`} aria-hidden="true">
           <div className="wk-progress-fill" style={{ transform: `scaleX(${progress})` }} />
         </div>
-        {phase === 'event' && <div className="wk-hint">{paused ? 'Paused' : 'Auto-advancing · 5s'}</div>}
+        {phase === 'event' && <div className="wk-hint">{paused ? 'Paused' : 'Auto-advancing · 10s'}</div>}
       </div>
     </div>
   )
