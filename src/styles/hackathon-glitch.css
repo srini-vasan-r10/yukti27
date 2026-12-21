@@ -197,3 +197,112 @@
 .glitch-link__arrow {
   text-shadow: none;
 }
+
+/* ═══ THE PAGE-WIDE BURST ═══════════════════════════════════════════════════
+   On load the whole viewport takes a scanline and static pass. The words stay
+   with the hackathon: only that section scrambles, everything else is clean. */
+
+.page-glitch {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  animation: page-glitch-flicker 1100ms steps(1, end) 1 forwards;
+}
+
+.page-glitch__scan {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(56, 243, 255, 0.16) 0 1px,
+    transparent 1px 3px
+  );
+  animation: page-glitch-roll 620ms linear infinite;
+}
+
+.page-glitch__static {
+  position: absolute;
+  inset: -10%;
+  opacity: 0.42;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='0.55'/></svg>");
+  background-size: 220px 220px;
+  animation: page-glitch-static 90ms steps(2, end) infinite;
+}
+
+.page-glitch__tear {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 72px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(255, 61, 240, 0.22),
+    rgba(56, 243, 255, 0.24),
+    transparent
+  );
+  animation: page-glitch-tear 700ms linear infinite;
+}
+
+@keyframes page-glitch-roll {
+  from { background-position: 0 0; }
+  to   { background-position: 0 12px; }
+}
+
+@keyframes page-glitch-static {
+  0%   { transform: translate(0, 0); }
+  50%  { transform: translate(-3%, 2%); }
+  100% { transform: translate(2%, -3%); }
+}
+
+@keyframes page-glitch-tear {
+  0%   { top: -12%; }
+  100% { top: 112%; }
+}
+
+@keyframes page-glitch-flicker {
+  0%   { opacity: 0; }
+  6%   { opacity: 0.9; }
+  12%  { opacity: 0.35; }
+  20%  { opacity: 0.95; }
+  55%  { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+
+/* the hackathon section takes the burst as a whole, not a box round the title */
+#hackathon.is-glitching {
+  position: relative;
+  animation: section-glitch-jitter 320ms steps(2, end) 2;
+}
+
+#hackathon.is-glitching::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  z-index: 5;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(56, 243, 255, 0.16) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(to right, rgba(255, 61, 240, 0.1) 0 2px, transparent 2px 7px);
+  mix-blend-mode: screen;
+  animation: section-glitch-scan 260ms steps(3, end) infinite;
+}
+
+@keyframes section-glitch-scan {
+  0%   { background-position: 0 0, 0 0; }
+  100% { background-position: 0 16px, 9px 0; }
+}
+
+@keyframes section-glitch-jitter {
+  0%   { transform: translate(0, 0); }
+  50%  { transform: translate(-2px, 1px); }
+  100% { transform: translate(1px, -1px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-glitch { display: none; }
+  #hackathon.is-glitching { animation: none; }
+  #hackathon.is-glitching::after { animation: none; opacity: 0.35; }
+}

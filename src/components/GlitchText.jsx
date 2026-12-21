@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { onGlitchBurst } from '../utils/glitchBus'
 
 /**
  * YUKTI ’27 — the glitch treatment for the hackathon.
@@ -64,7 +65,7 @@ export default function GlitchText({
   text,
   as: Tag = 'span',
   className = '',
-  box = true,
+  box = false,
   children,
   ...rest
 }) {
@@ -88,6 +89,17 @@ export default function GlitchText({
     if (forced === 'scramble') setShown(scrambleOf(value))
     // Bring the section into frame for the capture.
     document.documentElement.style.scrollBehavior = 'auto'
+    if (!document.getElementById('capture-only-reveal')) {
+      const shotStyle = document.createElement('style')
+      shotStyle.id = 'capture-only-reveal'
+      shotStyle.textContent = '.reveal{opacity:1 !important;transform:none !important}'
+      document.head.appendChild(shotStyle)
+    }
+    const pin = setInterval(() => {
+      const target = document.getElementById('hackathon')
+      if (target) target.scrollIntoView({ block: 'center', behavior: 'auto' })
+    }, 250)
+    setTimeout(() => clearInterval(pin), 9000)
     const bring = () => {
       const target = document.getElementById('hackathon')
       if (!target) return
@@ -124,30 +136,25 @@ export default function GlitchText({
     return () => clearInterval(id)
   }, [phase, value])
 
-  // On a phone there is nothing to hover, so the glitch runs itself: the box
-  // draws, the words scramble, a beat of the real text, then it settles and
-  // comes back a few seconds later. Never on desktop, which stays hover-only.
-  useEffect(() => {
-    if (!isMobileView() || reducedMotion()) return undefined
-    let toScramble
-    let toIdle
-    const burst = () => {
-      setPhase('box')
-      toScramble = setTimeout(() => setPhase('scramble'), 240)
-      toIdle = setTimeout(() => {
-        setPhase('idle')
-        setShown(value)
-      }, 240 + AMBIENT_SCRAMBLE)
-    }
-    const first = setTimeout(burst, 700)
-    const loop = setInterval(burst, AMBIENT_EVERY)
-    return () => {
-      clearTimeout(first)
-      clearInterval(loop)
-      clearTimeout(toScramble)
-      clearTimeout(toIdle)
-    }
-  }, [value])
+  // Page load is the trigger, on desktop and on phone alike: the site-wide burst
+  // starts, this mention scrambles on the same beat, holds a moment, then
+  // settles - and comes back with the next burst. Desktop keeps the hover as a
+  // secondary re-trigger.
+  useEffect(
+    () =>
+      onGlitchBurst(() => {
+        if (reducedMotion()) return
+        clearTimers()
+        setPhase('scramble')
+        timers.current.push(
+          setTimeout(() => {
+            setPhase('idle')
+            setShown(value)
+          }, 1700),
+        )
+      }),
+    [value],
+  )
 
   const enter = useCallback(() => {
     if (!canHover()) return

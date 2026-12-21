@@ -16,6 +16,7 @@ const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import SponsorsThisYearPage from './pages/SponsorsThisYearPage'
 import WinnersPage from './pages/WinnersPage'
 import GlitchText, { Glitchify, GlitchLink } from './components/GlitchText'
+import PageGlitch from './components/PageGlitch'
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
@@ -52,6 +53,36 @@ function pageFromLocation() {
   if (path.startsWith('/p/')) return 'passview'
   if (path.includes('pass')) return 'pass'
   return '404'
+}
+
+// The home hackathon band: the twelfth management track, with the glitch on
+// its title and the price kept encrypted.
+function HomeHackStrip({ onEnter, onBrief }) {
+  return (
+            <div className="home-hack-strip" id="hackathon">
+        <div className="home-hack-strip-main">
+          <span className="home-hack-kicker">Flagship track · the twelfth management track</span>
+          <GlitchText as="strong" className="home-hack-title" text="HACKATHON" />
+          <span className="home-hack-sub">
+            AI for Business Reinvention · teams of 2&ndash;3 · open to engineering students
+          </span>
+        </div>
+        <div className="home-hack-strip-side">
+          <div className="home-hack-prize">
+            <span>Prize pool</span>
+            <strong>&#8377;50,000</strong>
+          </div>
+          <div className="home-hack-actions">
+            <button type="button" className="btn" onClick={onEnter}>
+              Enter the Hackathon
+            </button>
+            <button type="button" className="home-hack-link" onClick={onBrief}>
+              Read the brief &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+  )
 }
 
 export default function App() {
@@ -353,6 +384,7 @@ export default function App() {
 
   return (
     <>
+      <PageGlitch />
       <div className="progress" id="progress-bar"></div>
 
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
@@ -991,29 +1023,7 @@ export default function App() {
             {/* The hackathon is the twelfth management track, so it gets its own
                 band rather than a third card: it should never read as one entry
                 among the twenty-two. */}
-            <div className="home-hack-strip" id="hackathon">
-              <div className="home-hack-strip-main">
-                <span className="home-hack-kicker">Flagship track · the twelfth management track</span>
-                <GlitchText as="strong" className="home-hack-title" text="HACKATHON" />
-                <span className="home-hack-sub">
-                  AI for Business Reinvention · teams of 2&ndash;3 · open to engineering students
-                </span>
-              </div>
-              <div className="home-hack-strip-side">
-                <div className="home-hack-prize">
-                  <span>Prize pool</span>
-                  <strong>&#8377;50,000</strong>
-                </div>
-                <div className="home-hack-actions">
-                  <button type="button" className="btn" onClick={enterHackathon}>
-                    Enter the Hackathon
-                  </button>
-                  <button type="button" className="home-hack-link" onClick={openHackathonBrief}>
-                    Read the brief &rarr;
-                  </button>
-                </div>
-              </div>
-            </div>
+            <HomeHackStrip onEnter={enterHackathon} onBrief={openHackathonBrief} />
           </section>
 
 
