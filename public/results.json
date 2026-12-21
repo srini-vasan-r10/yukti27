@@ -22,14 +22,14 @@
       "type": "man",
       "date": "2027-01-28",
       "time": "08:30 AM IST",
-      "venue": "",
+      "venue": "Test venue, Madurai",
       "winner": {
-        "name": "",
-        "college": ""
+        "name": "Test entry A",
+        "college": "Test college"
       },
       "runnerUp": {
-        "name": "",
-        "college": ""
+        "name": "Test entry B",
+        "college": "Test college"
       }
     },
     {
@@ -118,14 +118,14 @@
       "type": "man",
       "date": "2027-01-28",
       "time": "10:00 AM IST",
-      "venue": "",
+      "venue": "Test venue, Madurai",
       "winner": {
-        "name": "",
-        "college": ""
+        "name": "Test entry A",
+        "college": "Test college"
       },
       "runnerUp": {
-        "name": "",
-        "college": ""
+        "name": "Test entry B",
+        "college": "Test college"
       }
     },
     {
@@ -214,14 +214,14 @@
       "type": "cul",
       "date": "2027-01-29",
       "time": "01:00 PM IST",
-      "venue": "",
+      "venue": "Test venue, Madurai",
       "winner": {
-        "name": "",
-        "college": ""
+        "name": "Test entry A",
+        "college": "Test college"
       },
       "runnerUp": {
-        "name": "",
-        "college": ""
+        "name": "Test entry B",
+        "college": "Test college"
       }
     },
     {
@@ -310,14 +310,14 @@
       "type": "cul",
       "date": "2027-01-30",
       "time": "09:00 AM IST",
-      "venue": "",
+      "venue": "Test venue, Madurai",
       "winner": {
-        "name": "",
-        "college": ""
+        "name": "Test entry A",
+        "college": "Test college"
       },
       "runnerUp": {
-        "name": "",
-        "college": ""
+        "name": "Test entry B",
+        "college": "Test college"
       }
     },
     {

@@ -2,24 +2,48 @@
    One event per slide, made for a 42-inch screen read from about ten feet, with
    a two-second mark card between events. The deck is a fixed 1920×1080 canvas
    scaled to whatever it is opened on, so a laptop shows the same design as the
-   TV, just smaller. Sizes are real pixels on that canvas: event name 132px,
-   winner and runner-up 68px, labels 42px, nothing decorative under 28px.
+   TV, just smaller.
 
-   Motion: one easing language (--wk-ease), transform and opacity only so it
-   holds 60fps on a laptop driving a TV over HDMI. The event slide cuts in and
-   its parts rise in order; the mark settles with a single sweep of light. */
+   EVERYTHING A RESTYLE NEEDS IS IN THE BLOCK BELOW. Colours, fonts, the type
+   scale and the motion curve are variables on .wk-stage; the rules underneath
+   only reference them. Sizes are real pixels on the 1920×1080 canvas: event
+   name 132px, winner and runner-up 68px, labels 42px, nothing under 28px. */
 
 .wk-stage {
+  /* palette */
+  --wk-bg: radial-gradient(120% 90% at 50% 0%, #241635 0%, #120a1e 52%, #0a0512 100%);
+  --wk-ink: #ffffff;
+  --wk-soft: #ded5ec;
+  --wk-muted: #b3a7cb;
+  --wk-faint: #6d6190;
+  --wk-dim: #867aa0;
+  --wk-accent: var(--gold-figure, #f5d77f);
+  --wk-accent-deep: var(--gold-border, #c59b3c);
+  --wk-line: rgba(245, 215, 127, 0.55);
+  --wk-track: rgba(255, 255, 255, 0.09);
+
+  /* type */
+  --wk-font-display: 'Space Grotesk', 'Space Grotesk Fallback', sans-serif;
+  --wk-font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
+  --wk-type-title: 132px;
+  --wk-type-name: 68px;
+  --wk-type-fact: 42px;
+  --wk-type-meta: 34px;
+  --wk-type-label: 30px;
+  --wk-type-small: 28px;
+
+  /* motion and furniture */
   --wk-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --wk-logo-size: 620px;
+
   position: fixed;
   inset: 0;
   z-index: 2147482000;
   overflow: hidden;
   cursor: pointer;
   user-select: none;
-  color: var(--ink);
-  background:
-    radial-gradient(120% 90% at 50% 0%, #241635 0%, #120a1e 52%, #0a0512 100%);
+  color: var(--wk-ink);
+  background: var(--wk-bg);
 }
 
 .wk-canvas {
@@ -51,22 +75,22 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
-  font-size: 30px;
+  font-family: var(--wk-font-mono);
+  font-size: var(--wk-type-label);
   font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #b3a7cb;
+  color: var(--wk-muted);
   animation: wk-rise 240ms var(--wk-ease) both;
 }
 
 .wk-count {
-  color: #ffffff;
+  color: var(--wk-ink);
   letter-spacing: 0.16em;
   font-variant-numeric: tabular-nums;
 }
 
-.wk-count span { color: #867aa0; }
+.wk-count span { color: var(--wk-dim); }
 
 .wk-slide-body {
   flex: 1;
@@ -77,24 +101,24 @@
 }
 
 .wk-kind {
-  font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
-  font-size: 30px;
+  font-family: var(--wk-font-mono);
+  font-size: var(--wk-type-label);
   font-weight: 600;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: var(--gold-figure);
+  color: var(--wk-accent);
   margin-bottom: 26px;
   animation: wk-rise 240ms var(--wk-ease) both;
 }
 
 .wk-title {
   margin: 0 0 34px;
-  font-family: 'Space Grotesk', 'Space Grotesk Fallback', sans-serif;
-  font-size: 132px;
+  font-family: var(--wk-font-display);
+  font-size: var(--wk-type-title);
   line-height: 1.06;
   letter-spacing: -0.02em;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--wk-ink);
   text-wrap: balance;
   animation: wk-rise 300ms var(--wk-ease) both;
 }
@@ -104,16 +128,26 @@
   flex-wrap: wrap;
   align-items: baseline;
   margin: 0 0 58px;
-  font-size: 42px;
+  font-size: var(--wk-type-fact);
   font-weight: 500;
-  color: #ded5ec;
+  color: var(--wk-soft);
   animation: wk-rise 300ms 80ms var(--wk-ease) both;
 }
 
 .wk-fact + .wk-fact::before {
   content: '·';
   margin: 0 22px;
-  color: #7d7196;
+  color: var(--wk-dim);
+}
+
+/* the quiet line for an event whose result has not landed yet */
+.wk-awaited {
+  margin: 0;
+  font-size: var(--wk-type-fact);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--wk-dim);
+  animation: wk-rise 300ms 150ms var(--wk-ease) both;
 }
 
 .wk-places {
@@ -123,44 +157,44 @@
   max-width: 1560px;
 }
 
+.wk-places.is-single {
+  grid-template-columns: 1fr;
+  max-width: 900px;
+}
+
 .wk-place {
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding-top: 26px;
-  border-top: 3px solid rgba(245, 215, 127, 0.55);
+  border-top: 3px solid var(--wk-line);
 }
 
 .wk-place:nth-child(1) { animation: wk-rise 300ms 150ms var(--wk-ease) both; }
 .wk-place:nth-child(2) { animation: wk-rise 300ms 215ms var(--wk-ease) both; }
 
 .wk-place-label {
-  font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
-  font-size: 30px;
+  font-family: var(--wk-font-mono);
+  font-size: var(--wk-type-label);
   font-weight: 600;
   letter-spacing: 0.26em;
   text-transform: uppercase;
-  color: var(--gold-figure);
+  color: var(--wk-accent);
 }
 
 .wk-place-name {
-  font-family: 'Space Grotesk', 'Space Grotesk Fallback', sans-serif;
-  font-size: 68px;
+  font-family: var(--wk-font-display);
+  font-size: var(--wk-type-name);
   line-height: 1.12;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--wk-ink);
   text-wrap: balance;
 }
 
-.wk-place-name.is-empty {
-  color: #8b7fa6;
-  font-weight: 500;
-}
-
 .wk-place-meta {
-  font-size: 34px;
+  font-size: var(--wk-type-meta);
   font-weight: 500;
-  color: #b3a7cb;
+  color: var(--wk-muted);
 }
 
 /* ── the mark, between events ──────────────────────────────────────────── */
@@ -185,8 +219,8 @@
 
 .wk-logo-wrap {
   position: relative;
-  width: 620px;
-  height: 620px;
+  width: var(--wk-logo-size);
+  height: var(--wk-logo-size);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -218,14 +252,14 @@
   right: 0;
   bottom: 0;
   height: 10px;
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--wk-track);
 }
 
 .wk-progress-fill {
   height: 100%;
   width: 100%;
   transform-origin: left center;
-  background: linear-gradient(90deg, var(--gold-border), var(--gold-figure));
+  background: linear-gradient(90deg, var(--wk-accent-deep), var(--wk-accent));
   will-change: transform;
 }
 
@@ -237,12 +271,12 @@
   position: absolute;
   right: 56px;
   bottom: 44px;
-  font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
-  font-size: 28px;
+  font-family: var(--wk-font-mono);
+  font-size: var(--wk-type-small);
   font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #6d6190;
+  color: var(--wk-faint);
 }
 
 .wk-exit {
@@ -252,12 +286,12 @@
   padding: 0;
   border: 0;
   background: none;
-  font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
-  font-size: 28px;
+  font-family: var(--wk-font-mono);
+  font-size: var(--wk-type-small);
   font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #6d6190;
+  color: var(--wk-faint);
   cursor: pointer;
   opacity: 0;
   transition: opacity 180ms ease, color 180ms ease;
@@ -265,10 +299,10 @@
 
 .wk-stage:hover .wk-exit { opacity: 1; }
 .wk-exit:hover,
-.wk-exit:focus-visible { color: var(--gold-figure); }
+.wk-exit:focus-visible { color: var(--wk-accent); }
 
 .wk-error {
   margin: auto;
-  color: #b6a8cb;
+  color: var(--wk-muted);
   font-size: 40px;
 }

@@ -13,8 +13,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
  * the TV. No site chrome, no nav.
  *
  * The data lives in public/results.json so the committee can edit it as a file;
- * the page reads it on load. An empty field reads as "To be announced", never
- * as a guess.
+ * the page reads it on load. An event with no result yet gets a quiet line
+ * saying the result is awaited, never a made-up name.
  *
  * Controls: click or Right steps straight to the next event, Left steps back,
  * Escape leaves. Stepping by hand skips the logo card, since whoever is driving
@@ -35,62 +35,19 @@ function dayLabel(iso) {
 
 const filled = (value) => Boolean(value && String(value).trim())
 
-function Slide({ event, index, total, dayText }) {
-  const winner = event.winner || {}
-  const runnerUp = event.runnerUp || {}
-  const kind = event.type === 'cul' ? 'Cultural' : event.type === 'man' ? 'Management' : ''
-  const facts = [dayText, event.time, filled(event.venue) ? event.venue : 'Venue to be announced'].filter(Boolean)
+const hasResult = (event) => filled(event?.winner?.name) || filled(event?.runnerUp?.name)
 
-  return (
-    <div className="wk-slide">
-      <div className="wk-slide-head">
-        <span className="wk-kicker">YUKTI ’27 · Results</span>
-        <span className="wk-count">
-          {String(index + 1).padStart(2, '0')} <span>/ {String(total).padStart(2, '0')}</span>
-        </span>
-      </div>
-
-      <div className="wk-slide-body">
-        {kind && <span className="wk-kind">{kind}</span>}
-        <h1 className="wk-title">{event.title}</h1>
-        <p className="wk-facts">
-          {facts.map((fact, i) => (
-            <span key={i} className="wk-fact">
-              {fact}
-            </span>
-          ))}
-        </p>
-
-        <div className="wk-places">
-          <div className="wk-place">
-            <span className="wk-place-label">Winner</span>
-            <span className={`wk-place-name${filled(winner.name) ? '' : ' is-empty'}`}>
-              {filled(winner.name) ? winner.name : 'To be announced'}
-            </span>
-            {filled(winner.college) && <span className="wk-place-meta">{winner.college}</span>}
-          </div>
-          <div className="wk-place">
-            <span className="wk-place-label">Runner-up</span>
-            <span className={`wk-place-name${filled(runnerUp.name) ? '' : ' is-empty'}`}>
-              {filled(runnerUp.name) ? runnerUp.name : 'To be announced'}
-            </span>
-            {filled(runnerUp.college) && <span className="wk-place-meta">{runnerUp.college}</span>}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/** The mark alone, for two seconds, between events. */
-function LogoCard() {
-  return (
-    <div className="wk-logo-card">
-      <div className="wk-logo-wrap">
-        <img src="/yukti-logo.webp" alt="YUKTI ’27" className="wk-logo-img" />
-      </div>
-    </div>
-  )
+/**
+ * The 22 events keep schedule order. Rotating a loop cannot change the gaps
+ * between the slides that carry results - the gap set is the same wherever the
+ * loop starts - so the start is chosen to open the deck on the first event that
+ * already has a result, which puts the earliest result first and the longest
+ * result-free stretch at the end of the loop. Until something is in, that is
+ * the first event.
+ */
+function loopStart(events) {
+  const first = events.findIndex(hasResult)
+  return first > 0 ? first : 0
 }
 
 export default function WinnersPage({ onBackToHome }) {
@@ -134,7 +91,13 @@ export default function WinnersPage({ onBackToHome }) {
   }, [])
 
   const events = useMemo(() => (Array.isArray(data?.events) ? data.events : []), [data])
-  const total = events.length
+  // Schedule order, rotated to a starting point that spreads the results out.
+  const order = useMemo(() => {
+    if (events.length === 0) return []
+    const start = loopStart(events)
+    return [...events.slice(start), ...events.slice(0, start)]
+  }, [events])
+  const total = order.length
   const duration = phase === 'logo' ? LOGO_MS : EVENT_MS
 
   /** By hand: straight to the next event, never through the logo card. */
@@ -238,7 +201,7 @@ export default function WinnersPage({ onBackToHome }) {
     )
   }
 
-  const event = events[index]
+  const event = order[index]
   const progress = Math.min(1, elapsed / duration)
 
   return (
