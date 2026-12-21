@@ -124,14 +124,14 @@ export default function PassLookupPage({ onBackToHome }) {
           </p>
 
           <form className="pass-lookup-form" onSubmit={submitCode}>
-            <label className="pass-lookup-label" htmlFor="pass-code">Pass number</label>
+            <label className="pass-lookup-label" htmlFor="pass-code">TXN / UTR or pass number</label>
             <div className="pass-lookup-row">
               <input
                 id="pass-code"
                 className="pass-lookup-input"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="YKT-2F19C4"
+                placeholder="423198765432"
                 autoComplete="off"
                 spellCheck="false"
               />

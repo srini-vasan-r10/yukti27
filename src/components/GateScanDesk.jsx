@@ -515,6 +515,11 @@ export default function GateScanDesk({ session, who, duty = '' }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
             <div>
               <div style={{ ...label, color: GOLD, letterSpacing: '0.1em' }}>{pass.code}</div>
+              {String(pass.utr || '').trim() && (
+                <div style={{ color: '#b9aecb', fontSize: '0.72rem', letterSpacing: '0.06em', marginTop: '3px' }}>
+                  TXN {String(pass.utr).trim()}
+                </div>
+              )}
               <div style={{ fontSize: '1.35rem', fontWeight: 700, marginTop: '4px' }}>{pass.name || '\u2014'}</div>
               <div style={{ color: '#b9aecb', fontSize: '0.88rem', marginTop: '2px' }}>
                 {[pass.team_name, pass.college].filter(Boolean).join(' \u00b7 ') || '\u2014'}

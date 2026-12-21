@@ -233,7 +233,7 @@ export async function fetchMyDocket(session) {
   if (!session || !session.access_token) return []
   const headers = authHeaders(session.access_token)
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/registrations?select=reg_id,root_reg_id,payment_code,event_title,event_count,total_amount,payable_amount,status,created_at,team_name,participants&order=created_at.desc`,
+    `${SUPABASE_URL}/rest/v1/registrations?select=reg_id,root_reg_id,payment_code,event_title,event_count,total_amount,payable_amount,status,created_at,team_name,participants,utr&order=created_at.desc`,
     { headers },
   )
   if (!res.ok) return []

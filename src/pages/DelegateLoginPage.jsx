@@ -10,6 +10,7 @@
 import React, { useEffect, useState } from 'react'
 import RegistrationSection from '../components/RegistrationSection'
 import UpiPaymentPanel from '../components/UpiPaymentPanel'
+import ReceiptModal from '../components/ReceiptModal'
 import {
   signOut,
   loadSession,
@@ -77,6 +78,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const [formKey, setFormKey] = useState(0)
   // Set while the delegate is adding arenas to a docket they already paid for.
   const [addRoot, setAddRoot] = useState('')
+  const [receiptRow, setReceiptRow] = useState(null)
 
   useEffect(() => {
     document.title = "Delegate Registration | YUKTI ’27 · TSM Madurai"
@@ -286,7 +288,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                 <div key={row.reg_id} style={{ borderTop: '1px solid rgba(197,155,60,0.22)', padding: '14px 0' }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'baseline', justifyContent: 'space-between' }}>
                     <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.72rem', letterSpacing: '0.1em', color: '#F5D77F' }}>
-                      {row.reg_id}
+                      {row.utr ? `TXN ${row.utr}` : 'Transaction ID pending'}
                     </span>
                     <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.62rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#cbb9a0' }}>
                       {row.status || 'Pending Payment'}
@@ -308,6 +310,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       <a className="btn" href={`/p/${encodeURIComponent(row.payment_code)}`} style={{ textDecoration: 'none' }}>
                         Open your pass
                       </a>
+                      <button type="button" className="btn ghost" onClick={() => setReceiptRow(row)}>
+                        Receipt
+                      </button>
                       <button type="button" className="btn ghost" onClick={() => startAddEvents(row)}>
                         Add more events
                       </button>

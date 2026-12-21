@@ -700,12 +700,13 @@ export default function RegistrationSection({
               {paid ? 'Payment verified' : submitted ? 'Payment sent for verification' : 'Reference reserved'}
             </span>
             <h2>{paid ? 'You are in.' : submitted ? 'Proof received.' : 'Your reference is open.'}</h2>
-            <div className="reg-done-docket mono">{result.regId}</div>
-            {result.paymentCode && (
+            {result.utr ? (
               <div className="reg-done-code">
-                <span className="mono">Payment code</span>
-                <strong className="mono">{result.paymentCode}</strong>
+                <span className="mono">Your reference &middot; transaction ID</span>
+                <strong className="mono">{result.utr}</strong>
               </div>
+            ) : (
+              <div className="reg-done-docket mono">{result.regId}</div>
             )}
             <p className="reg-done-lead">
               {paid

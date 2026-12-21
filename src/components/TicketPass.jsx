@@ -100,20 +100,10 @@ export default function TicketPass({ pass, passUrl }) {
       <div className="gatepass-grid">
         <div style={{ minWidth: 0 }}>
           <Line name="Attendee">{pass.name || 'Delegate'}</Line>
-          <Line name="Team">{pass.team_name || 'Solo delegate'}</Line>
+          {pass.team_name && Number(pass.participants || 1) > 1 && (
+            <Line name="Team">&amp; {pass.team_name}</Line>
+          )}
           <Line name="Organization / College">{pass.college || 'Not recorded'}</Line>
-
-          <div className="gatepass-access">
-            <div style={label}>Arena access</div>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: '#FFFFFF', marginTop: '4px', lineHeight: 1.4, letterSpacing: '0.3px' }}>
-              {arenas.length ? arenas.map((a) => a.title).join(' \u00b7 ') : 'All arenas'}
-            </div>
-            {pendingArenas.length > 0 && (
-              <div style={{ fontSize: '11px', color: 'rgba(241,228,198,0.6)', marginTop: '4px' }}>
-                Awaiting payment: {pendingArenas.map((a) => a.title).join(' \u00b7 ')}
-              </div>
-            )}
-          </div>
 
           <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#FFFFFF', letterSpacing: '1.6px', textTransform: 'uppercase' }}>
             {datesRange(edition)}
@@ -122,7 +112,6 @@ export default function TicketPass({ pass, passUrl }) {
             {edition.venue}
           </div>
 
-          <div className="gatepass-pill" style={{ marginTop: '20px' }}>Delegate &middot; All events</div>
         </div>
 
         {/* ── QR column ──────────────────────────────────────── */}
@@ -157,7 +146,7 @@ export default function TicketPass({ pass, passUrl }) {
             </div>
             {utr && (
               <div style={{ fontFamily: "'Courier New', Courier, monospace", fontSize: '9.5px', letterSpacing: '0.08em', color: 'rgba(27,15,43,0.62)', marginTop: '2px' }}>
-                UTR {utr}
+                TXN {utr}
               </div>
             )}
           </div>

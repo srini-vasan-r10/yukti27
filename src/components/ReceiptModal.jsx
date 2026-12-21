@@ -11,6 +11,9 @@ import html2canvas from 'html2canvas'
  *    - PC / Desktop: Dedicated right docking panel for action buttons ("View & Print Pass" + "Download Bill Image").
  */
 export default function ReceiptModal({ dossier, passUrl, onOpenPass, onClose }) {
+  const statusText = String((dossier && dossier.status) || '').toLowerCase()
+  const receiptPaid = statusText.includes('verified') || statusText.includes('confirmed')
+
   if (!dossier) return null
 
   const [isPrinting, setIsPrinting] = useState(true)
@@ -114,7 +117,7 @@ export default function ReceiptModal({ dossier, passUrl, onOpenPass, onClose }) 
               {/* Status Header */}
               <div className="receipt-status-header">
                 <div>
-                  <span className="receipt-paid-badge">PAID ✓</span>
+                  <span className="receipt-paid-badge">{receiptPaid ? 'PAID ✓' : 'AWAITING CHECK'}</span>
                   <small className="receipt-official-sub">YUKTI ’27 OFFICIAL RECEIPT</small>
                 </div>
                 <div className="receipt-timestamp-block">

@@ -47,7 +47,7 @@ export function passMailHtml(pass, options = {}) {
 <tr><td style="padding:20px 20px 2px 20px;"><div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${GOLD_DIM};">Delegate pass</div>
 <div style="font-family:Georgia,'Times New Roman',serif;font-size:25px;line-height:1.25;color:${INK};padding-top:8px;">${esc(name)}</div></td></tr>
 <tr><td style="padding:4px 20px 0 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${row('Pass code', code)}${reference ? row('Reference number', reference) : ''}${row('Arenas', arenas.join(' \u00b7 '))}${team ? row('Team', team) : ''}${college ? row('College', college) : ''}${amount ? row('Paid', rupees(amount), true) : ''}
+${row('Pass code', code)}${reference ? row('Reference number', reference) : ''}${row('Arenas', arenas.join(' \u00b7 '))}${team ? row('Team', team) : ''}${college ? row('College', college) : ''}${pass && pass.utr ? row('TXN / UTR', String(pass.utr)) : ''}${amount ? row('Paid', rupees(amount), true) : ''}
 </table></td></tr>
 <tr><td style="padding:16px 20px 0 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#1b1030" style="background-color:#1b1030;border:1px solid rgba(245,215,127,0.35);border-radius:10px;">
 <tr><td style="padding:13px 15px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:${INK};">Your pass is attached as a PDF. Show it at the desk: they check the code and the name on it.</td></tr></table></td></tr>

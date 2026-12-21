@@ -76,7 +76,7 @@ export default function PassViewPage() {
               <div className="pass-mobile-code-label">PASS CODE</div>
               <div className="pass-mobile-code">{state.pass.code || state.pass.reg_id}</div>
               {String(state.pass.utr || '').trim() && (
-                <div className="pass-mobile-utr">UTR {String(state.pass.utr).trim()}</div>
+                <div className="pass-mobile-utr">TXN {String(state.pass.utr).trim()}</div>
               )}
             </section>
             <div className="pass-actions">

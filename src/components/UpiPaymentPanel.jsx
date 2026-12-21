@@ -73,27 +73,18 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
       if (cancelled) return
       setUpiHandle(handle || '')
       setPayee(member)
-      if (handle) {
-        try {
-          const fresh = (await ensureFreshSession(session)) || session
-          const issued = await ensurePaymentCode(regId, fresh?.access_token)
-          if (!cancelled) setCode(issued)
-        } catch (err) {
-          if (!cancelled) setError(err.message || 'Could not issue your payment code.')
-        }
-      }
       if (!cancelled) setLoading(false)
     })()
     return () => { cancelled = true }
   }, [regId, session])
 
   const upiUri = useMemo(() => {
-    if (!upiHandle || !code) return ''
+    if (!upiHandle) return ''
     // The note carries this delegate's reference number, so the payment shows up in
     // the committee's UPI statement against that reference. The payee name is the
     // committee's collection account.
-    return buildUpiUri({ vpa: upiHandle, amount, note: regId, payee: payee || 'YUKTI 27 TSM' })
-  }, [upiHandle, code, amount, payee, regId])
+    return buildUpiUri({ vpa: upiHandle, amount, note: '', payee: payee || 'YUKTI 27 TSM' })
+  }, [upiHandle, amount, payee])
 
   // The read runs beside the form, never in front of it: the delegate can type
   // the UTR and send while it is still going, exactly as before this existed.
@@ -210,12 +201,11 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
       {choice === 'upi' && !loading && upiHandle && (
         <>
           <div className="upi-code-block">
-            <div className="upi-code-label mono">Your payment code</div>
-            <div className="upi-code">{code || '\u2014'}</div>
+            <div className="upi-code-label mono">After you pay</div>
             <div className="upi-code-line">
-              Your reference number goes into the UPI note where your app keeps it. Some apps drop the
-              note, so the UTR / reference number you type below is what the committee matches your
-              payment on.
+              Type the transaction ID (UTR) from your UPI app in the box below and attach the payment
+              screenshot. That transaction ID is your reference with the committee: it is what they
+              match the payment on, and what you look your pass up with later.
             </div>
           </div>
 
