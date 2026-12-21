@@ -4,32 +4,31 @@ import { onGlitchBurst } from '../utils/glitchBus'
 /**
  * The hackathon section's own glitch.
  *
- * On the same page-load burst as the mentions, every piece of text inside this
- * zone scrambles: the eyebrow, the theme line, the body paragraphs, the brief
- * card's rows, the buttons. It holds a beat of the real text, randomises again,
- * then settles - and never reaches outside the zone.
+ * A burst scrambles every piece of text inside this zone: the eyebrow, the theme
+ * line, the body paragraphs, the brief card's rows, the buttons. It stays
+ * encrypted from the start of the pass to the end of it, then the real text
+ * shows for about a second before the next pass. The elements that carry their
+ * own treatment (the boxed mention, the encrypted price, the scrambling link)
+ * are left to themselves, and nothing outside the zone is touched.
  *
- * The elements that carry their own treatment (the boxed mention, the encrypted
- * price, the scrambling link) are left to themselves.
- *
- * It can also run its own loop instead of waiting for the page burst: the bell's
- * hackathon row passes `cycle` so it keeps scrambling while the bell is open,
- * with only a short clean window of real text between bursts.
+ * The zone can either follow the page's bursts or run its own loop with
+ * randomised gaps - the bell's hackathon row does the latter, so it keeps
+ * cycling on its own without a hover or a tap.
  */
 const GLYPHS = '0123456789abcdefABCDEFxX{}[]<>/\\|=+-*_#@$%&:;.,?~^'
 const BURST = 1600
-const BEAT_FROM = 900
-const BEAT_TO = 1120
 const TICK = 60
+const CLEAN = 1000
+const GAP_SPREAD = 0.35
 
 const rand = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)]
 const scrambleText = (text) => text.replace(/[^\s]/g, rand)
 
 export default function GlitchZone({ as: Tag = 'div', className = '', cycle = null, children, ...rest }) {
   const ref = useRef(null)
-  const cycleBurst = cycle ? Number(cycle.burst) || BURST : null
-  const cycleClean = cycle && Number.isFinite(Number(cycle.clean)) ? Number(cycle.clean) : 1000
   const cycling = Boolean(cycle)
+  const burstMs = cycle && Number(cycle.burst) ? Number(cycle.burst) : BURST
+  const clean = cycle && Number.isFinite(Number(cycle.clean)) ? Number(cycle.clean) : CLEAN
 
   useEffect(() => {
     const burst = () => {
@@ -56,14 +55,10 @@ export default function GlitchZone({ as: Tag = 'div', className = '', cycle = nu
 
       const tick = setInterval(() => {
         const t = performance.now() - started
-        if (t > BURST) {
+        if (t > burstMs) {
           restore()
           root.classList.remove('is-glitching')
           clearInterval(tick)
-          return
-        }
-        if (t > BEAT_FROM && t < BEAT_TO) {
-          restore()
           return
         }
         nodes.forEach((n, i) => { n.nodeValue = scrambleText(originals[i]) })
@@ -73,20 +68,28 @@ export default function GlitchZone({ as: Tag = 'div', className = '', cycle = nu
         restore()
         root.classList.remove('is-glitching')
         clearInterval(tick)
-      }, BURST + 400)
+      }, burstMs + 400)
     }
 
-    if (cycling) {
-      const first = setTimeout(burst, 120)
-      const loop = setInterval(burst, cycleBurst + cycleClean)
-      return () => {
-        clearTimeout(first)
-        clearInterval(loop)
-      }
-    }
+    if (!cycling) return onGlitchBurst(burst)
 
-    return onGlitchBurst(burst)
-  }, [cycling, cycleBurst, cycleClean])
+    // Its own loop: a full pass of encrypted text, then a randomised gap of
+    // about a second of the real text, round again.
+    let timer = null
+    let stopped = false
+    const schedule = (delay) => {
+      timer = setTimeout(() => {
+        if (stopped) return
+        burst()
+        schedule(burstMs + clean * (1 - GAP_SPREAD + Math.random() * GAP_SPREAD * 2))
+      }, delay)
+    }
+    schedule(150)
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }, [cycling, burstMs, clean])
 
   return (
     <Tag ref={ref} className={`glitch-zone ${className}`.trim()} {...rest}>
