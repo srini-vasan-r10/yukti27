@@ -3537,12 +3537,12 @@ body.yconsole-open .topbar{display:none}
   vertical-align:middle;
 }
 .sponsor-year-badge-mark{
-  height:24px;
+  height:40px;
   width:auto;
   opacity:.9;
   filter:drop-shadow(0 0 10px rgba(197,155,60,.18));
 }
 @media (max-width:640px){
   .sponsor-year-badge{gap:7px}
-  .sponsor-year-badge-mark{height:20px}
+  .sponsor-year-badge-mark{height:32px}
 }
