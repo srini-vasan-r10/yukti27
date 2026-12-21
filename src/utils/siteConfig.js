@@ -12,7 +12,9 @@ const CACHE_KEY = 'yk27.admin_console_path'
 
 export function cachedAdminConsolePath() {
   try {
-    const value = sessionStorage.getItem(CACHE_KEY)
+    // localStorage first: a returning browser then routes to the console before
+    // its first paint instead of waiting for the database answer.
+    const value = localStorage.getItem(CACHE_KEY) || sessionStorage.getItem(CACHE_KEY)
     return value && value.startsWith('/') ? value : null
   } catch {
     return null
@@ -34,6 +36,7 @@ export async function loadAdminConsolePath() {
       const value = await res.json()
       if (typeof value === 'string' && value.startsWith('/')) {
         try {
+          localStorage.setItem(CACHE_KEY, value)
           sessionStorage.setItem(CACHE_KEY, value)
         } catch {
           /* private mode: the value still works for this page */
@@ -56,7 +59,7 @@ const VOLUNTEER_CACHE = 'yk27.volunteer_path'
 
 export function cachedVolunteerPath() {
   try {
-    const value = sessionStorage.getItem(VOLUNTEER_CACHE)
+    const value = localStorage.getItem(VOLUNTEER_CACHE) || sessionStorage.getItem(VOLUNTEER_CACHE)
     return value && value.startsWith('/') ? value : null
   } catch {
     return null
@@ -78,6 +81,7 @@ export async function loadVolunteerPath() {
       const value = await res.json()
       if (typeof value === 'string' && value.startsWith('/')) {
         try {
+          localStorage.setItem(VOLUNTEER_CACHE, value)
           sessionStorage.setItem(VOLUNTEER_CACHE, value)
         } catch {
           /* private mode: the value still works for this page */

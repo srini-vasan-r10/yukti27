@@ -53,6 +53,12 @@ function pageFromLocation() {
   if (path.includes('sponsors')) return 'sponsors'
   if (path.startsWith('/p/')) return 'passview'
   if (path.includes('pass')) return 'pass'
+  // The console and the volunteer desk live in the database, not the bundle.
+  // When this browser has already asked for them, route before the first paint.
+  const consoleHere = cachedAdminConsolePath()
+  if (consoleHere && path === consoleHere.toLowerCase()) return 'console'
+  const volunteerHere = cachedVolunteerPath()
+  if (volunteerHere && path === volunteerHere.toLowerCase()) return 'volunteerverify'
   return '404'
 }
 
@@ -96,6 +102,9 @@ export default function App() {
   counts.total = counts.man + counts.cul
   const canvasRef = useRef(null)
   const [currentPage, setCurrentPage] = useState(pageFromLocation) // 'home' | 'management' | 'cultural' | 'portal' | 'sponsors' | '404'
+  // The hidden routes are resolved from the database after mount; the 404 page
+  // waits for that answer so a console deep link never flashes it.
+  const [pathsChecked, setPathsChecked] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [modalData, setModalData] = useState(null)
   const [hideGlobalFooter, setHideGlobalFooter] = useState(false)
@@ -228,15 +237,16 @@ export default function App() {
   // desks, not the old prototype routes, which stay out.
   useEffect(() => {
     let cancelled = false
-    loadAdminConsolePath().then((consolePath) => {
-      if (cancelled || !consolePath) return
-      const here = (window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
-      if (here === consolePath) setCurrentPage('console')
-    })
-    loadVolunteerPath().then((volPath) => {
-      if (cancelled || !volPath) return
-      const here = (window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
-      if (here === volPath) setCurrentPage('volunteerverify')
+    const here = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
+    Promise.allSettled([loadAdminConsolePath(), loadVolunteerPath()]).then(([consoleResult, volunteerResult]) => {
+      if (cancelled) return
+      const consolePath = consoleResult.status === 'fulfilled' ? consoleResult.value : null
+      const volunteerPath = volunteerResult.status === 'fulfilled' ? volunteerResult.value : null
+      // Until both answers are in, a deep link to the console or the desk must
+      // not paint the 404 page first: it flashed for seconds and read as broken.
+      if (consolePath && here === consolePath) setCurrentPage('console')
+      else if (volunteerPath && here === volunteerPath) setCurrentPage('volunteerverify')
+      setPathsChecked(true)
     })
     return () => { cancelled = true }
   }, [])
@@ -725,7 +735,7 @@ export default function App() {
       )}
 
       {/* ── 404 UNIVERSAL NOT FOUND PAGE ── */}
-      {currentPage === '404' && (
+      {currentPage === '404' && pathsChecked && (
         <div style={{
           minHeight: '80vh',
           display: 'flex',
