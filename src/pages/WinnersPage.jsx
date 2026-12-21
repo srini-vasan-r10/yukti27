@@ -50,6 +50,65 @@ function loopStart(events) {
   return first > 0 ? first : 0
 }
 
+function Slide({ event, index, total, dayText }) {
+  const winner = event.winner || {}
+  const runnerUp = event.runnerUp || {}
+  const kind = event.type === 'cul' ? 'Cultural' : event.type === 'man' ? 'Management' : ''
+  const facts = [dayText, event.time, filled(event.venue) ? event.venue : 'Venue awaited'].filter(Boolean)
+  const results = [
+    filled(winner.name) ? { label: 'Winner', name: winner.name, college: winner.college } : null,
+    filled(runnerUp.name) ? { label: 'Runner-up', name: runnerUp.name, college: runnerUp.college } : null,
+  ].filter(Boolean)
+
+  return (
+    <div className="wk-slide">
+      <div className="wk-slide-head">
+        <span className="wk-kicker">YUKTI ’27 · Results</span>
+        <span className="wk-count">
+          {String(index + 1).padStart(2, '0')} <span>/ {String(total).padStart(2, '0')}</span>
+        </span>
+      </div>
+
+      <div className="wk-slide-body">
+        {kind && <span className="wk-kind">{kind}</span>}
+        <h1 className="wk-title">{event.title}</h1>
+        <p className="wk-facts">
+          {facts.map((fact, i) => (
+            <span key={i} className="wk-fact">
+              {fact}
+            </span>
+          ))}
+        </p>
+
+        {results.length === 0 ? (
+          <p className="wk-awaited">Result awaited</p>
+        ) : (
+          <div className={`wk-places${results.length === 1 ? ' is-single' : ''}`}>
+            {results.map((result) => (
+              <div className="wk-place" key={result.label}>
+                <span className="wk-place-label">{result.label}</span>
+                <span className="wk-place-name">{result.name}</span>
+                {filled(result.college) && <span className="wk-place-meta">{result.college}</span>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** The mark alone, for two seconds, between events. */
+function LogoCard() {
+  return (
+    <div className="wk-logo-card">
+      <div className="wk-logo-wrap">
+        <img src="/yukti-logo.webp" alt="YUKTI ’27" className="wk-logo-img" />
+      </div>
+    </div>
+  )
+}
+
 export default function WinnersPage({ onBackToHome }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
