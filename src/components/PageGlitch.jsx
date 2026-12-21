@@ -4,10 +4,11 @@ import { emitGlitchBurst } from '../utils/glitchBus'
 /**
  * The site-wide glitch on page load.
  *
- * A visitor who lands sees it without touching anything: a scanline and static
+ * Only on a page that carries a hackathon mention: a scanline and static
  * overlay across the whole viewport, and the hackathon section itself takes a
  * burst at the same moment (the mentions scramble on the same beat). It repeats
- * on its own, and it never touches the other sections' words.
+ * on its own, and it never touches the other sections' words. Any other page
+ * stays completely clean.
  *
  * Reduced motion: nothing at all.
  */
@@ -17,6 +18,13 @@ const FIRST = 600
 
 const sectionTargets = () => document.querySelectorAll('#hackathon, [data-glitch-section]')
 
+/**
+ * The burst belongs to the hackathon, not to the site. A page that carries no
+ * hackathon mention stays completely clean: no overlay, no scanline, nothing on
+ * load.
+ */
+const hasHackathonMention = () => Boolean(document.querySelector('.glitch, #hackathon, [data-glitch-section]'))
+
 export default function PageGlitch() {
   const [on, setOn] = useState(false)
 
@@ -24,6 +32,10 @@ export default function PageGlitch() {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
     let off
     const burst = () => {
+      if (!hasHackathonMention()) {
+        setOn(false)
+        return
+      }
       setOn(true)
       sectionTargets().forEach((el) => el.classList.add('is-glitching'))
       emitGlitchBurst()
