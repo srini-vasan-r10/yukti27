@@ -83,6 +83,9 @@ export default function WinnersPage({ onBackToHome }) {
   const [hovered, setHovered] = useState(false)
   const [tabHidden, setTabHidden] = useState(false)
   const [focused, setFocused] = useState(true)
+  // The deck is drawn on a fixed 1920x1080 canvas and scaled to fit whatever it
+  // is opened on, so the TV at the venue and a laptop show the same design.
+  const [scale, setScale] = useState(1)
 
   // Desktop only, as asked: the slides are made for a projector, and the phone
   // view of the rest of the site is not touched by this page at all.
@@ -95,6 +98,13 @@ export default function WinnersPage({ onBackToHome }) {
     const onChange = (event) => setWide(event.matches)
     mq.addEventListener?.('change', onChange)
     return () => mq.removeEventListener?.('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    const fit = () => setScale(Math.min(window.innerWidth / 1920, window.innerHeight / 1080))
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
   }, [])
 
   useEffect(() => {
@@ -231,23 +241,25 @@ export default function WinnersPage({ onBackToHome }) {
       onMouseLeave={() => setHovered(false)}
       role="presentation"
     >
-      <Slide event={event} index={index} total={total} dayText={dayText} />
+      <div className="wk-canvas" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
+        <Slide event={event} index={index} total={total} dayText={dayText} />
 
-      <button
-        type="button"
-        className="wk-exit"
-        onClick={(e) => {
-          e.stopPropagation()
-          onBackToHome?.()
-        }}
-      >
-        ← YUKTI ’27
-      </button>
+        <button
+          type="button"
+          className="wk-exit"
+          onClick={(e) => {
+            e.stopPropagation()
+            onBackToHome?.()
+          }}
+        >
+          ← YUKTI ’27
+        </button>
 
-      <div className="wk-progress" aria-hidden="true">
-        <div className="wk-progress-fill" style={{ width: `${progress}%` }} />
+        <div className="wk-progress" aria-hidden="true">
+          <div className="wk-progress-fill" style={{ width: `${progress}%` }} />
+        </div>
+        <div className="wk-hint">{paused ? 'Paused' : 'Auto-advancing · 5s'}</div>
       </div>
-      <div className="wk-hint">{paused ? 'Paused' : 'Auto-advancing · 5s'}</div>
     </div>
   )
 }
