@@ -87,7 +87,7 @@ function LogoCard() {
   return (
     <div className="wk-logo-card">
       <div className="wk-logo-wrap">
-        <img src="/yukti-logo.png" alt="YUKTI ’27" className="wk-logo-img" />
+        <img src="/yukti-logo.webp" alt="YUKTI ’27" className="wk-logo-img" />
       </div>
     </div>
   )
