@@ -601,7 +601,7 @@ export default function GateScanDesk({ session, who }) {
                       style={{ ...inputStyle, width: '92px', padding: '8px 10px' }}
                     />
                     <span style={{ color: '#8f83a6', fontSize: '0.78rem' }}>
-                      entitled {pass.food?.eligible} \u00b7 {pass.food?.members ?? pass.participants ?? 1} member{(pass.food?.members ?? pass.participants ?? 1) > 1 ? 's' : ''} on the docket
+                      entitled {pass.food?.eligible} · {pass.food?.members ?? pass.participants ?? 1} member{(pass.food?.members ?? pass.participants ?? 1) > 1 ? 's' : ''} on the docket
                     </span>
                   </div>
                 )}
