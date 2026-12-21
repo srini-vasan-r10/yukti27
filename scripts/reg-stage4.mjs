@@ -1,0 +1,35 @@
+import { chromium } from 'playwright'
+import fs from 'fs'
+const log = (m) => fs.appendFileSync('/tmp/reg-progress.log', new Date().toISOString() + ' ' + m + '\n')
+const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox', '--disable-gpu'] })
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2, storageState: '/tmp/reg-state.json' })
+const page = await ctx.newPage()
+await page.goto('https://www.yuktitsm.com/register', { waitUntil: 'load' })
+await page.waitForTimeout(4000)
+log('url ' + page.url())
+const text = await page.evaluate(() => document.body.innerText)
+fs.writeFileSync('/tmp/reg-stage4-before.txt', text)
+await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+await page.waitForTimeout(600)
+await page.screenshot({ path: '/downloads/reg-09-payment-lower.png' })
+const inputs = await page.evaluate(() => [...document.querySelectorAll('input,textarea')].map((e) => ({ type: e.type, ph: e.placeholder, name: e.name })))
+log('inputs: ' + JSON.stringify(inputs))
+const fileInput = page.locator('input[type=file]').first()
+if (await fileInput.count()) {
+  await fileInput.setInputFiles('/downloads/test-proof.png')
+  await page.waitForTimeout(5000)
+  log('proof uploaded')
+}
+const utr = page.locator('input[placeholder*="UTR" i], input[placeholder*="reference" i], input[name*="utr" i]').first()
+if (await utr.count()) { await utr.fill('999999999901'); log('utr filled') }
+await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+await page.waitForTimeout(500)
+await page.screenshot({ path: '/downloads/reg-10-proof-ready.png' })
+const submit = page.locator('button:has-text("Submit"), button:has-text("I have paid"), button:has-text("Send for verification")').first()
+if (await submit.count()) { await submit.click(); await page.waitForTimeout(6000); log('submitted') } else { log('no submit button found') }
+const after = await page.evaluate(() => document.body.innerText)
+fs.writeFileSync('/tmp/reg-stage4-after.txt', after)
+await page.screenshot({ path: '/downloads/reg-11-proof-submitted.png' })
+await ctx.storageState({ path: '/tmp/reg-state.json' })
+log('stage4 done url ' + page.url())
+await browser.close()

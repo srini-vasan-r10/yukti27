@@ -1,0 +1,11 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox', '--disable-gpu'] })
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+const p = await ctx.newPage()
+await p.goto('http://127.0.0.1:5199/sponsors', { waitUntil: 'load' })
+await p.waitForTimeout(4000)
+const a = await p.evaluate(() => { const t = document.querySelector('.blueprint-logo-track'); const cs = getComputedStyle(t); return { play: cs.animationPlayState, name: cs.animationName, dur: cs.animationDuration, transform: cs.transform, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, left: t.getBoundingClientRect().left } })
+await p.waitForTimeout(1500)
+const b2 = await p.evaluate(() => { const t = document.querySelector('.blueprint-logo-track'); return { transform: getComputedStyle(t).transform, left: t.getBoundingClientRect().left } })
+console.log(JSON.stringify({ a, b2 }, null, 1))
+await b.close()

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ensureFreshSession } from '../utils/supabaseAuth'
-import { DENY_REASONS, dayLabel, deskLookup, issueFoodToken, normalizePassCode, reasonLabel, recordEntry } from '../utils/gateService'
+import { DENY_REASONS, dayLabel, deskLookup, markMember, normalizePassCode, reasonLabel, recordEntry } from '../utils/gateService'
 import useQrScanner from '../hooks/useQrScanner'
 
 /**
@@ -55,7 +55,7 @@ const clock = (iso) => {
   return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
 }
 
-export default function GateScanDesk({ session, who }) {
+export default function GateScanDesk({ session, who, duty = '' }) {
   const [phase, setPhase] = useState('scan') // scan | found | unknown | deny | done
   const [scanned, setScanned] = useState('')
   const [pass, setPass] = useState(null)
@@ -78,6 +78,14 @@ export default function GateScanDesk({ session, who }) {
   })
   const [arenaOptions, setArenaOptions] = useState([])
   const [marks, setMarks] = useState({ gate: true, arena: true, food: false })
+  const lockedDuty = ['entry', 'food', 'arena'].includes(duty) ? duty : ''
+  const [mode, setMode] = useState(lockedDuty || 'entry') // entry | food | arena
+  // The counter is chosen at sign-in; when that lands, the desk follows it.
+  useEffect(() => {
+    if (lockedDuty) setMode(lockedDuty)
+  }, [lockedDuty])
+  const [memberMarks, setMemberMarks] = useState({})
+  const [arenaTicks, setArenaTicks] = useState({})
   const [foodCount, setFoodCount] = useState(0)
   const startedRef = useRef(false)
 
@@ -222,24 +230,27 @@ export default function GateScanDesk({ session, who }) {
     const saved = []
     try {
       const fresh = (await ensureFreshSession(session)) || session
-      if (marks.gate) {
-        const r = await recordEntry({ code, decision: 'allow', who, scanned, arena: null }, fresh.access_token)
-        saved.push({ fact: 'Gate entry', already: Boolean(r.already), at: r.entry?.at, by: r.entry?.volunteer })
+      const token = fresh.access_token
+
+      for (const m of pass?.members || []) {
+        const tick = memberMarks[m.id] || {}
+        if (mode === 'entry' && tick.gate && !m.gate) {
+          const r = await markMember({ code, memberId: m.id, kind: 'gate', who }, token)
+          saved.push({ fact: `${m.name} \u00b7 gate`, already: Boolean(r.already), at: r.mark?.at })
+        }
+        if (mode === 'food' && tick.food && m.food_entitled && !m.food) {
+          const r = await markMember({ code, memberId: m.id, kind: 'food', issued: 1, who }, token)
+          saved.push({ fact: `${m.name} \u00b7 food token`, already: Boolean(r.already), at: r.mark?.at })
+        }
       }
-      if (marks.arena && arena) {
-        const r = await recordEntry({ code, decision: 'allow', who, scanned, arena }, fresh.access_token)
-        saved.push({ fact: `${arena.title} entry`, already: Boolean(r.already), at: r.entry?.at, by: r.entry?.volunteer })
+
+      for (const a of mode === 'arena' ? (pass?.arenas || []) : []) {
+        if (arenaTicks[a.event_id] && !a.today) {
+          const r = await recordEntry({ code, decision: 'allow', who, scanned, arena: a }, token)
+          saved.push({ fact: `${a.title} entry`, already: Boolean(r.already), at: r.entry?.at })
+        }
       }
-      if (marks.food) {
-        const r = await issueFoodToken({ code, who, issued: foodCount }, fresh.access_token)
-        saved.push({
-          fact: `Food tokens \u00d7 ${r.issued ?? foodCount}`,
-          already: Boolean(r.already),
-          at: r.token?.at,
-          by: r.token?.volunteer,
-          note: r.eligible !== undefined && Number(r.issued) !== Number(r.eligible) ? `entitled to ${r.eligible}` : '',
-        })
-      }
+
       setOutcome({ kind: 'marks', name: pass?.name || '', code: code || '', marks: saved, day: pass?.day })
       setPhase('done')
       try {
@@ -466,7 +477,34 @@ export default function GateScanDesk({ session, who }) {
   return (
     <div>
       {phase === 'scan' && cameraBox}
-      {phase !== 'done' && arenaBar}
+      {phase !== 'done' && !lockedDuty && (
+        <div style={{ display: 'flex', gap: '8px', marginTop: '16px', flexWrap: 'wrap' }}>
+          {[
+            { id: 'entry', text: 'Entry' },
+            { id: 'food', text: 'Food' },
+            { id: 'arena', text: 'Arena' },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => { setMode(m.id); setPhase('scan'); setPass(null); setOutcome(null) }}
+              style={{
+                padding: '9px 16px',
+                borderRadius: '999px',
+                border: `1px solid ${mode === m.id ? GOLD : LINE}`,
+                background: mode === m.id ? 'rgba(245,215,127,0.12)' : 'transparent',
+                color: mode === m.id ? GOLD : '#b9aecb',
+                fontWeight: 700,
+                fontSize: '0.84rem',
+                cursor: 'pointer',
+              }}
+            >
+              {m.text}
+            </button>
+          ))}
+        </div>
+      )}
+      {phase !== 'done' && mode === 'arena' && arenaBar}
 
       {phase === 'found' && busy === 'lookup' && (
         <div style={{ ...CARD, padding: '22px', marginTop: '18px', color: '#b9aecb' }}>Reading {normalizePassCode(scanned)}&hellip;</div>
@@ -540,76 +578,99 @@ export default function GateScanDesk({ session, who }) {
 
           {phase === 'found' && (
             <div style={{ display: 'flex', gap: '10px', marginTop: '18px', flexWrap: 'wrap' }}>
-              <div style={{ flex: '1 1 100%', display: 'grid', gap: '8px' }}>
-                {[
-                  { id: 'gate', text: `Gate entry \u00b7 ${pass.participants || 1} member${(pass.participants || 1) > 1 ? 's' : ''}`, note: pass.gate_today ? `already at ${clock(pass.gate_today.at)}` : '' },
-                  { id: 'arena', text: arena ? `${arena.title} entry` : 'Arena entry (pick an arena first)', note: (pass.arenas || []).find((a) => arena && String(a.event_id) === String(arena.event_id))?.today ? 'already today' : '' },
-                  {
-                    id: 'food',
-                    text: Number(pass.food?.eligible || 0) === 0
-                      ? 'No food tokens (hackathon has no token system)'
-                      : `Food tokens \u00d7 ${foodCount}`,
-                    note: pass.food?.any
-                      ? `already issued ${dayLabel(String(pass.food.any.day).slice(0, 10))}`
-                      : Number(pass.food?.eligible || 0) > 0
-                        ? `entitled ${pass.food.eligible} of ${pass.food?.members ?? pass.participants ?? 1} members`
-                        : '',
-                  },
-                ].map((row) => {
-                  const disabled =
-                    (row.id === 'arena' && !arena) ||
-                    (row.id === 'food' && Number(pass.food?.eligible || 0) === 0) ||
-                    Boolean(row.note.startsWith('already'))
-                  const on = marks[row.id]
-                  return (
-                    <label
-                      key={row.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                        padding: '11px 13px',
-                        borderRadius: '10px',
-                        border: `1px solid ${on ? 'rgba(155,227,168,0.55)' : LINE}`,
-                        background: on ? 'rgba(155,227,168,0.09)' : 'rgba(255,255,255,0.02)',
-                        color: disabled ? '#6f6585' : '#EDE6F5',
-                        fontSize: '0.92rem',
-                        cursor: disabled ? 'not-allowed' : 'pointer',
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={on && !disabled}
-                        disabled={disabled || !!busy}
-                        onChange={(e) => setMarks((m) => ({ ...m, [row.id]: e.target.checked }))}
-                        style={{ width: '18px', height: '18px', accentColor: GREEN }}
-                      />
-                      <span style={{ flex: 1 }}>{row.text}</span>
-                      {row.note && <span style={{ color: GOLD, fontSize: '0.76rem' }}>{row.note}</span>}
-                    </label>
-                  )
-                })}
-                {marks.food && Number(pass.food?.eligible || 0) > 0 && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0 2px', flexWrap: 'wrap' }}>
-                    <span style={{ color: '#b9aecb', fontSize: '0.84rem' }}>Handed over</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max={Math.max(Number(pass.food?.members || 1) * 2, Number(pass.food?.eligible || 0))}
-                      value={foodCount}
-                      onChange={(e) => setFoodCount(Math.max(0, Number(e.target.value) || 0))}
-                      style={{ ...inputStyle, width: '92px', padding: '8px 10px' }}
-                    />
-                    <span style={{ color: '#8f83a6', fontSize: '0.78rem' }}>
-                      entitled {pass.food?.eligible} · {pass.food?.members ?? pass.participants ?? 1} member{(pass.food?.members ?? pass.participants ?? 1) > 1 ? 's' : ''} on the docket
-                    </span>
+              <div style={{ flex: '1 1 100%' }}>
+                <div style={{ border: `1px solid ${LINE}`, borderRadius: '12px', overflow: 'hidden' }}>
+                  {mode !== 'arena' && (
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 64px', background: 'rgba(197,155,60,0.12)', padding: '7px 8px' }}>
+                      <div style={{ ...label, fontSize: '0.55rem' }}>Member</div>
+                      <div style={{ ...label, fontSize: '0.55rem', textAlign: 'center' }}>{mode === 'entry' ? 'Gatepass' : 'Food token'}</div>
+                    </div>
+                  )}
+
+                  {mode === 'arena' && <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '9px 8px', borderTop: `1px solid ${LINE}`, background: 'rgba(245,215,127,0.05)' }}>
+                    <span style={{ ...label, fontSize: '0.52rem' }}>Team arenas</span>
+                    {(pass.arenas || []).map((a) => {
+                      const on = Boolean(arenaTicks[a.event_id])
+                      const done = Boolean(a.today)
+                      return (
+                        <button
+                          key={a.event_id}
+                          type="button"
+                          disabled={done || !!busy}
+                          onClick={() => setArenaTicks((t) => ({ ...t, [a.event_id]: !t[a.event_id] }))}
+                          style={{
+                            padding: '4px 8px',
+                            borderRadius: '999px',
+                            border: `1px solid ${done || on ? 'rgba(155,227,168,0.55)' : 'rgba(197,155,60,0.4)'}`,
+                            background: done || on ? 'rgba(155,227,168,0.14)' : 'transparent',
+                            color: done || on ? GREEN : '#b9aecb',
+                            fontSize: '0.66rem',
+                            fontWeight: 600,
+                            cursor: done ? 'default' : 'pointer',
+                          }}
+                        >
+                          {done || on ? '\u2713 ' : '\u25cb '}{a.title}
+                          {done && a.today ? ` \u00b7 ${clock(a.today.at)}` : ''}
+                        </button>
+                      )
+                    })}
+                  </div>}
+
+                  {mode !== 'arena' && (pass.members || []).map((m) => {
+                    const gateDone = Boolean(m.gate)
+                    const foodDone = Boolean(m.food)
+                    const entitled = Boolean(m.food_entitled)
+                    const foodOn = entitled && !foodDone && Boolean(memberMarks[m.id]?.food)
+                    const gateOn = !gateDone && Boolean(memberMarks[m.id]?.gate)
+                    return (
+                      <div key={m.id} style={{ display: 'grid', gridTemplateColumns: '1fr 64px', alignItems: 'center', padding: '9px 8px', borderTop: `1px solid ${LINE}` }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '0.86rem', fontWeight: 600 }}>{m.name}</div>
+                          <div style={{ fontSize: '0.62rem', color: '#8f83a6', marginTop: '2px' }}>
+                            {m.is_lead ? 'lead' : `member ${m.member_no}`}
+                            {mode === 'entry'
+                              ? (gateDone ? ` \u00b7 in at ${clock(m.gate.at)}` : ' \u00b7 not in yet')
+                              : (foodDone ? ` \u00b7 token at ${clock(m.food.at)}` : entitled ? ' \u00b7 entitled' : ' \u00b7 hackathon only, no coupon')}
+                          </div>
+                        </div>
+
+                        <div style={{ textAlign: 'center' }}>
+                          {mode === 'entry' ? (
+                            <input
+                              type="checkbox"
+                              checked={gateDone || gateOn}
+                              disabled={gateDone || !!busy}
+                              onChange={(e) => setMemberMarks((s2) => ({ ...s2, [m.id]: { ...s2[m.id], gate: e.target.checked } }))}
+                              style={{ width: '20px', height: '20px', accentColor: GREEN }}
+                            />
+                          ) : entitled ? (
+                            <input
+                              type="checkbox"
+                              checked={foodDone || foodOn}
+                              disabled={foodDone || !!busy}
+                              onChange={(e) => setMemberMarks((s2) => ({ ...s2, [m.id]: { ...s2[m.id], food: e.target.checked } }))}
+                              style={{ width: '20px', height: '20px', accentColor: GREEN }}
+                            />
+                          ) : (
+                            <span style={{ fontSize: '0.55rem', color: '#8f83a6', lineHeight: 1.2, display: 'block' }}>\u2014<br />no coupon</span>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {mode === 'arena' && (
+                  <div style={{ fontSize: '0.7rem', color: '#8f83a6', marginTop: '8px' }}>
+                    Arena ticks are team level: one per arena the docket holds, set when the team goes in.
                   </div>
                 )}
+
                 <button
                   type="button"
-                  disabled={!!busy || (!marks.gate && !marks.arena && !marks.food)}
+                  disabled={!!busy}
                   onClick={submitMarks}
-                  style={{ padding: '16px 18px', borderRadius: '12px', border: 'none', background: GREEN, color: '#0b0514', fontWeight: 800, fontSize: '1rem', letterSpacing: '0.06em', cursor: busy ? 'wait' : 'pointer' }}
+                  style={{ marginTop: '10px', width: '100%', padding: '16px 18px', borderRadius: '12px', border: 'none', background: GREEN, color: '#0b0514', fontWeight: 800, fontSize: '1rem', letterSpacing: '0.06em', cursor: busy ? 'wait' : 'pointer' }}
                 >
                   {busy === 'marks' ? 'Saving\u2026' : 'SAVE'}
                 </button>

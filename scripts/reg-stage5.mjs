@@ -1,0 +1,17 @@
+import { chromium } from 'playwright'
+import fs from 'fs'
+const log = (m) => fs.appendFileSync('/tmp/reg-progress.log', new Date().toISOString() + ' ' + m + '\n')
+const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox', '--disable-gpu'] })
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2, storageState: '/tmp/reg-state.json' })
+const page = await ctx.newPage()
+await page.goto('https://www.yuktitsm.com/register', { waitUntil: 'load' })
+await page.waitForTimeout(4000)
+await page.locator('button:has-text("My docket"), a:has-text("My docket")').first().click()
+await page.waitForTimeout(4000)
+log('docket url ' + page.url())
+const t = await page.evaluate(() => document.body.innerText)
+fs.writeFileSync('/tmp/reg-docket.txt', t)
+await page.screenshot({ path: '/downloads/reg-12-docket.png' })
+const btns = await page.evaluate(() => [...document.querySelectorAll('button,a')].map((b) => (b.innerText || '').trim()).filter((x) => x && x.length < 40).slice(0, 30))
+log('actions: ' + JSON.stringify(btns))
+await browser.close()

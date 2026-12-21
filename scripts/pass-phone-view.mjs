@@ -1,0 +1,12 @@
+import { chromium } from 'playwright'
+const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox', '--disable-gpu'] })
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+const page = await ctx.newPage()
+await page.goto('http://localhost:5199/p/YKT-22B599', { waitUntil: 'load' })
+await page.waitForTimeout(5000)
+console.log('overflowX:', await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth))
+console.log('scrollW', await page.evaluate(() => document.documentElement.scrollWidth))
+await page.screenshot({ path: '/downloads/pass-phone-full.png', fullPage: true })
+await page.screenshot({ path: '/downloads/pass-phone.png' })
+console.log((await page.evaluate(() => document.body.innerText)).slice(0, 260).replace(/\n+/g, ' | '))
+await browser.close()

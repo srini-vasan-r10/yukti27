@@ -1,0 +1,12 @@
+import { chromium } from 'playwright'
+const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox', '--disable-gpu'] })
+const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } })
+page.on('console', (m) => console.log('CONSOLE', m.type(), m.text().slice(0, 300)))
+page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 400)))
+await page.goto('http://localhost:5199/p/YKT-22B599', { waitUntil: 'load' })
+await page.waitForTimeout(6000)
+console.log('BODY', (await page.evaluate(() => document.body.innerText)).slice(0, 600).replace(/\n/g, ' | '))
+console.log('HAS ypass', await page.evaluate(() => !!document.querySelector('.ypass')))
+console.log('ticket-view display', await page.evaluate(() => { const el = document.querySelector('.pass-ticket-view'); return el ? getComputedStyle(el).display : 'none-el' }))
+await page.screenshot({ path: '/tmp/debug-page.png', fullPage: true })
+await browser.close()

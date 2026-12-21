@@ -1,0 +1,11 @@
+import { chromium } from 'playwright'
+const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox', '--disable-gpu'] })
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+const page = await ctx.newPage()
+await page.goto('https://www.yuktitsm.com/no-such-page-xyz', { waitUntil: 'load' })
+await page.waitForTimeout(7000)
+const t = await page.evaluate(() => document.body.innerText)
+console.log('len', t.length)
+console.log(t.slice(0, 400).replace(/\n+/g, ' | '))
+console.log('has404:', t.includes('404'))
+await browser.close()

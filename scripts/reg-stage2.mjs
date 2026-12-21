@@ -1,0 +1,23 @@
+import { chromium } from 'playwright'
+import fs from 'fs'
+const log = (m) => fs.appendFileSync('/tmp/reg-progress.log', new Date().toISOString() + ' ' + m + '\n')
+const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox', '--disable-gpu'] })
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2, storageState: '/tmp/reg-state.json' })
+const page = await ctx.newPage()
+await page.goto('https://www.yuktitsm.com/register', { waitUntil: 'load' })
+await page.waitForTimeout(3500)
+log('stage2 url ' + page.url())
+const card = page.locator('text=THE APEX MANAGER').first()
+await card.click()
+await page.waitForTimeout(1200)
+await page.screenshot({ path: '/downloads/reg-05-arena-picked.png' })
+const buttons = await page.evaluate(() => [...document.querySelectorAll('button')].map((b) => (b.innerText || '').trim()).filter(Boolean).slice(0, 20))
+log('buttons after pick: ' + JSON.stringify(buttons))
+const cont = page.locator('button:has-text("Continue"), button:has-text("Next"), button:has-text("Details")').first()
+if (await cont.count()) { await cont.click(); await page.waitForTimeout(1500) }
+await page.screenshot({ path: '/downloads/reg-06-details.png' })
+const t = await page.evaluate(() => document.body.innerText)
+fs.writeFileSync('/tmp/reg-step2.txt', t)
+log('step2 text len ' + t.length)
+await ctx.storageState({ path: '/tmp/reg-state.json' })
+await browser.close()

@@ -1,0 +1,15 @@
+import { chromium } from 'playwright'
+const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox', '--disable-gpu'] })
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+const page = await ctx.newPage()
+const resp = []
+page.on('response', (r) => { if (r.url().includes('site_config')) resp.push(r.url().split('?')[0] + ' -> ' + r.status()) })
+await page.goto('https://www.yuktitsm.com/yk27-admin-6d4f21c9', { waitUntil: 'load' })
+await page.waitForTimeout(9000)
+console.log('url:', page.url())
+console.log('site_config calls:', JSON.stringify(resp))
+console.log('h1/h2:', await page.evaluate(() => [...document.querySelectorAll('h1,h2')].map((e) => e.innerText.slice(0, 60)).slice(0, 4)))
+console.log('has 404:', await page.evaluate(() => document.body.innerText.includes('ERROR 404')))
+console.log('body head:', (await page.evaluate(() => document.body.innerText)).slice(0, 300).replace(/\n+/g, ' | '))
+await page.screenshot({ path: '/downloads/console-route.png' })
+await browser.close()

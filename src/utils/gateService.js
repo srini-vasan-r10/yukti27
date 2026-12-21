@@ -118,3 +118,30 @@ export function dayLabel(iso) {
   if (Number.isNaN(d.getTime())) return key
   return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
+
+/** One member's mark: gate in, or a food token. */
+export async function markMember({ code, memberId, kind, issued, note, who }, token) {
+  return rpc(
+    'mark_member',
+    {
+      p_code: normalizePassCode(code) || null,
+      p_member_id: memberId,
+      p_kind: kind,
+      p_issued: kind === 'food' ? Number(issued || 1) : 1,
+      p_note: note || null,
+      p_name: who?.name || null,
+      p_regno: who?.regno || null,
+    },
+    token,
+  )
+}
+
+/** Records which counter this login took, so the admin side can see it. */
+export async function recordDeskSignin({ duty, name, regno, host }, token) {
+  return rpc('desk_signin', {
+    p_duty: duty,
+    p_name: name || null,
+    p_regno: regno || null,
+    p_host: host || null,
+  }, token)
+}
