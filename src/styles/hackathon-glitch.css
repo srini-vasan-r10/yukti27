@@ -178,3 +178,22 @@
     animation: none;
   }
 }
+
+/* the announcement's link: the words never stop scrambling */
+.glitch-link {
+  display: inline-block;
+  font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
+  letter-spacing: 0.01em;
+  color: #f5d77f;
+  text-shadow:
+    -1px 0 var(--glitch-magenta, #ff3df0),
+    1px 0 var(--glitch-cyan, #38f3ff);
+}
+
+.glitch-link.is-still {
+  text-shadow: none;
+}
+
+.glitch-link__arrow {
+  text-shadow: none;
+}

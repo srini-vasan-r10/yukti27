@@ -1,5 +1,20 @@
 [
   {
+    "id": "notif-mxxbdaij",
+    "title": "Hackathon will be announced soon.",
+    "message": "The flagship hackathon is not confirmed yet, so there is no registration for it and nothing to pay. The announcement will appear here.",
+    "time": "21 Dec 2026",
+    "type": "info",
+    "plain": true,
+    "links": [
+      {
+        "label": "See the hackathon brief",
+        "href": "/events/management#hackathon"
+      }
+    ],
+    "announcement": true
+  },
+  {
     "id": "notif-6",
     "title": "Ask Sumukha is live",
     "message": "The site has its own assistant now. Ask him about events, fees, team sizes or dates and he answers on the spot, any hour.",

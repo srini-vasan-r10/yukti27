@@ -250,3 +250,36 @@ export function GlitchPrice({ text, className = '' }) {
     </span>
   )
 }
+
+/**
+ * A link whose words never stop scrambling.
+ *
+ * The sentence above it is the plain truth; the link is the one thing that keeps
+ * running randomised, so it reads as a pointer to something not settled yet. It
+ * stays clickable and keeps its real destination.
+ */
+export function GlitchLink({ text, className = '' }) {
+  const value = typeof text === 'string' ? text : ''
+  const still = reducedMotion()
+  const [shown, setShown] = useState(() => (still ? value : scrambleOf(value)))
+
+  useEffect(() => {
+    if (still) return undefined
+    let glyphs = scrambleOf(value).split('')
+    const id = setInterval(() => {
+      glyphs = flipSome(glyphs, value)
+      setShown(glyphs.join(''))
+    }, 70)
+    return () => clearInterval(id)
+  }, [value, still])
+
+  return (
+    <span className={`glitch-link${still ? ' is-still' : ''} ${className}`.trim()}>
+      <span aria-hidden="true">{still ? value : shown}</span>
+      <span aria-hidden="true" className="glitch-link__arrow">
+        {' '}
+        &rarr;
+      </span>
+    </span>
+  )
+}

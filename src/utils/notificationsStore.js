@@ -7,6 +7,21 @@
  */
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
 
+/**
+ * A few notifications must read plainly, with no glitch on them at all: they are
+ * the sentences that tell people what is actually happening. A row can say so
+ * itself with plain = true; these ids do it for the shipped ones.
+ */
+const PLAIN_IDS = new Set(['notif-hackathon-announced', 'notif-mxxbdaij'])
+const ANNOUNCEMENT_IDS = new Set(['notif-hackathon-announced', 'notif-mxxbdaij'])
+
+export const isPlainNotification = (row) =>
+  Boolean(row && row.plain) || PLAIN_IDS.has(String((row && row.id) || ''))
+
+/** The deliberate announcement: its own card, plain words, and a link that never stops scrambling. */
+export const isAnnouncementNotification = (row) =>
+  Boolean(row && row.announcement) || ANNOUNCEMENT_IDS.has(String((row && row.id) || ''))
+
 export async function loadNotifications() {
   try {
     const res = await fetch(
@@ -24,6 +39,7 @@ export async function loadNotifications() {
           type: row.type,
           links: Array.isArray(row.links) ? row.links : [],
           highlight: Boolean(row.highlight),
+          plain: Boolean(row.plain),
         }))
       }
     }

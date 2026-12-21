@@ -15,7 +15,7 @@ const PassLookupPage = lazy(() => import('./pages/PassLookupPage'))
 const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import SponsorsThisYearPage from './pages/SponsorsThisYearPage'
 import WinnersPage from './pages/WinnersPage'
-import GlitchText, { Glitchify } from './components/GlitchText'
+import GlitchText, { Glitchify, GlitchLink } from './components/GlitchText'
 import GlitchStatus from './components/GlitchStatus'
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
@@ -23,7 +23,7 @@ import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notifi
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides, loadEvents, EVENTS } from './utils/eventsStore'
 import { useEdition, editionBadge, datesLong, rupees } from './utils/editionStore'
-import { loadNotifications } from './utils/notificationsStore'
+import { loadNotifications, isPlainNotification, isAnnouncementNotification } from './utils/notificationsStore'
 import { loadSponsors } from './utils/sponsorsStore'
 
 /**
@@ -477,20 +477,44 @@ export default function App() {
                   <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0 }}>No new notifications.</p>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: 'min(360px, calc(100vh - 140px))', overflowY: 'auto', paddingRight: '10px', scrollbarGutter: 'stable' }}>
-                    {notifications.map((n) => (
+                    {notifications.map((n) => {
+                      // One row is a deliberate announcement: its own card, plain words,
+                      // and a link that keeps scrambling. Everything else is a normal row.
+                      const announcement = isAnnouncementNotification(n)
+                      const plain = isPlainNotification(n) || announcement
+                      return (
                       <div
                         key={n.id}
                         onClick={primaryLink(n) ? () => openNotification(primaryLink(n)) : undefined}
                         onKeyDown={primaryLink(n) ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNotification(primaryLink(n)) } } : undefined}
                         role={primaryLink(n) ? 'link' : undefined}
                         tabIndex={primaryLink(n) ? 0 : undefined}
-                        style={{ padding: '8px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(197,155,60,0.15)', cursor: primaryLink(n) ? 'pointer' : 'default' }}
+                        style={{
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          background: announcement ? 'rgba(245,215,127,0.08)' : 'rgba(255,255,255,0.04)',
+                          border: announcement ? '1px solid rgba(245,215,127,0.5)' : '1px solid rgba(197,155,60,0.15)',
+                          borderLeft: announcement ? '3px solid #F5D77F' : undefined,
+                          cursor: primaryLink(n) ? 'pointer' : 'default'
+                        }}
                       >
+                        {announcement && (
+                          <span
+                            className="mono"
+                            style={{ display: 'block', color: '#F5D77F', fontSize: '0.58rem', letterSpacing: '0.2em', marginBottom: '5px' }}
+                          >
+                            ANNOUNCEMENT
+                          </span>
+                        )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '3px' }}>
-                          <strong style={{ color: '#F5D77F', fontSize: '0.8rem' }}><Glitchify text={n.title} /></strong>
+                          <strong style={{ color: '#F5D77F', fontSize: announcement ? '0.84rem' : '0.8rem' }}>
+                            {plain ? n.title : <Glitchify text={n.title} />}
+                          </strong>
                           <span style={{ color: '#94a3b8', fontSize: '0.68rem', whiteSpace: 'nowrap', flexShrink: 0, textAlign: 'right', minWidth: '62px', lineHeight: 1.6 }}>{n.time}</span>
                         </div>
-                        <p style={{ color: '#cbd5e1', fontSize: '0.76rem', margin: 0, lineHeight: 1.4 }}><Glitchify text={n.message} /></p>
+                        <p style={{ color: announcement ? '#e7dfd0' : '#cbd5e1', fontSize: '0.76rem', margin: 0, lineHeight: 1.4 }}>
+                          {plain ? n.message : <Glitchify text={n.message} />}
+                        </p>
                         {Array.isArray(n.links) && n.links.length > 0 && (
                           <span style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '5px' }}>
                             {n.links.map((l) => (
@@ -502,13 +526,14 @@ export default function App() {
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openNotification(l.href) } }}
                                 style={{ color: '#F5D77F', fontSize: '0.7rem', fontWeight: 700 }}
                               >
-                                {l.label} →
+                                {announcement ? <GlitchLink text={l.label} /> : `${l.label} \u2192`}
                               </span>
                             ))}
                           </span>
                         )}
                       </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </div>
