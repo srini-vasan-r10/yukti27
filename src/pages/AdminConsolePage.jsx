@@ -599,6 +599,14 @@ export default function AdminConsolePage() {
       } catch {
         /* keep the rosters already loaded */
       }
+      // Roles change outside this page (accounts added or removed in the
+      // database), so a refresh reloads them too; otherwise the Accounts tab
+      // keeps showing whoever was there when the page opened.
+      try {
+        setRoles(await fetchRoles(fresh.access_token))
+      } catch {
+        /* keep the accounts already loaded */
+      }
       return rows
     } catch (err) {
       setActionError(err.message || 'Could not reload the registrations.')
