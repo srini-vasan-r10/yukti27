@@ -119,6 +119,18 @@ export default function App() {
   })
   const [notifications, setNotifications] = useState([])
   const [notifOpen, setNotifOpen] = useState(false)
+  // The badge counts what this device has not opened yet, not every published
+  // notice: a signed-out visitor should not see "5" as if five things happened
+  // to them. Opening the bell clears it.
+  const [seenBell, setSeenBell] = useState(() => {
+    try {
+      const raw = localStorage.getItem('yk27.bell.seen')
+      return raw ? JSON.parse(raw) : []
+    } catch {
+      return []
+    }
+  })
+  const unseenCount = notifications.filter((n) => !seenBell.includes(n.id)).length
 
   // Development only: ?scroll=hackathon brings a section into frame, so the
   // clean state can be captured without the effect being forced open.
@@ -472,7 +484,19 @@ export default function App() {
           <div style={{ position: 'relative' }}>
             <button
               type="button"
-              onClick={() => setNotifOpen(!notifOpen)}
+              onClick={() => {
+                const next = !notifOpen
+                setNotifOpen(next)
+                if (next && notifications.length) {
+                  const ids = notifications.map((n) => n.id)
+                  setSeenBell(ids)
+                  try {
+                    localStorage.setItem('yk27.bell.seen', JSON.stringify(ids))
+                  } catch {
+                    /* private mode: the badge comes back next visit */
+                  }
+                }
+              }}
               aria-label="Notifications"
               style={{
                 position: 'relative',
@@ -490,7 +514,7 @@ export default function App() {
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
-              {notifications.length > 0 && (
+              {userSession && unseenCount > 0 && (
                 <span
                   style={{
                     position: 'absolute',
@@ -509,7 +533,7 @@ export default function App() {
                     border: '1.5px solid #0b0514'
                   }}
                 >
-                  {notifications.length}
+                  {unseenCount}
                 </span>
               )}
             </button>

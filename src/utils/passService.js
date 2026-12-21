@@ -67,7 +67,7 @@ export async function passUrl(code) {
 export async function fetchPassByCode(code) {
   if (!code) return null
   try {
-    return await rpc('get_pass_by_code', { p_code: code }, null)
+    return await rpc('pass_by_code', { p_code: code }, null)
   } catch {
     return null
   }
