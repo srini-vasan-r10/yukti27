@@ -3527,3 +3527,22 @@ body.yconsole-open .topbar{display:none}
   .yassist-halo,.yassist-typing span{animation:none}
   .yassist-launch:hover,.yassist-launch:focus-visible{transform:none}
 }
+
+/* The mark that says which edition the strip's partners are from. It sits with
+   the section label, not with the logos, and is deliberately smaller than them. */
+.sponsor-year-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  vertical-align:middle;
+}
+.sponsor-year-badge-mark{
+  height:24px;
+  width:auto;
+  opacity:.9;
+  filter:drop-shadow(0 0 10px rgba(197,155,60,.18));
+}
+@media (max-width:640px){
+  .sponsor-year-badge{gap:7px}
+  .sponsor-year-badge-mark{height:20px}
+}
