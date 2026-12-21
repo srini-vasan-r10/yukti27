@@ -1,27 +1,91 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 
 /**
- * YUKTI — winners, runners-up, timings and venues.
+ * YUKTI — results, as slides.
  *
- * Desktop only, and hidden: no nav link, no sitemap entry. The data lives in
- * public/results.json so the committee can edit it as a file; the page reads it
- * on load. An empty field reads as "To be announced", never as a guess.
+ * One event per slide, five seconds each, advancing on its own in the same
+ * order the events sit in public/results.json (which is the schedule order), so
+ * the deck runs 1:1 with the schedule and loops back to the first slide at the
+ * end. Built to be put on a projector at the venue: no site chrome, no nav.
+ *
+ * The data lives in public/results.json so the committee can edit it as a file;
+ * the page reads it on load. An empty field reads as "To be announced", never
+ * as a guess.
+ *
+ * Controls: click or Right steps forward, Left steps back, Escape leaves.
+ * It pauses while the pointer is over it, while the tab is hidden and while the
+ * window is blurred, and picks up where it left off.
  */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const SLIDE_MS = 5000
+const TICK_MS = 50
 
 function dayLabel(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''))
-  if (!m) return iso || 'To be announced'
+  if (!m) return ''
   return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`
 }
 
-const dash = (value) => (value && String(value).trim() ? value : 'To be announced')
+const filled = (value) => Boolean(value && String(value).trim())
+const dash = (value) => (filled(value) ? value : 'To be announced')
+
+function Slide({ event, index, total, dayText }) {
+  const winner = event.winner || {}
+  const runnerUp = event.runnerUp || {}
+  const kind = event.type === 'cul' ? 'Cultural' : event.type === 'man' ? 'Management' : ''
+  const facts = [dayText, event.time, filled(event.venue) ? event.venue : 'Venue to be announced'].filter(Boolean)
+
+  const winnerLine = filled(winner.name) ? winner.name : 'To be announced'
+  const runnerLine = filled(runnerUp.name) ? runnerUp.name : 'To be announced'
+
+  return (
+    <div className="wk-slide" key={event.id || index}>
+      <div className="wk-slide-head">
+        <span className="wk-kicker">YUKTI ’27 · Results</span>
+        <span className="wk-count">
+          {String(index + 1).padStart(2, '0')} <span>/ {String(total).padStart(2, '0')}</span>
+        </span>
+      </div>
+
+      <div className="wk-slide-body">
+        {kind && <span className="wk-kind">{kind}</span>}
+        <h1 className="wk-title">{event.title}</h1>
+        <p className="wk-facts">
+          {facts.map((fact, i) => (
+            <span key={i} className="wk-fact">
+              {fact}
+            </span>
+          ))}
+        </p>
+
+        <div className="wk-places">
+          <div className="wk-place">
+            <span className="wk-place-label">Winner</span>
+            <span className={`wk-place-name${filled(winner.name) ? '' : ' is-empty'}`}>{winnerLine}</span>
+            {filled(winner.college) && <span className="wk-place-meta">{winner.college}</span>}
+          </div>
+          <div className="wk-place">
+            <span className="wk-place-label">Runner-up</span>
+            <span className={`wk-place-name${filled(runnerUp.name) ? '' : ' is-empty'}`}>{runnerLine}</span>
+            {filled(runnerUp.college) && <span className="wk-place-meta">{runnerUp.college}</span>}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export default function WinnersPage({ onBackToHome }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
-  // Desktop only, as asked: the table needs the width, and the phone view of the
-  // rest of the site is not touched by this page at all.
+  const [index, setIndex] = useState(0)
+  const [elapsed, setElapsed] = useState(0)
+  const [hovered, setHovered] = useState(false)
+  const [tabHidden, setTabHidden] = useState(false)
+  const [focused, setFocused] = useState(true)
+
+  // Desktop only, as asked: the slides are made for a projector, and the phone
+  // view of the rest of the site is not touched by this page at all.
   const [wide, setWide] = useState(() =>
     typeof window === 'undefined' ? true : window.matchMedia('(min-width: 821px)').matches,
   )
@@ -40,82 +104,150 @@ export default function WinnersPage({ onBackToHome }) {
       .catch(() => setError('The results file could not be read.'))
   }, [])
 
-  const events = Array.isArray(data?.events) ? data.events : []
-  const days = Array.isArray(data?.days) && data.days.length
-    ? data.days
-    : [...new Set(events.map((e) => e.date).filter(Boolean))].map((date) => ({ date, label: dayLabel(date) }))
+  const events = useMemo(() => (Array.isArray(data?.events) ? data.events : []), [data])
+  const total = events.length
 
-  return (
-    <div className="subpage-wrapper" style={{ background: 'var(--bg)', position: 'relative' }}>
-      <div className="blueprint-top-bar">
-        <button className="back-breadcrumb-btn" onClick={onBackToHome}>
-          ← Return to YUKTI ’27 Confluence
-        </button>
-      </div>
+  const step = useCallback(
+    (delta) => {
+      if (!total) return
+      setElapsed(0)
+      setIndex((current) => (current + delta + total) % total)
+    },
+    [total],
+  )
 
-      {!wide && (
+  // The clock. It only accumulates while nothing is holding it, so a slide that
+  // was paused at 3.2s carries on from 3.2s rather than restarting.
+  const paused = hovered || tabHidden || !focused
+  useEffect(() => {
+    if (!wide || paused || total === 0) return undefined
+    const id = setInterval(() => {
+      setElapsed((ms) => {
+        const next = ms + TICK_MS
+        if (next >= SLIDE_MS) {
+          setIndex((current) => (current + 1) % total)
+          return 0
+        }
+        return next
+      })
+    }, TICK_MS)
+    return () => clearInterval(id)
+  }, [wide, paused, total])
+
+  // Pause when the tab goes away or the window loses focus.
+  useEffect(() => {
+    const onVisibility = () => setTabHidden(document.visibilityState === 'hidden')
+    const onBlur = () => setFocused(false)
+    const onFocus = () => setFocused(true)
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('blur', onBlur)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('blur', onBlur)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [])
+
+  // Hand stepping: click, arrows, Escape out.
+  useEffect(() => {
+    if (!wide) return undefined
+    const onKey = (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault()
+        step(1)
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault()
+        step(-1)
+      } else if (e.key === 'Escape') {
+        onBackToHome?.()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [wide, step, onBackToHome])
+
+  // No scrolling behind the deck.
+  useEffect(() => {
+    if (!wide) return undefined
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [wide])
+
+  if (!wide) {
+    return (
+      <div className="subpage-wrapper" style={{ background: 'var(--bg)', position: 'relative' }}>
+        <div className="blueprint-top-bar">
+          <button className="back-breadcrumb-btn" onClick={onBackToHome}>
+            ← Return to YUKTI ’27 Confluence
+          </button>
+        </div>
         <div className="blueprint-container" style={{ maxWidth: '560px' }}>
           <h1 style={{ fontSize: '1.5rem', margin: '6px 0 8px' }}>Results &amp; schedule</h1>
           <p style={{ color: '#b6a8cb' }}>
-            This page is built for the desktop view. Open it on a computer to see the full table.
+            This page runs as a slide show on a projector. Open it on a computer to see it.
           </p>
         </div>
-      )}
-
-      {wide && (
-      <div className="blueprint-container" style={{ maxWidth: '1080px' }}>
-        <h1 style={{ fontSize: '2.2rem', margin: '6px 0 4px' }}>Results &amp; Schedule</h1>
-        <p style={{ color: '#b6a8cb', marginBottom: '22px' }}>
-          Winners and runners-up, with each event’s timing and venue{data?.edition ? ` · ${data.edition} edition` : ''}.
-        </p>
-
-        {error && <p style={{ color: '#ff9d9d' }}>{error}</p>}
-        {!data && !error && <p style={{ color: '#b6a8cb' }}>Loading…</p>}
-
-        {days.map((day) => {
-          const list = events.filter((e) => e.date === day.date)
-          if (list.length === 0) return null
-          return (
-            <section key={day.date} style={{ marginBottom: '30px' }}>
-              <h2 style={{ fontSize: '1.05rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#F5D77F', marginBottom: '10px' }}>
-                {day.label} · {dayLabel(day.date)}
-              </h2>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-                  <thead>
-                    <tr>
-                      {['Event', 'Time', 'Venue', 'Winner', 'Runner-up'].map((h) => (
-                        <th key={h} style={{ textAlign: 'left', padding: '8px 10px', color: '#b6a8cb', fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase', borderBottom: '1px solid rgba(197,155,60,0.28)' }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {list.map((e) => (
-                      <tr key={e.id}>
-                        <td style={{ padding: '10px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-                          <strong>{e.title}</strong>
-                          <span style={{ color: '#8d81a0', marginLeft: '8px', fontSize: '0.78rem' }}>{e.type === 'cul' ? 'Cultural' : 'Management'}</span>
-                        </td>
-                        <td style={{ padding: '10px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>{dash(e.time)}</td>
-                        <td style={{ padding: '10px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>{dash(e.venue)}</td>
-                        <td style={{ padding: '10px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-                          {e.winner?.name ? <><strong>{e.winner.name}</strong>{e.winner.college ? <span style={{ color: '#8d81a0' }}> · {e.winner.college}</span> : null}</> : <span style={{ color: '#8d81a0' }}>To be announced</span>}
-                        </td>
-                        <td style={{ padding: '10px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-                          {e.runnerUp?.name ? <><strong>{e.runnerUp.name}</strong>{e.runnerUp.college ? <span style={{ color: '#8d81a0' }}> · {e.runnerUp.college}</span> : null}</> : <span style={{ color: '#8d81a0' }}>To be announced</span>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )
-        })}
-
-        {data && events.length === 0 && <p style={{ color: '#b6a8cb' }}>Nothing in the results file yet.</p>}
       </div>
-      )}
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="wk-stage">
+        <p className="wk-error">{error}</p>
+      </div>
+    )
+  }
+
+  if (!data) {
+    return (
+      <div className="wk-stage">
+        <p className="wk-error">Loading…</p>
+      </div>
+    )
+  }
+
+  if (total === 0) {
+    return (
+      <div className="wk-stage">
+        <p className="wk-error">Nothing in the results file yet.</p>
+      </div>
+    )
+  }
+
+  const event = events[index]
+  const dayText = dayLabel(event.date)
+  const progress = Math.min(100, (elapsed / SLIDE_MS) * 100)
+
+  return (
+    <div
+      className="wk-stage"
+      onClick={() => step(1)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      role="presentation"
+    >
+      <Slide event={event} index={index} total={total} dayText={dayText} />
+
+      <button
+        type="button"
+        className="wk-exit"
+        onClick={(e) => {
+          e.stopPropagation()
+          onBackToHome?.()
+        }}
+      >
+        ← YUKTI ’27
+      </button>
+
+      <div className="wk-progress" aria-hidden="true">
+        <div className="wk-progress-fill" style={{ width: `${progress}%` }} />
+      </div>
+      <div className="wk-hint">{paused ? 'Paused' : 'Auto-advancing · 5s'}</div>
     </div>
   )
 }

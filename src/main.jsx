@@ -5,6 +5,7 @@ import { cachedAdminConsolePath, loadAdminConsolePath } from './utils/siteConfig
 import './styles/global.css'
 import './styles/hero-fit.css'
 import './styles/polish.css'
+import './styles/winners-deck.css'
 
 const root = createRoot(document.getElementById('root'))
 
