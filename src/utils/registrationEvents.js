@@ -14,7 +14,7 @@ export const CULTURAL_REGISTRATION_EVENTS = eventsDataset.filter((ev) => ev.type
 export const REGISTRATION_EVENTS = [...MANAGEMENT_REGISTRATION_EVENTS, ...CULTURAL_REGISTRATION_EVENTS]
 
 /**
- * The hackathon is not confirmed, so it is not for sale.
+ * The hackathon is not open for entry yet, so it is not for sale.
  *
  * This is the single rule the whole registration path reads: the arena stays
  * listed and explained, but it can never be ticked, never becomes a docket

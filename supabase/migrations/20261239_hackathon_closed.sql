@@ -1,6 +1,6 @@
 -- YUKTI '27 — the hackathon cannot be registered for or paid for.
 --
--- The arena is not confirmed yet, so it is closed at the table, not only in the
+-- The arena is not open for entry yet, so it is closed at the table, not only in the
 -- interface: any path that tries to write a hackathon line - the site, a
 -- console, a hand-made call - is refused. Existing dockets are untouched.
 --
@@ -12,7 +12,7 @@ language plpgsql
 as $$
 begin
   if new.event_id = 'hackathon-nexus' then
-    raise exception 'The hackathon is not open for registration: it is not confirmed yet.'
+    raise exception 'The hackathon is not open for registration yet.'
       using errcode = 'check_violation';
   end if;
   return new;

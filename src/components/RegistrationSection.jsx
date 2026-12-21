@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import ReceiptModal from './ReceiptModal'
 import GlitchText from './GlitchText'
-import GlitchStatus from './GlitchStatus'
 import UpiPaymentPanel from './UpiPaymentPanel'
 import { generateRandomTeamName, suggestUniqueTeamName } from '../utils/teamNameGenerator'
 import { submitToGoogleSheets } from '../utils/googleSheetsService'
@@ -270,7 +269,7 @@ export default function RegistrationSection({
   const toggleEvent = (id) => {
     if (!isBookable(eventById(id))) {
       setError(
-        'The hackathon is not open for registration: it is not confirmed yet, so there is nothing to pay and no way to pay it.',
+        'The hackathon is not open for registration yet: it is coming soon, so there is nothing to pay and no way to pay it.',
       )
       return
     }
@@ -534,7 +533,7 @@ export default function RegistrationSection({
       aria-disabled="true"
       onClick={() =>
         setError(
-          'The hackathon is not open for registration: it is not confirmed yet, so there is nothing to pay and no way to pay it.',
+          'The hackathon is not open for registration yet: it is coming soon, so there is nothing to pay and no way to pay it.',
         )
       }
       style={{ cursor: 'not-allowed' }}
@@ -544,12 +543,10 @@ export default function RegistrationSection({
           <GlitchText text={event.title} />
         </span>
         <span className="reg-event-meta">{event.teamSize}</span>
-        <span style={{ fontSize: '0.72rem', marginTop: '2px', color: '#F5D77F' }}>
-          <GlitchStatus label="Hackathon" /> &middot; not open, nothing to pay
-        </span>
+        <span className="reg-closed-line">COMING SOON &middot; ENTRY NOT OPEN</span>
       </span>
       <span className="reg-event-fee mono" style={{ color: '#8b7fa6' }}>
-        Closed
+        Soon
       </span>
     </div>
   )

@@ -12,7 +12,7 @@
  *   public/events.json        every arena and cultural track: fee, team size,
  *                             prize, eligibility, POC, mode
  *   public/notifications.json the bell's announcements (dates, counts, what is
- *                             still to be announced)
+ *                             still open)
  *   src/utils/confluenceData.js  the site's own config: dates, venue, prize
  *                             pool, email, socials
  *   page components           the prose the pages actually show (intro copy)
@@ -124,12 +124,10 @@ if (Array.isArray(events)) {
       const bits = [`${e.num && !isHackathonRow ? e.num + '. ' : ''}${e.title}`]
       if (e.domain) bits.push(`domain: ${e.domain}`)
       if (e.teamSize) bits.push(`team size: ${e.teamSize}`)
-      // The hackathon's price is never published: the arena is not confirmed,
-      // and it cannot be registered for or paid for. The assistant must not
-      // quote a number for it.
-      if (isHackathonRow) {
-        bits.push('entry fee: not published, because the arena is not confirmed yet; it cannot be registered for or paid for')
-      } else if (e.fee) bits.push(`entry fee: ${e.fee}`)
+      // The hackathon's price is never published, and it cannot be registered
+      // for or paid for, so the facts carry no fee line for it at all: there is
+      // no number for the assistant to quote.
+      if (!isHackathonRow && e.fee) bits.push(`entry fee: ${e.fee}`)
       if (e.scheduleMeta?.date) bits.push(`date: ${prettyDate(e.scheduleMeta.date)}`)
       if (e.scheduleMeta?.reportingTime) bits.push(`reporting time: ${e.scheduleMeta.reportingTime}`)
       if (e.prizes) bits.push(`prize: ${e.prizes}`)

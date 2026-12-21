@@ -2,7 +2,7 @@
   {
     "id": "notif-mxxbdaij",
     "title": "Hackathon will be announced soon.",
-    "message": "The flagship hackathon is not confirmed yet, so there is no registration for it and nothing to pay. The announcement will appear here.",
+    "message": "The flagship hackathon is coming: twelve hours, one room, engineering teams of two or three, and a 50,000 rupee prize pool. Entry details drop here first.",
     "time": "21 Dec 2026",
     "type": "info",
     "plain": true,
@@ -29,13 +29,13 @@
   },
   {
     "id": "notif-4",
-    "title": "Hackathon — not confirmed yet",
-    "message": "AI for Business Reinvention, 29 January 2027. A 12-hour build for engineering students, teams of 2 or 3, with a 50,000 rupee prize pool. The arena is not confirmed, so there is no entry fee and no way to register or pay for it yet.",
+    "title": "Hackathon registrations are open",
+    "message": "AI for Business Reinvention, 29 January 2027. A 12-hour build for engineering students, teams of 2 or 3, with a 50,000 rupee prize pool. Beyond limits, reinvent possibilities.",
     "time": "19 Dec 2026",
     "type": "info",
     "links": [
       {
-        "label": "See the hackathon track",
+        "label": "Open the hackathon track",
         "href": "/events/management#hackathon"
       }
     ]

@@ -87,10 +87,12 @@ export default function GlitchText({
     setPhase(forced)
     if (forced === 'scramble') setShown(scrambleOf(value))
     // Bring the section into frame for the capture.
+    document.documentElement.style.scrollBehavior = 'auto'
     const bring = () => {
       const target = document.getElementById('hackathon')
       if (!target) return
-      window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY - 120)
+      target.scrollIntoView({ block: 'start', behavior: 'instant' })
+      window.scrollBy(0, -120)
     }
     ;[300, 900, 1600, 2400, 3200].forEach((ms) => setTimeout(bring, ms))
   }, [value])
@@ -209,10 +211,9 @@ export function Glitchify({ text, className = '' }) {
  * The hackathon's price, permanently encrypted.
  *
  * It never resolves: no beat of the real number, no reveal, nothing to read off
- * the page or off a screenshot. The arena is not confirmed, so the price is not
- * shown at all - and there is no way to pay it either (see registrationEvents
- * isBookable). Under reduced motion it holds one static mask instead of
- * flickering, so the number still never appears.
+ * the page or off a screenshot - and there is no way to pay it either (see
+ * registrationEvents isBookable). Under reduced motion it holds one static mask
+ * instead of flickering, so the number still never appears.
  */
 export function GlitchPrice({ text, className = '' }) {
   const value = typeof text === 'string' ? text : ''
@@ -245,7 +246,7 @@ export function GlitchPrice({ text, className = '' }) {
           whiteSpace: 'nowrap',
         }}
       >
-        Price withheld: the hackathon is not confirmed yet.
+        Price withheld.
       </span>
     </span>
   )

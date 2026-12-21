@@ -819,3 +819,12 @@
 .reg-event.is-closed .reg-event-title {
   color: #e9e2f5;
 }
+.reg-closed-line {
+  display: inline-block;
+  margin-top: 3px;
+  font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: #38f3ff;
+  text-shadow: -1px 0 rgba(255, 61, 240, 0.7), 1px 0 rgba(56, 243, 255, 0.7);
+}

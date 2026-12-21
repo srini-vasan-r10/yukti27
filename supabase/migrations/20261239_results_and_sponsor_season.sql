@@ -6,7 +6,7 @@
 --
 -- Events gain a venue and a start time, and a results table holds winners
 -- and runners-up. Both are empty until the committee fills them, and the
--- pages say "to be announced" rather than inventing anything.
+-- pages leave the field blank rather than inventing anything.
 --
 -- Safe to run twice.
 -- ====================================================================

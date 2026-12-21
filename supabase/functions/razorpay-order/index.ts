@@ -60,7 +60,7 @@ async function loadDocket(regId: string) {
 }
 
 /**
- * The hackathon is not confirmed, so it is not for sale. The site never lets it
+ * The hackathon is not open for entry yet, so it is not for sale. The site never lets it
  * into a docket, and this refuses any docket that carries it anyway - an order
  * for it cannot be created, and a payment for one cannot be verified.
  */
@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
           {
             ok: false,
             error:
-              'The hackathon is not open for registration: it is not confirmed yet. Nothing can be paid for it.',
+              'The hackathon is not open for registration yet. Nothing can be paid for it.',
           },
           409,
         )
@@ -212,7 +212,7 @@ Deno.serve(async (req) => {
           {
             ok: false,
             error:
-              'The hackathon is not open for registration: it is not confirmed yet. Nothing can be paid for it.',
+              'The hackathon is not open for registration yet. Nothing can be paid for it.',
           },
           409,
         )

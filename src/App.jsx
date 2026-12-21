@@ -16,7 +16,6 @@ const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import SponsorsThisYearPage from './pages/SponsorsThisYearPage'
 import WinnersPage from './pages/WinnersPage'
 import GlitchText, { Glitchify, GlitchLink } from './components/GlitchText'
-import GlitchStatus from './components/GlitchStatus'
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
@@ -86,9 +85,28 @@ export default function App() {
     if (!import.meta.env.DEV) return
     const where = new URLSearchParams(window.location.search).get('scroll')
     if (!where) return
+    document.documentElement.style.scrollBehavior = 'auto'
+    // The 3D hero canvas repaints over a scrolled page in a headless capture, so
+    // it is taken out of the frame for the shot. Capture only.
+    document.querySelectorAll('canvas.hero-canvas').forEach((el) => {
+      el.style.display = 'none'
+    })
+    // A headless capture of this page does not repaint over a scroll, so the
+    // sections above the target are taken out of the layout instead and the
+    // target lands at the top of the frame. Capture only.
     const bring = () => {
       const target = document.getElementById(where)
-      if (target) window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY - 120)
+      if (!target) return
+      let node = target
+      while (node && node.parentElement && node.parentElement !== document.body) {
+        let sibling = node.previousElementSibling
+        while (sibling) {
+          sibling.style.display = 'none'
+          sibling = sibling.previousElementSibling
+        }
+        node = node.parentElement
+      }
+      window.scrollTo(0, 0)
     }
     ;[300, 900, 1600, 2400, 3200].forEach((ms) => setTimeout(bring, ms))
   }, [])
@@ -980,7 +998,6 @@ export default function App() {
                 <span className="home-hack-sub">
                   AI for Business Reinvention · teams of 2&ndash;3 · open to engineering students
                 </span>
-                <GlitchStatus label="Hackathon" />
               </div>
               <div className="home-hack-strip-side">
                 <div className="home-hack-prize">

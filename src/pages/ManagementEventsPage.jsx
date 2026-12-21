@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import { MANAGEMENT_EVENTS, HACKATHON_EVENT } from '../utils/confluenceData'
 import HackathonConsole from '../components/HackathonConsole'
 import GlitchText, { GlitchPrice } from '../components/GlitchText'
-import GlitchStatus from '../components/GlitchStatus'
 
 export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOpenRegister }) {
   const [selectedDomain, setSelectedDomain] = useState('All')
@@ -116,7 +115,6 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   <GlitchText text="Flagship hackathon · shown on its own" />
                 </p>
                 <GlitchText as="h2" className="hk-title" id="hackathon-title" text="Hackathon" />
-                <p className="hk-status-line"><GlitchStatus label="Hackathon" /></p>
                 <p className="hk-theme">{HACKATHON_EVENT.domain || 'AI for Business Reinvention'}</p>
                 <p className="hk-tag">// {HACKATHON_EVENT.tagline || 'Beyond limits, reinvent possibilities'}</p>
                 <p className="hk-note">
@@ -149,7 +147,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 <dl className="hk-rows">
                   <div className="hk-row">
                     <dt className="hk-mono">Date</dt>
-                    <dd>{hackDate || 'To be announced'}</dd>
+                    <dd>{hackDate || '29 January 2027'}</dd>
                   </div>
                   <div className="hk-row">
                     <dt className="hk-mono">Duration</dt>
