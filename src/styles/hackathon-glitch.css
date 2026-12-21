@@ -252,3 +252,11 @@
   .glitch-zone.is-glitching { animation: none; }
   .glitch-zone.is-glitching::after { animation: none; opacity: 0.3; }
 }
+
+/* ═══ THE BELL'S HACKATHON ROW ══════════════════════════════════════════════
+   The same burst as the section, run inside one notification row: title, body,
+   date line and link all take it, then a second of the real text, round again. */
+
+.notif-glitch-row.is-glitching::after {
+  border-radius: 8px;
+}

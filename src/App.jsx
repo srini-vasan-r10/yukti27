@@ -533,9 +533,16 @@ export default function App() {
                       // and a link that keeps scrambling. Everything else is a normal row.
                       const announcement = isAnnouncementNotification(n)
                       const plain = isPlainNotification(n) || announcement
+                      // The hackathon's own notification row glitches whole - title, body,
+                      // date line and link - the way the section does, and keeps going while
+                      // the bell is open, with only a second of clean text between bursts.
+                      const glitchWhole = !plain && /hackathon/i.test(String(n.title || ''))
+                      const Row = glitchWhole ? GlitchZone : 'div'
                       return (
-                      <div
+                      <Row
                         key={n.id}
+                        cycle={glitchWhole ? { burst: 1600, clean: 1000 } : undefined}
+                        className={glitchWhole ? 'notif-glitch-row' : undefined}
                         onClick={primaryLink(n) ? () => openNotification(primaryLink(n)) : undefined}
                         onKeyDown={primaryLink(n) ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNotification(primaryLink(n)) } } : undefined}
                         role={primaryLink(n) ? 'link' : undefined}
@@ -559,12 +566,12 @@ export default function App() {
                         )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '3px' }}>
                           <strong style={{ color: '#F5D77F', fontSize: announcement ? '0.84rem' : '0.8rem' }}>
-                            {plain ? n.title : <Glitchify text={n.title} />}
+                            {plain || glitchWhole ? n.title : <Glitchify text={n.title} />}
                           </strong>
                           <span style={{ color: '#94a3b8', fontSize: '0.68rem', whiteSpace: 'nowrap', flexShrink: 0, textAlign: 'right', minWidth: '62px', lineHeight: 1.6 }}>{n.time}</span>
                         </div>
                         <p style={{ color: announcement ? '#e7dfd0' : '#cbd5e1', fontSize: '0.76rem', margin: 0, lineHeight: 1.4 }}>
-                          {plain ? n.message : <Glitchify text={n.message} />}
+                          {plain || glitchWhole ? n.message : <Glitchify text={n.message} />}
                         </p>
                         {Array.isArray(n.links) && n.links.length > 0 && (
                           <span style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '5px' }}>
@@ -582,7 +589,7 @@ export default function App() {
                             ))}
                           </span>
                         )}
-                      </div>
+                      </Row>
                       )
                     })}
                   </div>
