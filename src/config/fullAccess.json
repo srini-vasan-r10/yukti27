@@ -1,0 +1,10 @@
+{
+  "$comment": "Full access: the accounts listed here get every counter (Entry, Food, Arena), the payment queue and the verify flow, on either host, whatever role they hold. Everyone else is limited to the duty they picked or their verifier role. To add someone, copy a line in \"fullAccess\" and change the email. After editing, run `node scripts/gen-full-access-sql.mjs` and apply the SQL it writes so the database agrees with this file.",
+  "fullAccess": [
+    {
+      "email": "srinivasanr_2513116@tsm.ac.in",
+      "name": "Srinivasan R",
+      "note": "owner, super admin"
+    }
+  ]
+}

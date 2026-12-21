@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { loadSession, ensureFreshSession, signOut, signIn, fetchMyRole, requestEmailCode, verifyEmailCode } from '../utils/supabaseAuth'
+import { recordDeskSignin } from '../utils/gateService'
+import fullAccessList from '../config/fullAccess.json'
 import GateScanDesk from '../components/GateScanDesk'
 import {
   listPendingPayments,
@@ -18,6 +20,69 @@ import {
  * one side, the screenshot they uploaded on the other. Approving runs the same
  * chain the console runs. Nothing else about the fest is on this page.
  */
+
+// Which counter this page is: the scan counters live on the volunteer host,
+// the payment checks on the verification host.
+const HOST = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : ''
+const IS_VERIFY_HOST = HOST.startsWith('verification.')
+const HOST_DUTIES = IS_VERIFY_HOST
+  ? [{ id: 'payments', text: 'Payments to check' }]
+  : [
+      { id: 'entry', text: 'Entry' },
+      { id: 'food', text: 'Food' },
+      { id: 'arena', text: 'Arena' },
+    ]
+const ALL_DUTIES = [
+  { id: 'entry', text: 'Entry' },
+  { id: 'food', text: 'Food' },
+  { id: 'arena', text: 'Arena' },
+  { id: 'payments', text: 'Payments to check' },
+]
+const dutiesFor = (full) => (full ? ALL_DUTIES : HOST_DUTIES)
+
+// Each host admits only its own kind of account. A desk login cannot work the
+// payment queue, and a verification login cannot open a scan counter.
+const DESK_ROLES = ['volunteer', 'super_admin']
+const VERIFY_ROLES = ['verifier', 'treasurer', 'joint_treasurer', 'super_admin']
+const SHIFT_MS = 24 * 60 * 60 * 1000
+const SHIFT_KEY = 'yk27.desk.since'
+const shiftStarted = () => {
+  try {
+    return Number(localStorage.getItem(SHIFT_KEY) || 0)
+  } catch {
+    return 0
+  }
+}
+const startShift = () => {
+  try {
+    if (!shiftStarted()) localStorage.setItem(SHIFT_KEY, String(Date.now()))
+  } catch {
+    /* private mode: the shift runs until the tab closes */
+  }
+}
+const endShift = () => {
+  try {
+    localStorage.removeItem(SHIFT_KEY)
+  } catch {
+    /* nothing to clear */
+  }
+}
+const shiftOver = () => {
+  const since = shiftStarted()
+  return since > 0 && Date.now() - since > SHIFT_MS
+}
+
+// src/config/fullAccess.json is the one list of accounts that may work every
+// counter on either host. Add a line there; nothing else changes.
+const FULL_ACCESS = new Set(
+  (fullAccessList.fullAccess || []).map((row) => String(row.email || '').trim().toLowerCase()),
+)
+const isFullAccess = (email) => FULL_ACCESS.has(String(email || '').trim().toLowerCase())
+
+const ALLOWED_ROLES = IS_VERIFY_HOST ? VERIFY_ROLES : DESK_ROLES
+const WRONG_ROLE = IS_VERIFY_HOST
+  ? 'This account is not a verification account.'
+  : 'This account is not a volunteer account.'
 
 const money = (value) => {
   const n = Number(value)
@@ -68,7 +133,18 @@ export default function VolunteerVerifyPage() {
   const [note, setNote] = useState('')
   const [shot, setShot] = useState({})
   const [loading, setLoading] = useState(false)
-  const [tab, setTab] = useState('scan')
+  const [tab, setTab] = useState(IS_VERIFY_HOST ? 'payments' : 'scan')
+  // The counter is picked once at sign-in and kept with the session: one
+  // volunteer, one job. The other counters are not shown at all.
+  const [duty, setDuty] = useState(() => {
+    try {
+      return localStorage.getItem('yk27.desk.duty') || ''
+    } catch {
+      return ''
+    }
+  })
+  const [dutyPick, setDutyPick] = useState(IS_VERIFY_HOST ? 'payments' : 'entry')
+  const fullAccess = isFullAccess(session?.email || usernameToEmail(username))
 
   // The desk is its own page: the marketing header and footer would only get in
   // the way of a volunteer working through a queue.
@@ -104,6 +180,18 @@ export default function VolunteerVerifyPage() {
   useEffect(() => {
     const saved = loadSession()
     if (!saved) return
+    if (shiftOver()) {
+      ;(async () => {
+        await signOut(saved).catch(() => {})
+        setSession(null)
+        setRole(null)
+        setDuty('')
+        endShift()
+        setNotice('Your 24 hours at the desk are up. Sign in again to carry on.')
+      })()
+      return
+    }
+    startShift()
     setSession(saved)
     ;(async () => {
       try {
@@ -145,9 +233,9 @@ export default function VolunteerVerifyPage() {
         }
         const next = await signIn(mail, password)
         const row = await fetchMyRole(next.access_token)
-        if (!row || !['volunteer', 'super_admin', 'treasurer', 'joint_treasurer'].includes(row.role)) {
+        if (!fullAccess && (!row || !ALLOWED_ROLES.includes(row.role))) {
           await signOut(next)
-          throw new Error('This account is not a volunteer account.')
+          throw new Error(WRONG_ROLE)
         }
         setSession(next)
         setRole(row.role)
@@ -172,10 +260,10 @@ export default function VolunteerVerifyPage() {
       const next = await verifyEmailCode(mail, code)
       setSession(next)
       const row = await fetchMyRole(next.access_token)
-      if (!row || !['volunteer', 'super_admin', 'treasurer', 'joint_treasurer'].includes(row.role)) {
+      if (!fullAccess && (!row || !ALLOWED_ROLES.includes(row.role))) {
         await signOut(next)
         setSession(null)
-        throw new Error('This account is not a volunteer account.')
+        throw new Error(WRONG_ROLE)
       }
       setRole(row.role)
       setCode('')
@@ -193,6 +281,25 @@ export default function VolunteerVerifyPage() {
       setBusy('')
     }
   }
+
+  useEffect(() => {
+    if (!session || !role || duty) return
+    const picked = dutyPick
+    const finish = () => {
+      startShift()
+      setDuty(picked)
+      setTab(picked === 'payments' ? 'payments' : 'scan')
+      try {
+        localStorage.setItem('yk27.desk.duty', picked)
+      } catch {
+        /* private mode: the pick lasts for this visit */
+      }
+    }
+    recordDeskSignin({ duty: picked, name: myName, regno: myRegno, host: HOST }, session.access_token)
+      .then(finish)
+      .catch(finish)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, role])
 
   const openDocket = async (docket) => {
     setError('')
@@ -266,6 +373,16 @@ export default function VolunteerVerifyPage() {
           <p style={{ color: '#b9aecb', fontSize: '0.86rem', margin: '0 0 20px' }}>
             Volunteer sign-in. Scan passes at the gate, and approve the payments you have checked.
           </p>
+          <div style={{ ...label, marginTop: '4px', marginBottom: '6px' }}>Which counter are you on?</div>
+          <select
+            value={dutyPick}
+            onChange={(e) => setDutyPick(e.target.value)}
+            style={{ ...inputStyle, marginBottom: '12px' }}
+          >
+            {dutiesFor(isFullAccess(usernameToEmail(username))).map((d) => (
+              <option key={d.id} value={d.id}>{d.text}</option>
+            ))}
+          </select>
           <input
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -354,6 +471,13 @@ export default function VolunteerVerifyPage() {
                 await signOut(session)
                 setSession(null)
                 setRole(null)
+                setDuty('')
+                endShift()
+                try {
+                  localStorage.removeItem('yk27.desk.duty')
+                } catch {
+                  /* nothing to clear */
+                }
                 setQueue([])
                 setWho(null)
                 try {
@@ -370,10 +494,12 @@ export default function VolunteerVerifyPage() {
         </div>
 
         <div style={{ display: 'flex', gap: '8px', marginTop: '18px', flexWrap: 'wrap' }}>
-          {[
-            { id: 'scan', text: 'Gate scan' },
-            { id: 'payments', text: 'Payments to check' },
-          ].map((t) => (
+          {(fullAccess
+            ? [{ id: 'scan', text: 'Gate scan' }, { id: 'payments', text: 'Payments to check' }]
+            : duty === 'payments'
+              ? [{ id: 'payments', text: 'Payments to check' }]
+              : [{ id: 'scan', text: duty ? `${duty.charAt(0).toUpperCase()}${duty.slice(1)} counter` : 'Gate scan' }]
+          ).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -394,7 +520,7 @@ export default function VolunteerVerifyPage() {
           ))}
         </div>
 
-        {tab === 'scan' && <GateScanDesk session={session} who={who} />}
+        {tab === 'scan' && <GateScanDesk session={session} who={who} duty={fullAccess ? '' : duty} />}
 
         {tab === 'payments' && (
           <>
