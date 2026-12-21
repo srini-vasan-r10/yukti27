@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ensureFreshSession } from '../utils/supabaseAuth'
-import { DENY_REASONS, dayLabel, deskLookup, normalizePassCode, reasonLabel, recordEntry } from '../utils/gateService'
+import { DENY_REASONS, dayLabel, deskLookup, issueFoodToken, normalizePassCode, reasonLabel, recordEntry } from '../utils/gateService'
 import useQrScanner from '../hooks/useQrScanner'
 
 /**
@@ -65,6 +65,20 @@ export default function GateScanDesk({ session, who }) {
   const [reason, setReason] = useState('')
   const [note, setNote] = useState('')
   const [manual, setManual] = useState('')
+  // The arena this login is scanning for. It is picked once when the volunteer
+  // opens the desk and remembered on the device, because an events team stands
+  // at one arena for the whole shift.
+  const [arena, setArena] = useState(() => {
+    try {
+      const raw = localStorage.getItem('yk27.desk.arena')
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })
+  const [arenaOptions, setArenaOptions] = useState([])
+  const [marks, setMarks] = useState({ gate: true, arena: true, food: false })
+  const [foodCount, setFoodCount] = useState(0)
   const startedRef = useRef(false)
 
   const scanner = useQrScanner({
@@ -87,9 +101,17 @@ export default function GateScanDesk({ session, who }) {
       setBusy('lookup')
       try {
         const fresh = (await ensureFreshSession(session)) || session
-        const found = await deskLookup(code, fresh.access_token)
+        const found = await deskLookup(code, fresh.access_token, arena?.event_id)
         if (found) {
           setPass(found)
+          const mine = arena ? (found.arenas || []).find((a) => String(a.event_id) === String(arena.event_id)) : null
+          const eligible = Number(found.food?.eligible || 0)
+          setFoodCount(eligible)
+          setMarks({
+            gate: !found.gate_today,
+            arena: Boolean(mine) && !mine.today,
+            food: eligible > 0 && !(found.food && found.food.any),
+          })
         } else {
           setPhase('unknown')
         }
@@ -101,7 +123,7 @@ export default function GateScanDesk({ session, who }) {
         setBusy('')
       }
     },
-    [resume, session],
+    [arena, resume, session],
   )
 
   useEffect(() => {
@@ -109,6 +131,33 @@ export default function GateScanDesk({ session, who }) {
     startedRef.current = true
     start()
   }, [start])
+
+  useEffect(() => {
+    let live = true
+    fetch(`${import.meta.env.BASE_URL || '/'}events.json`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list) => {
+        if (!live) return
+        const rows = (Array.isArray(list) ? list : list.events || [])
+          .filter((e) => e && e.id && e.title && !e.archived)
+          .map((e) => ({ event_id: e.id, title: e.title }))
+        setArenaOptions(rows)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [])
+
+  const pickArena = (next) => {
+    setArena(next)
+    try {
+      if (next) localStorage.setItem('yk27.desk.arena', JSON.stringify(next))
+      else localStorage.removeItem('yk27.desk.arena')
+    } catch {
+      /* private mode: the pick lasts for this visit */
+    }
+  }
 
   useEffect(() => () => stop(), [stop])
 
@@ -160,6 +209,76 @@ export default function GateScanDesk({ session, who }) {
       setBusy('')
     }
   }
+
+  /**
+   * One save, three facts. Each tick is its own row with its own volunteer, so
+   * the committee can see who took the gate entry and who handed over the
+   * tokens even when the same person did both.
+   */
+  const submitMarks = async () => {
+    setError('')
+    setBusy('marks')
+    const code = pass?.code || normalizePassCode(scanned)
+    const saved = []
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      if (marks.gate) {
+        const r = await recordEntry({ code, decision: 'allow', who, scanned, arena: null }, fresh.access_token)
+        saved.push({ fact: 'Gate entry', already: Boolean(r.already), at: r.entry?.at, by: r.entry?.volunteer })
+      }
+      if (marks.arena && arena) {
+        const r = await recordEntry({ code, decision: 'allow', who, scanned, arena }, fresh.access_token)
+        saved.push({ fact: `${arena.title} entry`, already: Boolean(r.already), at: r.entry?.at, by: r.entry?.volunteer })
+      }
+      if (marks.food) {
+        const r = await issueFoodToken({ code, who, issued: foodCount }, fresh.access_token)
+        saved.push({
+          fact: `Food tokens \u00d7 ${r.issued ?? foodCount}`,
+          already: Boolean(r.already),
+          at: r.token?.at,
+          by: r.token?.volunteer,
+          note: r.eligible !== undefined && Number(r.issued) !== Number(r.eligible) ? `entitled to ${r.eligible}` : '',
+        })
+      }
+      setOutcome({ kind: 'marks', name: pass?.name || '', code: code || '', marks: saved, day: pass?.day })
+      setPhase('done')
+      try {
+        navigator.vibrate?.(80)
+      } catch {
+        /* not a phone, or vibration is off */
+      }
+    } catch (err) {
+      setError(err.message || 'Those marks did not save.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const arenaBar = (
+    <div style={{ ...CARD, padding: '14px', marginTop: '18px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div>
+          <div style={label}>Scanning for</div>
+          <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px', color: arena ? '#EDE6F5' : RED }}>
+            {arena ? arena.title : 'Pick the arena you are at'}
+          </div>
+        </div>
+        <select
+          value={arena?.event_id || ''}
+          onChange={(e) => pickArena(arenaOptions.find((a) => a.event_id === e.target.value) || null)}
+          style={{ ...inputStyle, width: 'auto', minWidth: '220px' }}
+        >
+          <option value="">Pick an arena&hellip;</option>
+          {arenaOptions.map((a) => (
+            <option key={a.event_id} value={a.event_id}>{a.title}</option>
+          ))}
+        </select>
+      </div>
+      <div style={{ color: '#8f83a6', fontSize: '0.76rem', marginTop: '8px' }}>
+        Every scan is recorded against this arena, and it stays for this login until you change it.
+      </div>
+    </div>
+  )
 
   const cameraBox = (
     <div style={{ ...CARD, padding: '14px', marginTop: '18px' }}>
@@ -260,7 +379,9 @@ export default function GateScanDesk({ session, who }) {
 
   if (phase === 'done' && outcome) {
     const tone =
-      outcome.kind === 'allow'
+      outcome.kind === 'marks'
+        ? { color: GREEN, ring: 'rgba(155,227,168,0.55)', title: 'RECORDED' }
+        : outcome.kind === 'allow'
         ? { color: GREEN, ring: 'rgba(155,227,168,0.55)', title: 'ENTRY ALLOWED' }
         : outcome.kind === 'already'
           ? { color: GOLD, ring: 'rgba(245,215,127,0.55)', title: 'ALREADY ENTERED TODAY' }
@@ -301,6 +422,20 @@ export default function GateScanDesk({ session, who }) {
             First entry today was {clock(outcome.entry.at)} by {outcome.entry.volunteer || 'a volunteer'}. No second entry was written.
           </div>
         )}
+        {outcome.kind === 'marks' && (
+          <div style={{ margin: '14px auto 0', maxWidth: '380px', display: 'grid', gap: '6px', textAlign: 'left' }}>
+            {(outcome.marks || []).length === 0 && (
+              <div style={{ color: '#b9aecb', fontSize: '0.88rem', textAlign: 'center' }}>Nothing was ticked.</div>
+            )}
+            {(outcome.marks || []).map((m) => (
+              <div key={m.fact} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '0.88rem', color: m.already ? GOLD : '#EDE6F5' }}>
+                <span>{m.fact}</span>
+                <span style={{ color: '#b9aecb' }}>{m.already ? `already ${clock(m.at)}` : `saved ${clock(m.at)}`}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
         {outcome.kind === 'allow' && outcome.entry && (
           <div style={{ color: '#b9aecb', fontSize: '0.88rem', marginTop: '12px' }}>
             Recorded at {clock(outcome.entry.at)} by {outcome.entry.volunteer || 'a volunteer'}.
@@ -331,6 +466,7 @@ export default function GateScanDesk({ session, who }) {
   return (
     <div>
       {phase === 'scan' && cameraBox}
+      {phase !== 'done' && arenaBar}
 
       {phase === 'found' && busy === 'lookup' && (
         <div style={{ ...CARD, padding: '22px', marginTop: '18px', color: '#b9aecb' }}>Reading {normalizePassCode(scanned)}&hellip;</div>
@@ -404,14 +540,80 @@ export default function GateScanDesk({ session, who }) {
 
           {phase === 'found' && (
             <div style={{ display: 'flex', gap: '10px', marginTop: '18px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                disabled={!!busy}
-                onClick={() => submitDecision('allow')}
-                style={{ flex: '1 1 160px', padding: '16px 18px', borderRadius: '12px', border: 'none', background: GREEN, color: '#0b0514', fontWeight: 800, fontSize: '1rem', letterSpacing: '0.06em', cursor: busy ? 'wait' : 'pointer' }}
-              >
-                {busy === 'allow' ? 'Recording\u2026' : 'ALLOW'}
-              </button>
+              <div style={{ flex: '1 1 100%', display: 'grid', gap: '8px' }}>
+                {[
+                  { id: 'gate', text: `Gate entry \u00b7 ${pass.participants || 1} member${(pass.participants || 1) > 1 ? 's' : ''}`, note: pass.gate_today ? `already at ${clock(pass.gate_today.at)}` : '' },
+                  { id: 'arena', text: arena ? `${arena.title} entry` : 'Arena entry (pick an arena first)', note: (pass.arenas || []).find((a) => arena && String(a.event_id) === String(arena.event_id))?.today ? 'already today' : '' },
+                  {
+                    id: 'food',
+                    text: Number(pass.food?.eligible || 0) === 0
+                      ? 'No food tokens (hackathon has no token system)'
+                      : `Food tokens \u00d7 ${foodCount}`,
+                    note: pass.food?.any
+                      ? `already issued ${dayLabel(String(pass.food.any.day).slice(0, 10))}`
+                      : Number(pass.food?.eligible || 0) > 0
+                        ? `entitled ${pass.food.eligible} of ${pass.food?.members ?? pass.participants ?? 1} members`
+                        : '',
+                  },
+                ].map((row) => {
+                  const disabled =
+                    (row.id === 'arena' && !arena) ||
+                    (row.id === 'food' && Number(pass.food?.eligible || 0) === 0) ||
+                    Boolean(row.note.startsWith('already'))
+                  const on = marks[row.id]
+                  return (
+                    <label
+                      key={row.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        padding: '11px 13px',
+                        borderRadius: '10px',
+                        border: `1px solid ${on ? 'rgba(155,227,168,0.55)' : LINE}`,
+                        background: on ? 'rgba(155,227,168,0.09)' : 'rgba(255,255,255,0.02)',
+                        color: disabled ? '#6f6585' : '#EDE6F5',
+                        fontSize: '0.92rem',
+                        cursor: disabled ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={on && !disabled}
+                        disabled={disabled || !!busy}
+                        onChange={(e) => setMarks((m) => ({ ...m, [row.id]: e.target.checked }))}
+                        style={{ width: '18px', height: '18px', accentColor: GREEN }}
+                      />
+                      <span style={{ flex: 1 }}>{row.text}</span>
+                      {row.note && <span style={{ color: GOLD, fontSize: '0.76rem' }}>{row.note}</span>}
+                    </label>
+                  )
+                })}
+                {marks.food && Number(pass.food?.eligible || 0) > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0 2px', flexWrap: 'wrap' }}>
+                    <span style={{ color: '#b9aecb', fontSize: '0.84rem' }}>Handed over</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max={Math.max(Number(pass.food?.members || 1) * 2, Number(pass.food?.eligible || 0))}
+                      value={foodCount}
+                      onChange={(e) => setFoodCount(Math.max(0, Number(e.target.value) || 0))}
+                      style={{ ...inputStyle, width: '92px', padding: '8px 10px' }}
+                    />
+                    <span style={{ color: '#8f83a6', fontSize: '0.78rem' }}>
+                      entitled {pass.food?.eligible} \u00b7 {pass.food?.members ?? pass.participants ?? 1} member{(pass.food?.members ?? pass.participants ?? 1) > 1 ? 's' : ''} on the docket
+                    </span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={!!busy || (!marks.gate && !marks.arena && !marks.food)}
+                  onClick={submitMarks}
+                  style={{ padding: '16px 18px', borderRadius: '12px', border: 'none', background: GREEN, color: '#0b0514', fontWeight: 800, fontSize: '1rem', letterSpacing: '0.06em', cursor: busy ? 'wait' : 'pointer' }}
+                >
+                  {busy === 'marks' ? 'Saving\u2026' : 'SAVE'}
+                </button>
+              </div>
               <button
                 type="button"
                 disabled={!!busy}

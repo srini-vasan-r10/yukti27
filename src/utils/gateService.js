@@ -51,19 +51,27 @@ export function normalizePassCode(raw) {
   return text.trim().toUpperCase()
 }
 
-/** Everything about the docket behind a code, plus today's entry if any. */
-export async function deskLookup(code, token) {
+/**
+ * Everything about the docket behind a code, plus the gate's entry today, every
+ * arena the pass holds with its own entry today, and the food token.
+ */
+export async function deskLookup(code, token, arenaId) {
   const clean = normalizePassCode(code)
   if (!clean) return null
-  return rpc('desk_lookup_pass', { p_code: clean }, token)
+  return rpc('desk_lookup_pass', { p_code: clean, p_arena_id: arenaId || null }, token)
 }
 
-/** Records the decision. Throws with the database's own words when it refuses. */
-export async function recordEntry({ code, decision, reason, note, who, scanned }, token) {
+/**
+ * Records one fact: the gate's entry (no arena), or an arena's entry. Throws
+ * with the database's own words when it refuses.
+ */
+export async function recordEntry({ code, decision, reason, note, who, scanned, arena }, token) {
   return rpc(
-    'record_gate_entry',
+    'record_arena_entry',
     {
       p_code: normalizePassCode(code) || null,
+      p_arena_id: arena?.event_id || null,
+      p_arena_title: arena?.title || null,
       p_decision: decision,
       p_reason: decision === 'deny' ? reason || null : null,
       p_note: note || null,
@@ -75,10 +83,26 @@ export async function recordEntry({ code, decision, reason, note, who, scanned }
   )
 }
 
+/** Hands over the food token and records who took it. */
+export async function issueFoodToken({ code, note, who, issued }, token) {
+  return rpc(
+    'issue_food_token',
+    {
+      p_code: normalizePassCode(code) || null,
+      p_issued: Number.isFinite(Number(issued)) ? Number(issued) : null,
+      p_name: who?.name || null,
+      p_regno: who?.regno || null,
+      p_note: note || null,
+    },
+    token,
+  )
+}
+
 export const DENY_REASONS = [
   { id: 'wrong_code', label: 'Wrong code', hint: 'The QR is not a YUKTI pass, or it will not read.' },
   { id: 'unpaid', label: 'Not paid', hint: 'The docket is still waiting for its payment to be checked.' },
   { id: 'not_a_delegate', label: 'Not a delegate', hint: 'No docket carries this code.' },
+  { id: 'wrong_arena', label: 'Not in this arena', hint: 'The pass does not hold this arena.' },
   { id: 'other', label: 'Other', hint: 'Anything else. Say what in the note.' },
 ]
 
