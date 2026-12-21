@@ -192,6 +192,8 @@
 .pass-page .pass-shell { display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .pass-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .pass-page .pass-shell { overflow-x: auto; max-width: 100%; }
+.pass-page:has(.pdesk) { padding-left: 0; padding-right: 0; }
+.pass-page .pass-shell:has(.pdesk) { max-width: none; overflow: visible; }
 
 @media (max-width: 600px) {
   .pass-page { padding: 92px 18px max(32px, env(safe-area-inset-bottom)); }
@@ -653,4 +655,207 @@
 .pwin {
   box-shadow: none;
   border: 1px solid rgba(232, 197, 122, 0.22);
+}
+
+/* ═══ authentic macOS chrome: grey, translucent, no brand colour ═════════════ */
+
+.pwin {
+  border: none;
+  border-radius: 11px;
+  background: #1C1C1E;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 26px 70px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.pwin-bar {
+  height: 38px;
+  padding: 0 12px;
+  background: rgba(48, 48, 51, 0.97);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.pwin-lights {
+  gap: 8px;
+  width: 76px;
+  align-items: center;
+}
+
+.pwin-light {
+  width: 12px;
+  height: 12px;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+}
+
+.pwin-title {
+  gap: 6px;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #D9D9DC;
+}
+
+.pwin-doc {
+  position: relative;
+  display: inline-block;
+  width: 13px;
+  height: 15px;
+  border-radius: 2px;
+  background: #E8E8EA;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.3);
+}
+
+.pwin-doc-fold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 5px;
+  height: 5px;
+  background: #B9B9BE;
+  border-radius: 0 2px 0 0;
+}
+
+.pwin-bar-tail { width: 76px; }
+
+.pwin-body {
+  padding: 12px;
+  background: #1C1C1E;
+}
+
+@media (max-width: 620px) {
+  .pwin-bar { height: 34px; padding: 0 10px; }
+  .pwin-lights { gap: 6px; width: 62px; }
+  .pwin-light { width: 10px; height: 10px; }
+  .pwin-bar-tail { width: 62px; }
+  .pwin-title { font-size: 12px; }
+}
+
+/* ═══ the desktop the window sits on ════════════════════════════════════════ */
+
+.pdesk {
+  position: relative;
+  width: 1440px;
+  height: 810px;
+  max-width: none;
+  overflow: hidden;
+  background: #0B0712;
+  border-radius: 0;
+}
+
+.pdesk-art {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 560px;
+  object-fit: cover;
+  object-position: left center;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.pmenu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: rgba(26, 20, 34, 0.78);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  color: #E9E4EF;
+}
+
+.pmenu-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.pmenu-app { font-weight: 700; }
+
+.pmenu-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pmenu-time { font-variant-numeric: tabular-nums; }
+
+.pdesk-stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 26px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 88px;
+}
+
+.pdock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.pdock-shelf {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.pdock-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.pdock-divider {
+  width: 1px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.18);
+  display: block;
+  align-self: center;
+}
+
+.pdock-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.pdock-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  display: block;
+}
+
+/* below the stage's natural width the desktop frame would crowd the card:
+   keep the window, drop the OS furniture */
+@media (max-width: 1199px) {
+  .pdesk { width: 100%; height: auto; min-height: 0; background: #0B0712; }
+  .pdesk-art { width: 46%; opacity: 0.4; }
+  .pmenu { display: none; }
+  .pdesk-stage { position: relative; top: 0; padding: 12px; }
+  .pdock { display: none; }
 }
