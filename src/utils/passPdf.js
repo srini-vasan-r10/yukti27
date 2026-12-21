@@ -54,10 +54,38 @@ async function waitForQr(host) {
   while (Date.now() < deadline) {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     const canvas = host.querySelector('canvas')
-    if (canvas && canvas.width > 0 && inkOf(canvas) > 200) return
+    if (canvas && canvas.width > 0 && inkOf(canvas) > 200) return canvas
     await new Promise((resolve) => setTimeout(resolve, 40))
   }
   throw new Error('The QR did not draw.')
+}
+
+/**
+ * Hand the capture an image, not a canvas.
+ *
+ * A canvas copy depends on the capturing library reading pixels back, and on
+ * some machines that came out as an empty white square with the code missing -
+ * the one thing a pass cannot lose. Once the modules are painted, each QR
+ * canvas is frozen to a data URL and swapped for an <img> of the same size, so
+ * the PDF carries the same pixels the screen shows.
+ */
+function freezeQrCanvases(host) {
+  host.querySelectorAll('canvas').forEach((canvas) => {
+    try {
+      const dataUrl = canvas.toDataURL('image/png')
+      if (!dataUrl || dataUrl.length < 200) return
+      const img = document.createElement('img')
+      img.src = dataUrl
+      img.alt = ''
+      img.width = canvas.width
+      img.height = canvas.height
+      const rect = canvas.getBoundingClientRect()
+      img.style.cssText = `display:block;width:${Math.round(rect.width)}px;height:${Math.round(rect.height)}px;`
+      canvas.replaceWith(img)
+    } catch {
+      /* a canvas that cannot be read stays as it is */
+    }
+  })
 }
 
 export async function renderPassPdf(pass, passUrl) {
@@ -71,9 +99,11 @@ export async function renderPassPdf(pass, passUrl) {
   const root = createRoot(host)
   root.render(React.createElement(TicketPass, { pass, passUrl: target }))
   try {
-    // The QR paints after React commits; the capture waits for it.
+    // The QR paints after React commits; the capture waits for it, then takes
+    // it as a frozen image so the PDF can never lose the code.
     await waitForQr(host)
-    await new Promise((resolve) => setTimeout(resolve, 120))
+    freezeQrCanvases(host)
+    await new Promise((resolve) => setTimeout(resolve, 160))
     const box = { width: host.offsetWidth, height: host.offsetHeight }
     const canvas = await html2canvas(host, {
       backgroundColor: '#0b0514',

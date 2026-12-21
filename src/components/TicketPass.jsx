@@ -163,12 +163,36 @@ export default function TicketPass({ pass, passUrl }) {
       </div>
 
       {/* ── perforation ─────────────────────────────────────── */}
-      <div style={{ position: 'relative', width: '2px', flex: '0 0 auto', background: `repeating-linear-gradient(to bottom, ${INK_SOFT} 0 7px, transparent 7px 14px)` }}>
+      {/* The tear is drawn from plain elements, not a CSS gradient: the PDF is a
+          canvas capture, and repeating-linear-gradient does not survive it. The
+          notches, the scissors and the dashes all sit on the column's centre
+          line, so they line up at any render size. */}
+      <div
+        style={{
+          position: 'relative',
+          width: '20px',
+          flex: '0 0 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '6px 0',
+        }}
+      >
+        {Array.from({ length: 34 }).map((_, i) => (
+          <span
+            key={`tear-${i}`}
+            aria-hidden="true"
+            style={{ width: '2px', height: '6px', borderRadius: '1px', background: INK_SOFT, opacity: 0.75 }}
+          />
+        ))}
         <span
+          aria-hidden="true"
           style={{
             position: 'absolute',
-            top: '-6px',
-            left: '-7px',
+            top: '-8px',
+            left: '50%',
+            marginLeft: '-8px',
             width: '16px',
             height: '16px',
             borderRadius: '50%',
@@ -176,10 +200,12 @@ export default function TicketPass({ pass, passUrl }) {
           }}
         />
         <span
+          aria-hidden="true"
           style={{
             position: 'absolute',
-            bottom: '-6px',
-            left: '-7px',
+            bottom: '-8px',
+            left: '50%',
+            marginLeft: '-8px',
             width: '16px',
             height: '16px',
             borderRadius: '50%',
@@ -187,10 +213,12 @@ export default function TicketPass({ pass, passUrl }) {
           }}
         />
         <span
+          aria-hidden="true"
           style={{
             position: 'absolute',
             top: '22px',
-            left: '-14px',
+            left: '50%',
+            marginLeft: '-13px',
             width: '26px',
             height: '26px',
             borderRadius: '50%',
@@ -199,12 +227,16 @@ export default function TicketPass({ pass, passUrl }) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '14px',
-            color: INK_SOFT,
-            transform: 'rotate(180deg)',
           }}
         >
-          ✂
+          {/* A drawn scissors, blades pointing down along the perforation: the
+              glyph lies sideways and reads as a smudge once rotated. */}
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={INK_SOFT} strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+            <circle cx="7" cy="4.4" r="2.4" />
+            <circle cx="17" cy="4.4" r="2.4" />
+            <line x1="8.4" y1="6.6" x2="14.4" y2="20.2" />
+            <line x1="15.6" y1="6.6" x2="9.6" y2="20.2" />
+          </svg>
         </span>
       </div>
 
