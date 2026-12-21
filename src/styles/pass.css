@@ -859,3 +859,32 @@
   .pdesk-stage { position: relative; top: 0; padding: 12px; }
   .pdock { display: none; }
 }
+
+/* the window sits on the page itself: no desktop, no menu bar, no dock */
+
+.pwin-stage {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 8px 0 4px;
+  display: flex;
+  justify-content: center;
+}
+
+.pwin-stage .pwin { margin: 0; }
+
+/* a short pass page should not stretch to a full screen on a phone */
+@media (max-width: 600px) {
+  .pass-page:has(.pass-mobile-view) { min-height: 0; }
+  .pwin-stage { padding: 0; }
+}
+
+.pass-mobile-utr {
+  color: var(--muted);
+  font: 600 0.72rem/1.4 'Courier New', monospace;
+  letter-spacing: 0.14em;
+  text-align: center;
+}
+
+/* the pass page ends where its content ends, on every width */
+.pass-page:has(.pwin-stage) { min-height: 0; padding-bottom: 56px; }

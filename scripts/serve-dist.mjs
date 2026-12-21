@@ -7,7 +7,6 @@ http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x')
   let f = path.join(root, decodeURIComponent(u.pathname))
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(root, 'index.html')
-  const body = fs.readFileSync(f)
   res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' })
-  res.end(body)
+  res.end(fs.readFileSync(f))
 }).listen(5201, '0.0.0.0', () => console.log('serving dist on 5201'))

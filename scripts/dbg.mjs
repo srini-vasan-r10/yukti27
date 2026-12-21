@@ -1,0 +1,16 @@
+import { chromium } from 'playwright'
+import fs from 'node:fs'
+const PAYLOAD = JSON.parse(fs.readFileSync('scripts/payload.json','utf8'))
+const browser = await chromium.launch({ channel: 'chrome' })
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
+const page = await ctx.newPage()
+page.on('pageerror', e => console.log('PAGEERROR', e.message.slice(0,200)))
+page.on('console', m => { if (m.type()==='error') console.log('CONSOLE', m.text().slice(0,200)) })
+page.on('request', r => { if (r.url().includes('pass_by_code')) console.log('REQ', r.url().slice(0,120)) })
+await page.route('**/rpc/pass_by_code**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PAYLOAD) }))
+await page.goto('http://127.0.0.1:5201/p/YKT-22B599', { waitUntil: 'load', timeout: 45000 })
+await page.waitForTimeout(4000)
+const t = await page.innerText('body')
+console.log('TEXT:', t.slice(0, 300).replace(/\n+/g,' | '))
+console.log('has barcode el:', await page.locator('[data-barcode]').count())
+await browser.close()

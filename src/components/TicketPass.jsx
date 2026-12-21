@@ -1,6 +1,7 @@
 import React from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { useEdition, datesRange } from '../utils/editionStore'
+import { code128Bars, code128Modules } from '../utils/barcode128'
 
 /**
  * YUKTI '27 — the gate pass.
@@ -35,16 +36,13 @@ const label = {
   fontWeight: 700,
 }
 
-/** Deterministic bars from the pass code: same code, same pattern, every time. */
-function barsFor(code) {
-  const text = String(code || 'YUKTI')
-  const bars = []
-  for (let i = 0; i < text.length; i += 1) {
-    const c = text.charCodeAt(i)
-    bars.push(1 + (c % 2), 2 + ((c >> 1) % 2), 1 + ((c >> 2) % 3))
-  }
-  bars.push(1, 2, 1, 1, 3, 1)
-  return bars
+/** The barcode is a real Code 128B encoding of the pass code, not a pattern. */
+const BARCODE_INNER = 196
+
+function barcodeFor(code) {
+  const bars = code128Bars(code)
+  const modules = code128Modules(code)
+  return { bars, module: BARCODE_INNER / modules }
 }
 
 /**
@@ -76,9 +74,10 @@ export default function TicketPass({ pass, passUrl }) {
   const arenas = Array.isArray(pass.arenas) ? pass.arenas.filter((a) => a && a.title) : []
   const pendingArenas = Array.isArray(pass.pending_arenas) ? pass.pending_arenas.filter((a) => a && a.title) : []
   const code = pass.code || pass.reg_id || ''
+  const utr = String(pass.utr || '').trim()
   const verified = Boolean(pass.verified)
+  const barcode = barcodeFor(code || 'YKT-000000')
   const qr = String(passUrl || '').trim()
-  const bars = barsFor(code)
 
   return (
     <div className="gatepass">
@@ -139,15 +138,16 @@ export default function TicketPass({ pass, passUrl }) {
           </div>
 
           <div style={{ background: '#FFFFFF', borderRadius: '8px', padding: '8px 10px 5px', margin: '10px auto 0', width: '216px' }}>
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '2px', height: '28px' }}>
-              {bars.map((w, i) => (
+            <div data-barcode="pass" style={{ display: 'flex', alignItems: 'stretch', justifyContent: 'center', height: '30px', overflow: 'hidden' }}>
+              {barcode.bars.map((b, i) => (
                 <span
                   key={`b${i}`}
                   style={{
-                    width: `${w}px`,
-                    height: i % 3 === 0 ? '28px' : '23px',
-                    background: i % 2 === 0 ? PLUM : 'rgba(27,15,43,0.5)',
+                    width: `${b.width * barcode.module}px`,
+                    height: '30px',
+                    background: b.bar ? PLUM : 'transparent',
                     display: 'block',
+                    flex: '0 0 auto',
                   }}
                 />
               ))}
@@ -155,6 +155,11 @@ export default function TicketPass({ pass, passUrl }) {
             <div style={{ fontFamily: "'Courier New', Courier, monospace", fontSize: '12.5px', fontWeight: 700, letterSpacing: '2px', color: PLUM, marginTop: '5px' }}>
               ID: {code}
             </div>
+            {utr && (
+              <div style={{ fontFamily: "'Courier New', Courier, monospace", fontSize: '9.5px', letterSpacing: '0.08em', color: 'rgba(27,15,43,0.62)', marginTop: '2px' }}>
+                UTR {utr}
+              </div>
+            )}
           </div>
           <div className="gatepass-micro">Secure microtext verification<br />{code} &middot; YUKTI &rsquo;27 &middot; TSM Madurai</div>
         </div>

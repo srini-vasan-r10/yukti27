@@ -1,0 +1,24 @@
+{
+  "reg_id": "YK27-L2PD-DURG",
+  "code": "YKT-22B599",
+  "name": "Harry",
+  "email": "hariniblack69@gmail.com",
+  "phone": "9177150583",
+  "college": "Thiagarajar School of Management",
+  "team_name": "Zenith Squadron",
+  "participants": 3,
+  "amount": 1700,
+  "utr": "423198765432",
+  "status": "Payment Verified & Confirmed",
+  "verified": true,
+  "issued_at": "2026-12-21T17:10:00+00:00",
+  "sent_at": null,
+  "checked_in_at": null,
+  "arenas": [
+    { "event_id": "emporia", "title": "EMPORIA", "members": ["Harry", "Prani", "Srini"] },
+    { "event_id": "ipl-auction", "title": "IPL AUCTION", "members": ["Harry", "Prani", "Srini"] },
+    { "event_id": "operation-z", "title": "OPERATION Z", "members": ["Harry", "Prani"] }
+  ],
+  "pending_arenas": [],
+  "family": null
+}
