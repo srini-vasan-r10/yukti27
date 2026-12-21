@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import TicketPass from '../components/TicketPass'
+import PassWindow from '../components/PassWindow'
 import { fetchPassByCode, passUrl, emailMyPass } from '../utils/passService'
 import { downloadPassPdf } from '../utils/passPdf'
 import { loadSession } from '../utils/supabaseAuth'
@@ -56,7 +57,9 @@ export default function PassViewPage() {
         {state.pass && (
           <>
             <div className="pass-ticket-view">
-              <TicketPass pass={state.pass} passUrl={state.url} />
+              <PassWindow>
+                <TicketPass pass={state.pass} passUrl={state.url} />
+              </PassWindow>
             </div>
             <section className="pass-mobile-view" aria-label="Digital delegate pass">
               <div className="pass-mobile-heading mono gold">YUKTI '27 · DELEGATE PASS</div>

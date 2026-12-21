@@ -17,7 +17,12 @@ import TicketPass from '../components/TicketPass'
 import { SITE_ORIGIN } from '../../site.config.js'
 import '../styles/pass.css'
 
-const PAGE = { w: 210, h: 297, margin: 16 }
+/**
+ * A4 landscape: the card is a wide strip, so a portrait page would leave it
+ * small in the middle of a lot of paper. Landscape lets it run nearly the full
+ * width, the way a printed badge or a windscreen pass reads.
+ */
+const PAGE = { w: 297, h: 210, margin: 14 }
 
 /**
  * What the QR carries: the pass page, which reads the code back out of the URL
@@ -120,20 +125,31 @@ export async function renderPassPdf(pass, passUrl) {
       scrollY: 0,
     })
     const image = canvas.toDataURL('image/jpeg', 0.94)
-    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' })
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' })
     pdf.setFillColor(11, 5, 20)
     pdf.rect(0, 0, PAGE.w, PAGE.h, 'F')
     const maxWidth = PAGE.w - PAGE.margin * 2
-    const maxHeight = PAGE.h - PAGE.margin * 2
-    let width = PAGE.w * 0.9
+    const maxHeight = PAGE.h - PAGE.margin * 2 - 14
+    let width = maxWidth
     let height = (canvas.height * width) / canvas.width
     if (height > maxHeight) {
       height = maxHeight
       width = (canvas.width * height) / canvas.height
     }
     const left = (PAGE.w - width) / 2
-    const top = (PAGE.h - height) / 2
+    // Centre the card and its print line together on the page.
+    const top = Math.max(PAGE.margin, (PAGE.h - height - 14) / 2)
     pdf.addImage(image, 'JPEG', left, top, width, height)
+    // One line of print below the card: who issued it and what to bring.
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(7.5)
+    pdf.setTextColor(196, 176, 128)
+    pdf.text(
+      "Issued by YUKTI '27 \u00b7 Thiagarajar School of Management, Madurai \u00b7 one pass per delegate \u00b7 carry a photo ID to the gate",
+      PAGE.w / 2,
+      top + height + 9,
+      { align: 'center' },
+    )
     const dataUrl = pdf.output('datauristring')
     return {
       dataUrl,
