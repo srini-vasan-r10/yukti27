@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 /**
  * YUKTI — results, as slides.
  *
- * One event per slide, ten seconds each, with a five-second logo card between
+ * One event per slide, ten seconds each, with the animated mark between
  * them, looping. The slides run in the same order the events sit in
  * public/results.json, which is the schedule order, so the deck runs 1:1 with
  * the schedule.
@@ -98,12 +98,51 @@ function Slide({ event, index, total, dayText }) {
   )
 }
 
-/** The mark alone, for two seconds, between events. */
-function LogoCard() {
+/**
+ * The mark, between events.
+ *
+ * It is an animated reveal when the clip is there, and the still crest until
+ * then or if the clip will not play, so the card is never blank. The video stays
+ * mounted for the whole run and keeps looping; the card only shows or hides it,
+ * so the animation never restarts and never stops between events. The clip's own
+ * length sets how long the card is up.
+ */
+function MarkLayer({ active, onClipLength }) {
+  const videoRef = useRef(null)
+  const [clipReady, setClipReady] = useState(false)
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    // Some browsers ignore the autoplay attribute until play() is asked for.
+    const attempt = video.play?.()
+    if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {})
+  }, [])
+
   return (
-    <div className="wk-logo-card">
-      <div className="wk-logo-wrap">
+    <div className={`wk-mark-layer${active ? ' is-on' : ''}`} aria-hidden={!active}>
+      <div className={`wk-logo-wrap${clipReady ? ' is-video' : ''}`}>
         <img src="/yukti-logo.webp" alt="YUKTI ’27" className="wk-logo-img" />
+        <video
+          ref={videoRef}
+          className="wk-mark-video"
+          poster="/yukti-mark-poster.png"
+          muted
+          playsInline
+          autoPlay
+          loop
+          preload="auto"
+          disablePictureInPicture
+          onLoadedMetadata={(e) => {
+            const seconds = e.currentTarget.duration
+            if (Number.isFinite(seconds) && seconds > 1 && seconds < 20) onClipLength?.(Math.round(seconds * 1000))
+          }}
+          onCanPlay={() => setClipReady(true)}
+          onError={() => setClipReady(false)}
+        >
+          <source src="/yukti-mark-loop.webm" type="video/webm" />
+          <source src="/yukti-mark-loop.mp4" type="video/mp4" />
+        </video>
       </div>
     </div>
   )
@@ -121,6 +160,8 @@ export default function WinnersPage({ onBackToHome }) {
   // The deck is drawn on a fixed 1920x1080 canvas and scaled to fit whatever it
   // is opened on, so the TV at the venue and a laptop show the same design.
   const [scale, setScale] = useState(1)
+  // How long the mark card is up: the clip's own length once it reports one.
+  const [markMs, setMarkMs] = useState(LOGO_MS)
 
   // Desktop only, as asked: the slides are made for a projector, and the phone
   // view of the rest of the site is not touched by this page at all.
@@ -157,7 +198,7 @@ export default function WinnersPage({ onBackToHome }) {
     return [...events.slice(start), ...events.slice(0, start)]
   }, [events])
   const total = order.length
-  const duration = phase === 'logo' ? LOGO_MS : EVENT_MS
+  const duration = phase === 'logo' ? markMs : EVENT_MS
 
   /** By hand: straight to the next event, never through the logo card. */
   const step = useCallback(
@@ -272,11 +313,10 @@ export default function WinnersPage({ onBackToHome }) {
       role="presentation"
     >
       <div className="wk-canvas" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
-        {phase === 'event' ? (
+        {phase === 'event' && (
           <Slide key={`event-${index}`} event={event} index={index} total={total} dayText={dayLabel(event.date)} />
-        ) : (
-          <LogoCard key={`logo-${index}`} />
         )}
+        <MarkLayer active={phase === 'logo'} onClipLength={setMarkMs} />
 
         <button
           type="button"
