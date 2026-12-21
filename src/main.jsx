@@ -6,6 +6,7 @@ import './styles/global.css'
 import './styles/hero-fit.css'
 import './styles/polish.css'
 import './styles/winners-deck.css'
+import './styles/hackathon-glitch.css'
 
 const root = createRoot(document.getElementById('root'))
 

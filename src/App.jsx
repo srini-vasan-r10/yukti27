@@ -15,6 +15,8 @@ const PassLookupPage = lazy(() => import('./pages/PassLookupPage'))
 const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import SponsorsThisYearPage from './pages/SponsorsThisYearPage'
 import WinnersPage from './pages/WinnersPage'
+import GlitchText, { Glitchify } from './components/GlitchText'
+import GlitchStatus from './components/GlitchStatus'
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
@@ -77,6 +79,26 @@ export default function App() {
   })
   const [notifications, setNotifications] = useState([])
   const [notifOpen, setNotifOpen] = useState(false)
+
+  // Development only: ?scroll=hackathon brings a section into frame, so the
+  // clean state can be captured without the effect being forced open.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const where = new URLSearchParams(window.location.search).get('scroll')
+    if (!where) return
+    const bring = () => {
+      const target = document.getElementById(where)
+      if (target) window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY - 120)
+    }
+    ;[300, 900, 1600, 2400, 3200].forEach((ms) => setTimeout(bring, ms))
+  }, [])
+
+  // Development only: ?bell=1 opens the bell so the panel can be captured.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    if (new URLSearchParams(window.location.search).get('bell') !== '1') return
+    setNotifOpen(true)
+  }, [])
   const [quickJoinEvent, setQuickJoinEvent] = useState('')
 
   useEffect(() => {
@@ -465,10 +487,10 @@ export default function App() {
                         style={{ padding: '8px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(197,155,60,0.15)', cursor: primaryLink(n) ? 'pointer' : 'default' }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '3px' }}>
-                          <strong style={{ color: '#F5D77F', fontSize: '0.8rem' }}>{n.title}</strong>
+                          <strong style={{ color: '#F5D77F', fontSize: '0.8rem' }}><Glitchify text={n.title} /></strong>
                           <span style={{ color: '#94a3b8', fontSize: '0.68rem', whiteSpace: 'nowrap', flexShrink: 0, textAlign: 'right', minWidth: '62px', lineHeight: 1.6 }}>{n.time}</span>
                         </div>
-                        <p style={{ color: '#cbd5e1', fontSize: '0.76rem', margin: 0, lineHeight: 1.4 }}>{n.message}</p>
+                        <p style={{ color: '#cbd5e1', fontSize: '0.76rem', margin: 0, lineHeight: 1.4 }}><Glitchify text={n.message} /></p>
                         {Array.isArray(n.links) && n.links.length > 0 && (
                           <span style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '5px' }}>
                             {n.links.map((l) => (
@@ -926,13 +948,14 @@ export default function App() {
             {/* The hackathon is the twelfth management track, so it gets its own
                 band rather than a third card: it should never read as one entry
                 among the twenty-two. */}
-            <div className="home-hack-strip">
+            <div className="home-hack-strip" id="hackathon">
               <div className="home-hack-strip-main">
                 <span className="home-hack-kicker">Flagship track · the twelfth management track</span>
-                <strong className="home-hack-title">HACKATHON</strong>
+                <GlitchText as="strong" className="home-hack-title" text="HACKATHON" />
                 <span className="home-hack-sub">
                   AI for Business Reinvention · teams of 2&ndash;3 · open to engineering students
                 </span>
+                <GlitchStatus label="Hackathon" />
               </div>
               <div className="home-hack-strip-side">
                 <div className="home-hack-prize">

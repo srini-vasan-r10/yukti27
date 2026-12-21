@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import { MANAGEMENT_EVENTS, HACKATHON_EVENT } from '../utils/confluenceData'
 import HackathonConsole from '../components/HackathonConsole'
+import GlitchText, { GlitchPrice } from '../components/GlitchText'
+import GlitchStatus from '../components/GlitchStatus'
 
 export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOpenRegister }) {
   const [selectedDomain, setSelectedDomain] = useState('All')
@@ -110,8 +112,11 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   <span className="hk-mono">12 / 12</span>
                   <span className="hk-rule" aria-hidden="true" />
                 </div>
-                <p className="hk-mono hk-eyebrow">Flagship hackathon · shown on its own</p>
-                <h2 className="hk-title" id="hackathon-title">Hackathon</h2>
+                <p className="hk-mono hk-eyebrow">
+                  <GlitchText text="Flagship hackathon · shown on its own" />
+                </p>
+                <GlitchText as="h2" className="hk-title" id="hackathon-title" text="Hackathon" />
+                <p className="hk-status-line"><GlitchStatus label="Hackathon" /></p>
                 <p className="hk-theme">{HACKATHON_EVENT.domain || 'AI for Business Reinvention'}</p>
                 <p className="hk-tag">// {HACKATHON_EVENT.tagline || 'Beyond limits, reinvent possibilities'}</p>
                 <p className="hk-note">
@@ -160,7 +165,9 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   </div>
                   <div className="hk-row">
                     <dt className="hk-mono">Entry fee</dt>
-                    <dd>{HACKATHON_EVENT.fee || '₹500 (per participant)'}</dd>
+                    <dd>
+                      <GlitchPrice text={HACKATHON_EVENT.fee || '₹500 (per participant)'} />
+                    </dd>
                   </div>
                   <div className="hk-row hk-row-prize">
                     <dt className="hk-mono">Prize pool</dt>

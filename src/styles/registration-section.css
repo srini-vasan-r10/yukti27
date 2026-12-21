@@ -811,3 +811,11 @@
   .reg-stepper-track{top:15px;left:18px;right:18px}
   .reg-step-label{font-size:0.55rem;letter-spacing:0.1em}
 }
+/* The hackathon's card: listed, explained, closed. */
+.reg-event.is-closed {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.02);
+}
+.reg-event.is-closed .reg-event-title {
+  color: #e9e2f5;
+}

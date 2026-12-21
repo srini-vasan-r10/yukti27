@@ -59,6 +59,22 @@ async function loadDocket(regId: string) {
   return Array.isArray(rows) && rows.length ? rows[0] : null
 }
 
+/**
+ * The hackathon is not confirmed, so it is not for sale. The site never lets it
+ * into a docket, and this refuses any docket that carries it anyway - an order
+ * for it cannot be created, and a payment for one cannot be verified.
+ */
+const HACKATHON_EVENT_ID = 'hackathon-nexus'
+
+async function docketHasClosedArena(regId: string) {
+  const res = await rest(
+    `registration_items?reg_id=eq.${encodeURIComponent(regId)}&event_id=eq.${HACKATHON_EVENT_ID}&select=event_id`,
+  )
+  if (!res.ok) throw new Error(`Could not read the docket lines (${res.status})`)
+  const rows = await res.json()
+  return Array.isArray(rows) && rows.length > 0
+}
+
 async function docketTotal(regId: string) {
   const res = await rest(
     `registration_items?reg_id=eq.${encodeURIComponent(regId)}&select=fee_amount,quantity`,
@@ -136,6 +152,17 @@ Deno.serve(async (req) => {
         return json({ ok: false, error: 'This docket is already paid' }, 409)
       }
 
+      if (await docketHasClosedArena(regId)) {
+        return json(
+          {
+            ok: false,
+            error:
+              'The hackathon is not open for registration: it is not confirmed yet. Nothing can be paid for it.',
+          },
+          409,
+        )
+      }
+
       const total = await docketTotal(regId)
       if (!total || total < 1) return json({ ok: false, error: 'This docket has no payable events' }, 400)
 
@@ -178,6 +205,17 @@ Deno.serve(async (req) => {
       const expected = await hmacHex(env('RAZORPAY_KEY_SECRET'), `${orderId}|${paymentId}`)
       if (!sameSecret(expected, signature)) {
         return json({ ok: false, error: 'Signature does not match' }, 400)
+      }
+
+      if (await docketHasClosedArena(regId)) {
+        return json(
+          {
+            ok: false,
+            error:
+              'The hackathon is not open for registration: it is not confirmed yet. Nothing can be paid for it.',
+          },
+          409,
+        )
       }
 
       const docket = await loadDocket(regId)

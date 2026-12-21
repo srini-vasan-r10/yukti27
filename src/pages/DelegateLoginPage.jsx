@@ -22,6 +22,7 @@ import {
   cancelDocket,
 } from '../utils/supabaseAuth'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
+import GlitchText from '../components/GlitchText'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
 
 const fieldStyle = {
@@ -398,6 +399,25 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   }
 
   /* ── signed out: what registration is, then sign in or create one ── */
+  // Development only: ?preview=arenas renders the arena list on its own, so the
+  // closed hackathon row can be captured without signing a delegate in. It is
+  // stripped from the production build.
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === 'arenas') {
+    return (
+      <div className="page-container reveal in" style={{ position: 'relative', zIndex: 10, paddingTop: '110px', paddingBottom: '60px' }}>
+        <RegistrationSection
+          delegate={null}
+          headingLevel={1}
+          onReceiptModalToggle={() => {}}
+          editDocket={null}
+          rootRegId=""
+          onDocketEdited={() => {}}
+          onBackToDockets={() => {}}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="page-container reveal in" style={{ position: 'relative', zIndex: 10, paddingTop: '120px', paddingBottom: '90px' }}>
       {/* Someone arriving from a search result for "YUKTI 27 registration" gets
@@ -414,8 +434,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
         </h1>
         <p style={{ color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.65, margin: '0 0 14px' }}>
           Registration is open. {MANAGEMENT_EVENTS.length + 1} management tracks
-          ({MANAGEMENT_EVENTS.length} arenas plus the flagship hackathon) and {CULTURAL_EVENTS.length} cultural
-          tracks. Pick every arena you want to enter and pay once for the total.
+          ({MANAGEMENT_EVENTS.length} arenas plus the flagship <GlitchText text="hackathon" />) and{' '}
+          {CULTURAL_EVENTS.length} cultural tracks. Pick every arena you want to enter and pay once for the
+          total.
         </p>
         <ol style={{ color: '#cbd5e1', fontSize: '0.9rem', lineHeight: 1.7, paddingLeft: '20px', margin: '0 0 14px' }}>
           <li>Create an account with your name, email, phone and college. The account is how your docket, receipt and delegate pass stay yours.</li>

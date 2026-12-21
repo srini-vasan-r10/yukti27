@@ -124,7 +124,12 @@ if (Array.isArray(events)) {
       const bits = [`${e.num && !isHackathonRow ? e.num + '. ' : ''}${e.title}`]
       if (e.domain) bits.push(`domain: ${e.domain}`)
       if (e.teamSize) bits.push(`team size: ${e.teamSize}`)
-      if (e.fee) bits.push(`entry fee: ${e.fee}`)
+      // The hackathon's price is never published: the arena is not confirmed,
+      // and it cannot be registered for or paid for. The assistant must not
+      // quote a number for it.
+      if (isHackathonRow) {
+        bits.push('entry fee: not published, because the arena is not confirmed yet; it cannot be registered for or paid for')
+      } else if (e.fee) bits.push(`entry fee: ${e.fee}`)
       if (e.scheduleMeta?.date) bits.push(`date: ${prettyDate(e.scheduleMeta.date)}`)
       if (e.scheduleMeta?.reportingTime) bits.push(`reporting time: ${e.scheduleMeta.reportingTime}`)
       if (e.prizes) bits.push(`prize: ${e.prizes}`)

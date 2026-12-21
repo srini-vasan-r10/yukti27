@@ -1,0 +1,180 @@
+/* ═══ YUKTI ’27 — the hackathon glitch ═════════════════════════════════════
+   Only the hackathon's mentions carry this. Everything is clean and normal by
+   default; the effect runs on a mouse hover, and on reduced motion it settles
+   into a still, readable treatment instead of flicker. */
+
+.glitch {
+  --glitch-cyan: #38f3ff;
+  --glitch-magenta: #ff3df0;
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+}
+
+.glitch__text {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+}
+
+/* the box that draws itself around the mention */
+.glitch__box {
+  position: absolute;
+  inset: -6px -9px;
+  width: calc(100% + 18px);
+  height: calc(100% + 12px);
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+}
+
+.glitch__box rect {
+  fill: none;
+  stroke: var(--glitch-cyan, #38f3ff);
+  stroke-width: 1.5;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0.9;
+}
+
+.glitch--box .glitch__box,
+.glitch--scramble .glitch__box {
+  opacity: 1;
+}
+
+.glitch--box .glitch__box rect,
+.glitch--scramble .glitch__box rect {
+  animation: glitch-draw 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes glitch-draw {
+  from { stroke-dashoffset: 100; }
+  to   { stroke-dashoffset: 0; }
+}
+
+/* scanlines and static, only while the effect is running */
+.glitch__scan {
+  position: absolute;
+  inset: -6px -9px;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(56, 243, 255, 0.12) 0px,
+      rgba(56, 243, 255, 0.12) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  mix-blend-mode: screen;
+}
+
+.glitch--box .glitch__scan,
+.glitch--scramble .glitch__scan {
+  opacity: 1;
+}
+
+/* the RGB split */
+.glitch--scramble .glitch__text {
+  text-shadow:
+    -2px 0 var(--glitch-magenta),
+    2px 0 var(--glitch-cyan);
+  animation: glitch-split 220ms steps(2, end) infinite;
+}
+
+@keyframes glitch-split {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-1px, 1px); }
+  50%  { transform: translate(1px, -1px); }
+  75%  { transform: translate(-1px, 0); }
+  100% { transform: translate(0, 0); }
+}
+
+/* the status line: readable, but never settled for long */
+.glitch-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f5d77f;
+  white-space: nowrap;
+}
+
+.glitch-status__label {
+  color: #8b7fa6;
+}
+
+.glitch-status__word {
+  display: inline-block;
+  position: relative;
+}
+
+.glitch-status.is-glitching .glitch-status__word {
+  color: #fff;
+  text-shadow:
+    -1.5px 0 var(--glitch-magenta, #ff3df0),
+    1.5px 0 var(--glitch-cyan, #38f3ff);
+  animation: glitch-status-jitter 180ms steps(2, end) 3;
+}
+
+@keyframes glitch-status-jitter {
+  0%   { transform: translate(0, 0); }
+  40%  { transform: translate(-1px, 1px); }
+  80%  { transform: translate(1px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glitch__box rect { animation: none; stroke-dashoffset: 0; }
+  .glitch__scan { display: none; }
+  .glitch--scramble .glitch__text,
+  .glitch-status.is-glitching .glitch-status__word { animation: none; }
+}
+
+/* the price: encrypted the whole time, it never resolves */
+.glitch-price {
+  position: relative;
+  display: inline-block;
+  font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
+  color: #f5d77f;
+  letter-spacing: 0.02em;
+  text-shadow:
+    -1.5px 0 var(--glitch-magenta, #ff3df0),
+    1.5px 0 var(--glitch-cyan, #38f3ff);
+  animation: glitch-split 240ms steps(2, end) infinite;
+}
+
+.glitch-price__scan {
+  position: absolute;
+  inset: -2px -4px;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(56, 243, 255, 0.14) 0px,
+    rgba(56, 243, 255, 0.14) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: screen;
+}
+
+.glitch-price.is-still {
+  animation: none;
+  text-shadow: none;
+  color: #8b7fa6;
+}
+
+.glitch-price.is-still .glitch-price__scan {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glitch-price {
+    animation: none;
+  }
+}

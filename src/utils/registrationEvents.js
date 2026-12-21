@@ -13,6 +13,17 @@ export const MANAGEMENT_REGISTRATION_EVENTS = eventsDataset.filter((ev) => ev.ty
 export const CULTURAL_REGISTRATION_EVENTS = eventsDataset.filter((ev) => ev.type === 'cul')
 export const REGISTRATION_EVENTS = [...MANAGEMENT_REGISTRATION_EVENTS, ...CULTURAL_REGISTRATION_EVENTS]
 
+/**
+ * The hackathon is not confirmed, so it is not for sale.
+ *
+ * This is the single rule the whole registration path reads: the arena stays
+ * listed and explained, but it can never be ticked, never becomes a docket
+ * line, and so can never be paid for - by Razorpay, by UPI, or by a hand
+ * written docket. It is closed, not hidden.
+ */
+export const HACKATHON_EVENT_ID = 'hackathon-nexus'
+export const isBookable = (event) => Boolean(event) && event.id !== HACKATHON_EVENT_ID
+
 const byId = new Map(REGISTRATION_EVENTS.map((ev) => [ev.id, ev]))
 
 export const eventById = (id) => byId.get(id) || null

@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import ReceiptModal from './ReceiptModal'
+import GlitchText from './GlitchText'
+import GlitchStatus from './GlitchStatus'
 import UpiPaymentPanel from './UpiPaymentPanel'
 import { generateRandomTeamName, suggestUniqueTeamName } from '../utils/teamNameGenerator'
 import { submitToGoogleSheets } from '../utils/googleSheetsService'
@@ -21,6 +23,7 @@ import {
   formatRupees,
   feeBreakdown,
   teamRange,
+  isBookable,
 } from '../utils/registrationEvents'
 import '../styles/registration-section.css'
 
@@ -162,7 +165,8 @@ export default function RegistrationSection({
   useEffect(() => {
     try {
       const preselect = localStorage.getItem('yukti_preselected_event')
-      if (preselect && eventById(preselect)) {
+      const preselectedEvent = preselect ? eventById(preselect) : null
+      if (preselectedEvent && isBookable(preselectedEvent)) {
         setSelectedIds([preselect])
         setTeams(emptyTeams([preselect]))
         localStorage.removeItem('yukti_preselected_event')
@@ -177,7 +181,7 @@ export default function RegistrationSection({
   useEffect(() => {
     if (!editDocket || !editDocket.reg_id) return
     const items = Array.isArray(editDocket.items) ? editDocket.items : []
-    const ids = items.map((item) => item.event_id).filter((id) => eventById(id))
+    const ids = items.map((item) => item.event_id).filter((id) => isBookable(eventById(id)))
     setSelectedIds(ids)
     const nextTeams = {}
     items.forEach((item) => {
@@ -215,8 +219,11 @@ export default function RegistrationSection({
   const managementList = useMemo(() => eligibleFirst(MANAGEMENT_REGISTRATION_EVENTS), [courseChosen, form.course, form.year])
   const culturalList = useMemo(() => eligibleFirst(CULTURAL_REGISTRATION_EVENTS), [courseChosen, form.course, form.year])
 
+  // isBookable is the guard: the hackathon can never sit in a docket, however
+  // the id arrived - a click, a saved docket being edited, or a link elsewhere
+  // on the site that preselects an arena.
   const selectedEvents = useMemo(
-    () => selectedIds.map((id) => eventById(id)).filter(Boolean),
+    () => selectedIds.map((id) => eventById(id)).filter((event) => isBookable(event)),
     [selectedIds],
   )
 
@@ -239,7 +246,34 @@ export default function RegistrationSection({
 
   const razorpayReady = isRazorpayConfigured()
 
+  // Development only: ?closed=1 taps the closed hackathon card and brings the
+  // register section into frame, so the refusal can be captured as it happens.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    if (new URLSearchParams(window.location.search).get('closed') !== '1') return undefined
+    const place = () => {
+      const card = document.querySelector('.reg-event.is-closed')
+      if (!card) return
+      const room = window.innerWidth < 768 ? 160 : 300
+      window.scrollTo(0, card.getBoundingClientRect().top + window.scrollY - room)
+    }
+    const timers = [900, 1500, 2400, 3200].map((ms) =>
+      setTimeout(() => {
+        const card = document.querySelector('.reg-event.is-closed')
+        if (card && ms === 900) card.click()
+        place()
+      }, ms),
+    )
+    return () => timers.forEach(clearTimeout)
+  }, [])
+
   const toggleEvent = (id) => {
+    if (!isBookable(eventById(id))) {
+      setError(
+        'The hackathon is not open for registration: it is not confirmed yet, so there is nothing to pay and no way to pay it.',
+      )
+      return
+    }
     setError('')
     const next = selectedIds.includes(id)
       ? selectedIds.filter((x) => x !== id)
@@ -490,7 +524,38 @@ export default function RegistrationSection({
       }
     : null
 
+  // The hackathon stays listed and explained, and it is closed: no checkbox, no
+  // fee, no line it can become. There is no payment path to hide because there
+  // is nothing to buy.
+  const renderClosedCard = (event) => (
+    <div
+      key={event.id}
+      className="reg-event is-closed"
+      aria-disabled="true"
+      onClick={() =>
+        setError(
+          'The hackathon is not open for registration: it is not confirmed yet, so there is nothing to pay and no way to pay it.',
+        )
+      }
+      style={{ cursor: 'not-allowed' }}
+    >
+      <span className="reg-event-body">
+        <span className="reg-event-title">
+          <GlitchText text={event.title} />
+        </span>
+        <span className="reg-event-meta">{event.teamSize}</span>
+        <span style={{ fontSize: '0.72rem', marginTop: '2px', color: '#F5D77F' }}>
+          <GlitchStatus label="Hackathon" /> &middot; not open, nothing to pay
+        </span>
+      </span>
+      <span className="reg-event-fee mono" style={{ color: '#8b7fa6' }}>
+        Closed
+      </span>
+    </div>
+  )
+
   const renderEventCard = (event) => {
+    if (!isBookable(event)) return renderClosedCard(event)
     const checked = selectedIds.includes(event.id)
     const ok = !courseChosen || qualifies(event, form.course, form.year)
     const teamEvent = teamRange(event).isTeam
@@ -715,7 +780,7 @@ export default function RegistrationSection({
             Claim your <span className="gold">arena.</span>
           </Heading>
           <p className="reg-lead">
-            Pick every arena you want to compete in, from one to all twenty-two. One docket, one fee,
+            Pick every arena you want to compete in, from one to every open arena. One docket, one fee,
             one delegate pass. Team arenas collect their own roster here as well.
           </p>
           <p style={{ color: '#94a3b8', fontSize: '0.82rem', margin: '0 0 4px' }}>
