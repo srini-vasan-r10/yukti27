@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "ai-context": "node scripts/build-ai-context.mjs",
     "prebuild": "node scripts/build-ai-context.mjs",
-    "test:guard": "node --experimental-strip-types --test supabase/functions/ai-chat/guard_test.ts"
+    "test:guard": "node --experimental-strip-types --test supabase/functions/ai-chat/guard_test.ts",
+    "test:holiday": "node --experimental-strip-types --test supabase/functions/ai-chat/holiday_test.ts",
+    "test:assistant": "node --experimental-strip-types --test supabase/functions/ai-chat/guard_test.ts supabase/functions/ai-chat/holiday_test.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

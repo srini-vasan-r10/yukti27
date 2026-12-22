@@ -24,3 +24,10 @@ in Web Audio, which repeats the decoded buffer sample-accurately.
 
 The earlier Wikimedia Commons bell (public domain) was replaced at the
 committee's request and its files and licence note were removed with it.
+
+## The single ring
+
+`xmas-bell-ring.mp3` (5 KB, 0.56 s, mono) is one shake cut from the loop for
+the chat greeting: 1.52 s to 2.08 s of the loop, faded in over 4 ms and out
+over 140 ms so it starts and ends in silence, at about -4 dBFS peak. It is
+played once, on the Christmas or New Year greeting, and never loops.

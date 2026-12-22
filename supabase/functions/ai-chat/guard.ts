@@ -17,7 +17,7 @@
  */
 
 export const NAME_ANSWER =
-  'YUKTI is the Sanskrit word for strategy, and it is the name of TSM Madurai\u2019s annual business school summit. It is not an acronym, so it has no expansion.'
+  'YUKTI is the Sanskrit word for strategy, written \u092F\u0941\u0915\u094D\u0924\u093F. It is the name of TSM Madurai\u2019s annual business school summit, and it is not an acronym, so it has no expansion.'
 
 /** "abbreviation of YUKTI", "what does YUKTI stand for", "full form", "meaning". */
 const NAME_WORD = /\b(abbreviat\w*|acronym|acronyms|full form|expansion|expand|stands? for|stand for|meaning|means?|short for)\b/i

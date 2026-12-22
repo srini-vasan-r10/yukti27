@@ -44,6 +44,7 @@ const ALLOWED_ORIGINS = new Set([
 
 import { SITE_CONTEXT } from './site-context.ts'
 import { answerFromFacts, groundedReply } from './guard.ts'
+import { holidayReply } from './holiday.ts'
 
 const RULES = `You are Sumukha, the YUKTI '27 assistant, answering delegates on the private page of the site.
 
@@ -580,6 +581,14 @@ export default async function handler(req: Request) {
 
   if (screen(lastTurn)) {
     return json({ reply: REFUSAL }, 200, origin)
+  }
+
+  // A Christmas or New Year greeting gets the scripted reply: no model, no
+  // tokens, and nothing it could invent. Only a greeting that carries no
+  // question with it - "merry christmas, what is the fee" goes on below.
+  const holiday = holidayReply(lastTurn)
+  if (holiday) {
+    return json({ reply: holiday.reply, holiday: holiday.kind }, 200, origin)
   }
 
   // Facts or nothing: the questions a small model is most likely to fill in with

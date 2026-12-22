@@ -82,3 +82,82 @@
   pointer-events: none;
   display: block;
 }
+
+/* ═══ the Christmas greeting in the chat ═════════════════════════
+   Three seconds of snow in the panel, a santa hat on the mascot and a
+   bell where the send arrow was. Nothing here touches the input field,
+   the scroll or the layout: the snow is an overlay that ignores pointers. */
+.yassist-panel{position:relative}
+
+.yassist-msg.is-holiday-msg{
+  white-space:pre-wrap;
+  overflow-wrap:normal;
+  word-break:normal;
+  font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace;
+  font-size:.78rem;
+  line-height:1.22;
+  letter-spacing:0;
+  color:var(--gold-figure);
+  max-width:100%;
+}
+
+.yassist-panel.is-holiday{
+  border-color:rgba(245,215,127,0.62);
+  box-shadow:0 34px 80px rgba(0,0,0,0.78), 0 0 0 1px rgba(245,215,127,0.22), inset 0 1px 0 rgba(245,215,127,0.2);
+}
+
+.yassist-snow{
+  position:absolute;
+  inset:0;
+  z-index:3;
+  overflow:hidden;
+  pointer-events:none;
+}
+
+.yassist-snow span{
+  position:absolute;
+  top:-10px;
+  left:calc(var(--i) * 6.2% + 2%);
+  width:4px;
+  height:4px;
+  border-radius:50%;
+  background:rgba(255,255,255,0.9);
+  opacity:0;
+  animation:yassist-snowfall 2.9s linear forwards;
+  animation-delay:calc(var(--i) * 0.08s);
+}
+
+@keyframes yassist-snowfall{
+  0%{transform:translate3d(0,-6px,0);opacity:0}
+  10%{opacity:.85}
+  70%{opacity:.7}
+  100%{transform:translate3d(10px,420px,0);opacity:0}
+}
+
+.yassist-avatar{position:relative}
+
+.yassist-hat{
+  position:absolute;
+  top:-10px;
+  left:50%;
+  width:26px;
+  height:17px;
+  transform:translateX(-50%) rotate(-7deg);
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));
+}
+
+.yassist-send.is-bell{
+  background:linear-gradient(150deg,#FFF2A6,#F5D77F);
+  animation:yassist-bell-swing 1.1s ease-in-out 2;
+}
+
+@keyframes yassist-bell-swing{
+  0%,100%{transform:rotate(0)}
+  25%{transform:rotate(-9deg)}
+  60%{transform:rotate(7deg)}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .yassist-snow{display:none}
+  .yassist-send.is-bell{animation:none}
+}

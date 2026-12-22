@@ -3546,3 +3546,25 @@ body.yconsole-open .topbar{display:none}
   .sponsor-year-badge{gap:7px}
   .sponsor-year-badge-mark{height:32px}
 }
+
+/* ─── Devanagari for the assistant's answers ─────────────────────────
+   A 2.8 KB subset of Noto Serif Devanagari carrying only the glyphs of
+   युक्ति, so the chat can set the name in its own script without a full
+   font download. */
+@font-face{
+  font-family:'YUKTI Devanagari';
+  src:url('/fonts/noto-serif-devanagari-yukti.woff2') format('woff2');
+  font-weight:500;
+  font-style:normal;
+  font-display:swap;
+  unicode-range:U+915, U+924, U+92F, U+93F, U+941, U+94D;
+}
+
+.deva{
+  font-family:'YUKTI Devanagari','Noto Serif Devanagari','Nirmala UI','Kohinoor Devanagari','Noto Sans Devanagari',serif;
+  font-weight:500;
+  letter-spacing:0;
+  font-size:1.12em;
+  line-height:1.25;
+  padding:0 0.04em;
+}

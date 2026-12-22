@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
+import DevaText from '../utils/deva'
 
 /**
  * YUKTI '27 — private AI chat.
@@ -12,6 +13,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
 
 const ENDPOINT = `${SUPABASE_URL}/functions/v1/ai-chat`
 
+const GOLD_FIGURE = '#F5D77F'
 const GOLD = '#c59b3c'
 const INK = '#f8fafc'
 
@@ -71,7 +73,7 @@ export default function AiChatPage() {
         setError(data.error || 'The assistant is busy right now. Please try again in a minute.')
         return
       }
-      setMessages([...next, { role: 'assistant', content: data.reply }])
+      setMessages([...next, { role: 'assistant', content: data.reply, holiday: data.holiday }])
     } catch {
       setError('Could not reach the server. Check the connection and send again.')
     } finally {
@@ -173,13 +175,15 @@ export default function AiChatPage() {
               border: `1px solid ${m.role === 'user' ? GOLD + '44' : 'rgba(255,255,255,0.08)'}`,
               borderRadius: '14px',
               padding: '11px 14px',
-              fontSize: '0.9rem',
-              lineHeight: 1.6,
               whiteSpace: 'pre-wrap',
-              wordBreak: 'break-word',
+              wordBreak: m.holiday ? 'normal' : 'break-word',
+              fontFamily: m.holiday ? "'JetBrains Mono', ui-monospace, monospace" : undefined,
+              fontSize: m.holiday ? '0.78rem' : '0.9rem',
+              lineHeight: m.holiday ? 1.22 : 1.6,
+              color: m.holiday ? GOLD_FIGURE : undefined,
             }}
           >
-            {m.content}
+            {m.holiday ? m.content : <DevaText text={m.content} />}
           </div>
         ))}
 

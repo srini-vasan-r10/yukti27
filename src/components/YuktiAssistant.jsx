@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
+import { CHRISTMAS_EDITION } from '../utils/edition'
+import DevaText from '../utils/deva'
 
 /**
  * YUKTI '27 — the assistant, as a floating mascot on the home page.
@@ -15,6 +17,46 @@ const GREETING =
   'Vanakkam, I am Sumukha. Ask me about YUKTI ’27: events, entry fees, the schedule, or how to register.'
 
 const SUGGESTIONS = ['Entry fees', 'Event schedule', 'How to register', 'Hackathon rules']
+
+// The Christmas greeting rings the sleigh bell once. The sample is fetched the
+// first time a greeting arrives, never before, and never outside the edition.
+const BELL = '/audio/xmas-bell-ring.mp3'
+let bellCtx = null
+let bellBuffer = null
+
+function ringBellOnce() {
+  if (!CHRISTMAS_EDITION) return
+  if (typeof window === 'undefined') return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const Ctor = window.AudioContext || window.webkitAudioContext
+  if (!Ctor) return
+
+  const play = () => {
+    if (!bellCtx || !bellBuffer) return
+    if (bellCtx.state === 'suspended') bellCtx.resume().catch(() => {})
+    const source = bellCtx.createBufferSource()
+    source.buffer = bellBuffer
+    source.connect(bellCtx.destination)
+    source.start()
+  }
+
+  if (bellBuffer) {
+    play()
+    return
+  }
+  if (!bellCtx) {
+    bellCtx = new Ctor()
+    fetch(BELL)
+      .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('no bell'))))
+      .then((data) => bellCtx.decodeAudioData(data))
+      .then((buffer) => {
+        bellBuffer = buffer
+        play()
+      })
+      .catch(() => {})
+    return
+  }
+}
 
 function Robot({ size = 34 }) {
   return (
@@ -118,6 +160,8 @@ export default function YuktiAssistant() {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  // The greeting easter egg: three seconds of snow, a santa hat and a bell.
+  const [holiday, setHoliday] = useState(null)
   const bodyRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -168,7 +212,11 @@ export default function YuktiAssistant() {
         setError(data.error || 'The assistant is busy right now. Please try again in a minute.')
         return
       }
-      setMessages([...next, { role: 'assistant', content: data.reply }])
+      setMessages([...next, { role: 'assistant', content: data.reply, holiday: data.holiday }])
+      if (CHRISTMAS_EDITION && data.holiday) {
+        setHoliday(data.holiday)
+        ringBellOnce()
+      }
     } catch {
       setError('Could not reach the server. Check the connection and send again.')
     } finally {
@@ -176,6 +224,13 @@ export default function YuktiAssistant() {
       inputRef.current?.focus()
     }
   }
+
+  // The easter egg lasts three seconds and then the chat is itself again.
+  useEffect(() => {
+    if (!holiday) return undefined
+    const done = window.setTimeout(() => setHoliday(null), 3000)
+    return () => window.clearTimeout(done)
+  }, [holiday])
 
   const onKeyDown = (event) => {
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -189,10 +244,28 @@ export default function YuktiAssistant() {
   return (
     <div className={`yassist${open ? ' is-open' : ''}`}>
       {open && (
-        <div className="yassist-panel" role="dialog" aria-label="Ask Sumukha">
+        <div
+          className={`yassist-panel${holiday ? ` is-holiday is-holiday-${holiday}` : ''}`}
+          role="dialog"
+          aria-label="Ask Sumukha"
+        >
+          {holiday && (
+            <div className="yassist-snow" aria-hidden="true">
+              {Array.from({ length: 16 }).map((_, i) => (
+                <span key={i} style={{ '--i': i }} />
+              ))}
+            </div>
+          )}
           <div className="yassist-head">
-            <span className="yassist-avatar">
+            <span className={`yassist-avatar${holiday ? ' has-hat' : ''}`}>
               <Robot size={22} />
+              {holiday && (
+                <svg className="yassist-hat" viewBox="0 0 24 16" aria-hidden="true" focusable="false">
+                  <path d="M3 14.4c.4-5.6 4.6-11 11-11.6 2.6-.2 4.4.7 5.4 2.2-2.4.3-3.6 1.6-3.9 3.4-.3 2.1-2 3.4-4.4 3.6L11 14.4z" fill="#E31E24" />
+                  <path d="M3 14.4h8.6c.2 1-.5 1.6-1.6 1.6H3.6c-.5 0-.7-.4-.6-1.6z" fill="#FDFBF6" />
+                  <circle cx="19.6" cy="4.4" r="2.1" fill="#FDFBF6" />
+                </svg>
+              )}
             </span>
             <span className="yassist-title">
               <span className="yassist-name">Ask Sumukha</span>
@@ -212,8 +285,11 @@ export default function YuktiAssistant() {
 
           <div className="yassist-body" ref={bodyRef}>
             {messages.map((m, i) => (
-              <div key={i} className={`yassist-msg ${m.role === 'user' ? 'is-user' : 'is-bot'}`}>
-                {m.content}
+              <div
+                key={i}
+                className={`yassist-msg ${m.role === 'user' ? 'is-user' : 'is-bot'}${m.holiday ? ' is-holiday-msg' : ''}`}
+              >
+                {m.holiday ? m.content : <DevaText text={m.content} />}
               </div>
             ))}
             {sending && (
@@ -245,10 +321,23 @@ export default function YuktiAssistant() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
             />
-            <button type="submit" className="yassist-send" disabled={sending || !input.trim()} aria-label="Send">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M2 8h11M9 3.5L13.5 8 9 12.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+            <button
+              type="submit"
+              className={`yassist-send${holiday ? ' is-bell' : ''}`}
+              disabled={sending || !input.trim()}
+              aria-label="Send"
+            >
+              {holiday ? (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 2.2c2.3 0 3.9 1.7 3.9 4 0 2 .4 3.1 1.2 3.9H2.9c.8-.8 1.2-1.9 1.2-3.9 0-2.3 1.6-4 3.9-4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                  <path d="M6.6 12.2a1.5 1.5 0 003 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M8 1.1v1.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M2 8h11M9 3.5L13.5 8 9 12.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
             </button>
           </form>
         </div>
