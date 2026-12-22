@@ -3,6 +3,7 @@ import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '
 import SEOHead from './utils/SEOHead'
 import ChristmasSnow from './components/ChristmasSnow'
 import ChristmasBells from './components/ChristmasBells'
+import SponsorshipPage from './pages/SponsorshipPage'
 import { CHRISTMAS_EDITION } from './utils/edition'
 import initThreeScene from './hero/threeScene'
 import { REGISTRATION_OPEN } from './utils/featureFlags'
@@ -51,6 +52,7 @@ function pageFromLocation() {
   if (path.includes('cultural')) return 'cultural'
   if (path.includes('register') || path.includes('portal') || path.includes('login')) return REGISTRATION_OPEN ? 'portal' : 'home'
   // Hidden pages: no nav link, no sitemap entry, reachable only by URL.
+  if (path === '/sponsorship') return 'sponsorship'
   if (path.replace(/\/+$/, '') === '/sponsors-2027') return 'sponsors2027'
   if (path.replace(/\/+$/, '') === '/winners-2027') return 'winners'
   if (path.includes('sponsors')) return 'sponsors'
@@ -217,6 +219,7 @@ export default function App() {
         // anywhere else on the site.
         setCurrentPage(REGISTRATION_OPEN ? 'portal' : 'home')
       }
+      else if (path.replace(/\/+$/, '') === '/sponsorship') setCurrentPage('sponsorship')
       else if (path.replace(/\/+$/, '') === '/sponsors-2027') setCurrentPage('sponsors2027')
       else if (path.replace(/\/+$/, '') === '/winners-2027') setCurrentPage('winners')
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
@@ -279,6 +282,7 @@ export default function App() {
       management: '/events/management',
       cultural: '/events/cultural',
       portal: '/register',
+      sponsorship: '/sponsorship',
       sponsors: '/sponsors',
       sponsors2027: '/sponsors-2027',
       winners: '/winners-2027',
@@ -416,7 +420,7 @@ export default function App() {
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
       {/* The Christmas atmosphere: snow and the odd sleigh, both behind the
           page content. Never on the hidden rooms or the console. */}
-      {CHRISTMAS_EDITION && !['pass', 'passview', 'aichat', 'stage', 'console', 'volunteerverify'].includes(currentPage) && (
+      {CHRISTMAS_EDITION && !['pass', 'passview', 'aichat', 'stage', 'console', 'volunteerverify', 'sponsorship'].includes(currentPage) && (
         <>
           <ChristmasSnow />
           <ChristmasBells />
@@ -468,6 +472,13 @@ export default function App() {
             onClick={(e) => { e.preventDefault(); navigateTo('cultural') }}
           >
             Cultural Events
+          </a>
+          <a
+            href="/sponsorship"
+            className={currentPage === 'sponsorship' ? 'active-nav-link' : ''}
+            onClick={(e) => { e.preventDefault(); navigateTo('sponsorship') }}
+          >
+            Sponsors
           </a>
           {/*
           <a
@@ -732,6 +743,16 @@ export default function App() {
       {currentPage === 'aichat' && <AiChatPage />}
       {currentPage === 'volunteerverify' && <VolunteerVerifyPage />}
 
+      {currentPage === 'sponsorship' && (
+        <>
+          <SEOHead
+            title="Sponsor YUKTI ’27 | 29th edition · TSM Madurai · 28–30 January 2027"
+            description="Partner with the 29th YUKTI at Thiagarajar School of Management, Madurai: 22 events, 28–30 January 2027, packages and contacts for sponsors."
+            path="/sponsorship"
+          />
+          <SponsorshipPage onBackToHome={() => navigateTo('home')} />
+        </>
+      )}
       {currentPage === 'sponsors' && (
         <>
           <SEOHead
@@ -1177,6 +1198,7 @@ export default function App() {
                      "open in new tab" have nothing to follow. */
                   <span className="footer-link-inert" aria-disabled="true">Registration Portal</span>
                 )}
+                <a href="/sponsorship" onClick={(e) => { e.preventDefault(); navigateTo('sponsorship') }}>Sponsorship</a>
                 <a href="#about" onClick={(e) => { e.preventDefault(); document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' }) }}>Summit Philosophy</a>
                 <a href="#sponsors" onClick={(e) => { e.preventDefault(); document.getElementById('sponsors')?.scrollIntoView({ behavior: 'smooth' }) }}>Corporate Partners</a>
               </div>

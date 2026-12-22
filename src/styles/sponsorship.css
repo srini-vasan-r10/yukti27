@@ -1,0 +1,484 @@
+/* ═══════════════════════════════════════════════════════════════
+   SPONSORSHIP · /sponsorship
+   The invitation page. Same palette, same serif, same hairlines as
+   the rest of the site: gold on deep purple, nothing invented.
+   Desktop carries the full composition; the phone gets the same
+   sections, one column, less air.
+   ═══════════════════════════════════════════════════════════════ */
+
+.sponsorship-page{
+  background:var(--bg);
+}
+
+/* ── the invitation ─────────────────────────────────────────────── */
+.sponsorship-hero{
+  padding:96px 7vw 88px;
+  background:
+    radial-gradient(120% 120% at 18% 0%, rgba(245,215,127,0.09), rgba(11,5,20,0) 62%),
+    rgba(15,6,23,0.86);
+}
+
+.sponsorship-hero-inner{
+  max-width:1120px;
+  margin:0 auto;
+}
+
+.sponsorship-standfirst{
+  color:var(--muted);
+  font-size:.95rem;
+  line-height:1.6;
+  margin:0 0 26px;
+}
+
+.sponsorship-title{
+  font-family:'Cinzel',serif;
+  font-size:clamp(2.6rem,5.4vw,4.9rem);
+  line-height:1.04;
+  letter-spacing:-0.01em;
+  margin:0 0 34px;
+  color:var(--ink);
+}
+
+.sponsorship-lead{
+  color:#cbd5e1;
+  font-size:1.06rem;
+  line-height:1.78;
+  max-width:660px;
+  margin:0 0 18px;
+}
+
+.sponsorship-hero-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  margin-top:40px;
+}
+
+/* ── the page body ──────────────────────────────────────────────── */
+.sponsorship-body{
+  padding:0 7vw 140px;
+  background:rgba(7,3,16,0.94);
+}
+
+.sponsorship-body > section{
+  max-width:1120px;
+  margin:0 auto;
+}
+
+.sponsor-wall-head{
+  max-width:720px;
+  margin:0 0 54px;
+}
+
+.sponsor-section-title{
+  font-family:'Cinzel',serif;
+  font-size:clamp(1.9rem,3vw,2.7rem);
+  line-height:1.15;
+  margin:0 0 18px;
+  color:var(--gold-figure);
+}
+
+.sponsor-section-lead{
+  color:#cbd5e1;
+  font-size:1.02rem;
+  line-height:1.78;
+  margin:0;
+  max-width:660px;
+}
+
+/* ── the partner wall ───────────────────────────────────────────── */
+.sponsor-wall{
+  padding-top:110px;
+}
+
+.sponsor-wall-grid{
+  display:grid;
+  gap:52px;
+  grid-template-columns:1fr;
+  max-width:900px;
+}
+
+/* More than one sponsor: two plates side by side, still generous. */
+.sponsor-wall-grid[data-count="2"],
+.sponsor-wall-grid[data-count="3"],
+.sponsor-wall-grid[data-count="4"]{
+  max-width:1120px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:40px;
+}
+
+.sponsor-plate{
+  margin:0;
+}
+
+/* The light plinth: the mark keeps its own colours and its tagline stays
+   readable. Clear space all round, and a soft shadow tinted to the purple. */
+.sponsor-plinth{
+  padding:clamp(34px,4.8vw,66px);
+  border-radius:22px;
+  border:1px solid rgba(197,155,60,0.34);
+  background:linear-gradient(168deg,#FDFBF6 0%,#F6F0E4 62%,#EFE7D7 100%);
+  box-shadow:
+    0 28px 64px rgba(6,2,12,0.55),
+    0 8px 22px rgba(77,29,100,0.28);
+}
+
+.sponsor-logo{
+  display:block;
+  width:100%;
+  height:auto;
+}
+
+.sponsor-plate-caption{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  justify-content:center;
+  align-items:baseline;
+  margin-top:26px;
+}
+
+.sponsor-plate-name{
+  font-family:'Cinzel',serif;
+  font-size:1.5rem;
+  color:var(--ink);
+}
+
+.sponsor-plate-role{
+  color:var(--muted);
+  font-size:.98rem;
+}
+
+.sponsor-wall-note{
+  color:var(--muted);
+  font-size:.98rem;
+  line-height:1.75;
+  max-width:660px;
+  margin:34px 0 0;
+}
+
+/* ── the package ladder ─────────────────────────────────────────── */
+.tier-ladder{
+  padding-top:130px;
+}
+
+.tier-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  border-top:1px solid var(--line);
+}
+
+.tier-row{
+  display:grid;
+  grid-template-columns:minmax(190px,0.9fr) 1.05fr 1.5fr;
+  gap:36px;
+  align-items:start;
+  padding:42px 0;
+  border-bottom:1px solid var(--line);
+}
+
+.tier-row-head{
+  display:flex;
+  align-items:baseline;
+  gap:14px;
+}
+
+.tier-index{
+  font-family:'JetBrains Mono',monospace;
+  font-size:.85rem;
+  color:var(--gold-border);
+}
+
+.tier-name{
+  font-family:'Cinzel',serif;
+  font-size:1.6rem;
+  line-height:1.2;
+  margin:0;
+  color:var(--gold-figure);
+}
+
+.tier-line{
+  color:#cbd5e1;
+  font-size:1rem;
+  line-height:1.7;
+  margin:0;
+}
+
+.tier-detail{
+  display:grid;
+  gap:18px;
+}
+
+.tier-detail-label{
+  display:block;
+  color:var(--muted);
+  font-size:.85rem;
+  margin-bottom:8px;
+}
+
+.tier-detail-value{
+  color:var(--ink);
+  font-size:1.05rem;
+}
+
+.slot{
+  display:inline-block;
+  padding:6px 12px;
+  border:1px dashed rgba(197,155,60,0.45);
+  border-radius:8px;
+  color:rgba(245,215,127,0.78);
+  font-size:.85rem;
+  line-height:1.4;
+}
+
+.tier-note{
+  color:var(--muted);
+  font-size:.96rem;
+  line-height:1.75;
+  margin:34px 0 0;
+  max-width:720px;
+}
+
+.tier-note a{
+  color:var(--gold-figure);
+  text-decoration:none;
+  border-bottom:1px solid rgba(245,215,127,0.4);
+}
+
+/* ── why this summit ────────────────────────────────────────────── */
+.why-partner{
+  padding-top:130px;
+}
+
+.why-partner-grid{
+  display:grid;
+  grid-template-columns:1fr 1.15fr;
+  gap:72px;
+  align-items:start;
+}
+
+.fact-list{
+  margin:0;
+  border-top:1px solid var(--line);
+}
+
+.fact{
+  display:grid;
+  grid-template-columns:210px 1fr;
+  gap:24px;
+  align-items:baseline;
+  padding:24px 0;
+  border-bottom:1px solid var(--line);
+}
+
+.fact dt{
+  font-family:'Cinzel',serif;
+  font-size:1.45rem;
+  line-height:1.25;
+  color:var(--gold-figure);
+}
+
+.fact dd{
+  margin:0;
+  color:#cbd5e1;
+  font-size:.98rem;
+  line-height:1.65;
+}
+
+.why-partner-copy p{
+  color:#cbd5e1;
+  font-size:1rem;
+  line-height:1.85;
+  margin:0 0 24px;
+  max-width:560px;
+}
+
+.why-partner-copy p:last-child{
+  margin-bottom:0;
+}
+
+/* ── the reach slot ─────────────────────────────────────────────── */
+.reach-slot{
+  margin-top:120px;
+  padding:44px 42px;
+  border:1px dashed rgba(197,155,60,0.4);
+  border-radius:20px;
+  background:rgba(255,255,255,0.02);
+}
+
+.reach-slot-label{
+  display:block;
+  font-family:'Cinzel',serif;
+  font-size:1.2rem;
+  color:var(--gold-figure);
+}
+
+.reach-slot-body{
+  color:var(--muted);
+  font-size:.98rem;
+  line-height:1.75;
+  margin:14px 0 0;
+  max-width:660px;
+}
+
+/* ── the close ──────────────────────────────────────────────────── */
+.sponsor-close{
+  margin-top:130px;
+  padding-top:64px;
+  border-top:1px solid var(--line);
+  display:grid;
+  grid-template-columns:1.15fr 0.85fr;
+  gap:72px;
+  align-items:start;
+}
+
+.sponsor-close-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  margin-top:36px;
+}
+
+.contact-block-title{
+  font-family:'Cinzel',serif;
+  font-size:1.15rem;
+  color:var(--gold-figure);
+  margin:0 0 24px;
+}
+
+.contact-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:grid;
+  gap:18px;
+}
+
+.contact-list li{
+  display:grid;
+  gap:5px;
+}
+
+.contact-role{
+  color:var(--muted);
+  font-size:.85rem;
+}
+
+.contact-list a{
+  color:var(--ink);
+  text-decoration:none;
+  width:fit-content;
+  padding-bottom:2px;
+  border-bottom:1px solid rgba(197,155,60,0.35);
+}
+
+.contact-list a:hover{
+  color:var(--gold-figure);
+  border-color:var(--gold-figure);
+}
+
+/* ═══ phone: the same sections, one column ═══════════════════════ */
+@media (max-width:860px){
+  .sponsorship-hero{
+    padding:64px 22px 56px;
+  }
+
+  .sponsorship-title{
+    font-size:clamp(2.1rem,8.4vw,2.9rem);
+    margin-bottom:26px;
+  }
+
+  .sponsorship-lead{
+    font-size:1rem;
+    line-height:1.72;
+  }
+
+  .sponsorship-hero-actions{
+    margin-top:30px;
+    gap:12px;
+  }
+
+  .sponsorship-body{
+    padding:0 22px 92px;
+  }
+
+  .sponsor-wall{
+    padding-top:72px;
+  }
+
+  .sponsor-wall-head{
+    margin-bottom:38px;
+  }
+
+  .sponsor-wall-grid,
+  .sponsor-wall-grid[data-count="2"],
+  .sponsor-wall-grid[data-count="3"],
+  .sponsor-wall-grid[data-count="4"]{
+    grid-template-columns:1fr;
+    gap:34px;
+  }
+
+  .sponsor-plinth{
+    padding:26px 22px;
+    border-radius:18px;
+  }
+
+  .sponsor-plate-caption{
+    margin-top:20px;
+  }
+
+  .sponsor-plate-name{
+    font-size:1.25rem;
+  }
+
+  .tier-ladder,
+  .why-partner{
+    padding-top:82px;
+  }
+
+  .tier-row{
+    grid-template-columns:1fr;
+    gap:16px;
+    padding:30px 0;
+  }
+
+  .tier-name{
+    font-size:1.4rem;
+  }
+
+  .tier-detail{
+    gap:14px;
+  }
+
+  .why-partner-grid{
+    grid-template-columns:1fr;
+    gap:40px;
+  }
+
+  .fact{
+    grid-template-columns:1fr;
+    gap:6px;
+    padding:20px 0;
+  }
+
+  .fact dt{
+    font-size:1.3rem;
+  }
+
+  .reach-slot{
+    margin-top:74px;
+    padding:32px 22px;
+  }
+
+  .sponsor-close{
+    margin-top:82px;
+    padding-top:48px;
+    grid-template-columns:1fr;
+    gap:44px;
+  }
+
+  .sponsor-close-actions{
+    margin-top:28px;
+  }
+}
