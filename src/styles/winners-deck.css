@@ -11,7 +11,7 @@
 
 .wk-stage {
   /* palette */
-  --wk-bg: radial-gradient(120% 90% at 50% 0%, #241635 0%, #120a1e 52%, #0a0512 100%);
+  --wk-bg: #000000;
   --wk-ink: #ffffff;
   --wk-soft: #ded5ec;
   --wk-muted: #b3a7cb;
@@ -34,7 +34,7 @@
 
   /* motion and furniture */
   --wk-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --wk-logo-size: 620px;
+  --wk-logo-size: 1000px;
 
   position: fixed;
   inset: 0;
@@ -45,6 +45,7 @@
   color: var(--wk-ink);
   background: var(--wk-bg);
 }
+
 
 .wk-canvas {
   position: absolute;
@@ -266,6 +267,16 @@
   visibility: visible;
 }
 
+/* The clip's own first frame sits behind the video, so the card is never
+   empty in the moment between the slide clearing and the clip's first frame
+   being decoded. */
+.wk-mark-layer.is-on .wk-logo-wrap {
+  background-image: url('/yukti-mark-poster.png');
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
 .wk-logo-wrap.is-video { animation: none; }
 .wk-logo-wrap.is-video::after { display: none; }
 
@@ -278,16 +289,6 @@
   opacity: 0;
   transition: opacity 220ms ease;
   pointer-events: none;
-  /* The clip is opaque - the nebula is baked in - so its square edge is
-     feathered into the card instead of cutting a hard rectangle. */
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 8%, #000 92%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 8%, #000 92%, transparent 100%);
-  mask-composite: intersect;
 }
 
 .wk-logo-wrap.is-video .wk-mark-video { opacity: 1; }
@@ -316,16 +317,47 @@
   background: linear-gradient(90deg, rgba(197, 155, 60, 0.55), rgba(245, 215, 127, 0.75));
 }
 
-.wk-hint {
+/* The state and the control in one: a quiet line that always says what the deck
+   is doing, and is always the way to change it. */
+.wk-toggle {
   position: absolute;
   right: 56px;
-  bottom: 44px;
+  bottom: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
   font-family: var(--wk-font-mono);
   font-size: var(--wk-type-small);
   font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--wk-faint);
+  cursor: pointer;
+  transition: color 180ms ease, background 180ms ease;
+}
+
+.wk-toggle svg { display: block; opacity: 0.85; }
+
+.wk-toggle:hover,
+.wk-toggle:focus-visible {
+  color: var(--wk-accent);
+  background: rgba(245, 215, 127, 0.08);
+  outline: none;
+}
+
+/* Paused: the line stops being furniture and says so, with the play triangle. */
+.wk-toggle.is-paused {
+  color: var(--wk-accent);
+  background: rgba(245, 215, 127, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(245, 215, 127, 0.4);
+}
+
+.wk-progress.is-paused .wk-progress-fill {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.38));
 }
 
 .wk-error {
