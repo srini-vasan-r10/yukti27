@@ -8,7 +8,6 @@ import initThreeScene from './hero/threeScene'
 import { REGISTRATION_OPEN } from './utils/featureFlags'
 const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
 const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
-const Yukti26SponsorsPage = lazy(() => import('./pages/Yukti26SponsorsPage'))
 const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
 const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
 const VolunteerVerifyPage = lazy(() => import('./pages/VolunteerVerifyPage'))
@@ -63,7 +62,12 @@ function pageFromLocation() {
   if (path.includes('register') || path.includes('portal') || path.includes('login')) return REGISTRATION_OPEN ? 'portal' : 'home'
   // Hidden pages: no nav link, no sitemap entry, reachable only by URL.
   if (path === '/sponsorship') return 'sponsorship'
-  if (path.replace(/\/+$/, '') === '/sponsors-2027') return 'sponsors2027'
+  // One sponsors wall: this year's partners at /sponsors. The address the
+  // page used to live at folds into it rather than 404ing.
+  if (path === '/sponsors-2027') {
+    if (typeof window !== 'undefined') window.history.replaceState(null, '', '/sponsors')
+    return 'sponsors'
+  }
   if (path.includes('sponsors')) return 'sponsors'
   if (path.startsWith('/p/')) return 'passview'
   if (path.includes('pass')) return 'pass'
@@ -236,7 +240,10 @@ export default function App() {
         setCurrentPage(REGISTRATION_OPEN ? 'portal' : 'home')
       }
       else if (path.replace(/\/+$/, '') === '/sponsorship') setCurrentPage('sponsorship')
-      else if (path.replace(/\/+$/, '') === '/sponsors-2027') setCurrentPage('sponsors2027')
+      else if (path.replace(/\/+$/, '') === '/sponsors-2027') {
+        window.history.replaceState(null, '', '/sponsors')
+        setCurrentPage('sponsors')
+      }
       else if (path.replace(/\/+$/, '') === WINNERS_PATH) setCurrentPage('winners')
       else if (path.replace(/\/+$/, '') === RESULTS_ENTRY_PATH) setCurrentPage('resultsentry')
       else if (path.replace(/\/+$/, '') === RESULTS_CARDS_PATH) setCurrentPage('resultscards')
@@ -303,7 +310,6 @@ export default function App() {
       portal: '/register',
       sponsorship: '/sponsorship',
       sponsors: '/sponsors',
-      sponsors2027: '/sponsors-2027',
       pass: '/pass'
     }
     const targetPath = pathMap[pageId] || '/'
@@ -775,20 +781,6 @@ export default function App() {
             title="Sponsors & Corporate Partners | YUKTI ’27 · TSM"
             description="Corporate partners, sponsors, and supporters of YUKTI at Thiagarajar School of Management (TSM), Madurai."
             path="/sponsors"
-          />
-          <Yukti26SponsorsPage
-            onBackToHome={() => navigateTo('home')}
-            onOpenRegister={() => navigateTo('portal')}
-          />
-        </>
-      )}
-      {currentPage === 'sponsors2027' && (
-        <>
-          <SEOHead
-            title="This year's partners | YUKTI"
-            description="The partners signing with YUKTI this season."
-            path="/sponsors-2027"
-            noindex
           />
           <SponsorsThisYearPage onBackToHome={() => navigateTo('home')} />
         </>
