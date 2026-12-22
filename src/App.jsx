@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
 import ChristmasSnow from './components/ChristmasSnow'
-import SponsorshipPage from './pages/SponsorshipPage'
 import { CHRISTMAS_EDITION } from './utils/edition'
 import initThreeScene from './hero/threeScene'
 import { REGISTRATION_OPEN } from './utils/featureFlags'
@@ -61,7 +60,11 @@ function pageFromLocation() {
   if (path.includes('cultural')) return 'cultural'
   if (path.includes('register') || path.includes('portal') || path.includes('login')) return REGISTRATION_OPEN ? 'portal' : 'home'
   // Hidden pages: no nav link, no sitemap entry, reachable only by URL.
-  if (path === '/sponsorship') return 'sponsorship'
+  // One official sponsorship page: /sponsors. The old address folds into it.
+  if (path === '/sponsorship') {
+    if (typeof window !== 'undefined') window.history.replaceState(null, '', '/sponsors')
+    return 'sponsors'
+  }
   // One sponsors wall: this year's partners at /sponsors. The address the
   // page used to live at folds into it rather than 404ing.
   if (path === '/sponsors-2027') {
@@ -239,7 +242,10 @@ export default function App() {
         // anywhere else on the site.
         setCurrentPage(REGISTRATION_OPEN ? 'portal' : 'home')
       }
-      else if (path.replace(/\/+$/, '') === '/sponsorship') setCurrentPage('sponsorship')
+      else if (path.replace(/\/+$/, '') === '/sponsorship') {
+        window.history.replaceState(null, '', '/sponsors')
+        setCurrentPage('sponsors')
+      }
       else if (path.replace(/\/+$/, '') === '/sponsors-2027') {
         window.history.replaceState(null, '', '/sponsors')
         setCurrentPage('sponsors')
@@ -308,7 +314,6 @@ export default function App() {
       management: '/events/management',
       cultural: '/events/cultural',
       portal: '/register',
-      sponsorship: '/sponsorship',
       sponsors: '/sponsors',
       pass: '/pass'
     }
@@ -444,7 +449,7 @@ export default function App() {
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
       {/* The Christmas atmosphere: snow and the odd sleigh, both behind the
           page content. Never on the hidden rooms or the console. */}
-      {CHRISTMAS_EDITION && !['pass', 'passview', 'aichat', 'stage', 'console', 'volunteerverify', 'sponsorship'].includes(currentPage) && (
+      {CHRISTMAS_EDITION && !['pass', 'passview', 'aichat', 'stage', 'console', 'volunteerverify'].includes(currentPage) && (
         <ChristmasSnow />
       )}
 
@@ -495,9 +500,9 @@ export default function App() {
             Cultural Events
           </a>
           <a
-            href="/sponsorship"
-            className={currentPage === 'sponsorship' ? 'active-nav-link' : ''}
-            onClick={(e) => { e.preventDefault(); navigateTo('sponsorship') }}
+            href="/sponsors"
+            className={currentPage === 'sponsors' ? 'active-nav-link' : ''}
+            onClick={(e) => { e.preventDefault(); navigateTo('sponsors') }}
           >
             Sponsors
           </a>
@@ -764,22 +769,12 @@ export default function App() {
       {currentPage === 'aichat' && <AiChatPage />}
       {currentPage === 'volunteerverify' && <VolunteerVerifyPage />}
 
-      {currentPage === 'sponsorship' && (
-        <>
-          <SEOHead
-            title="Sponsors of YUKTI ’27 | TSM Madurai · 28–30 January 2027"
-            description="The sponsors of YUKTI ’27, the 29th summit at Thiagarajar School of Management, Madurai, and the sponsorship brochure."
-            path="/sponsorship"
-          />
-          <SponsorshipPage onBackToHome={() => navigateTo('home')} />
-        </>
-      )}
       {currentPage === 'sponsors' && (
         <>
           <SEOHead
             image={edition.og_image_url || undefined}
             title="Sponsors & Corporate Partners | YUKTI ’27 · TSM"
-            description="Corporate partners, sponsors, and supporters of YUKTI at Thiagarajar School of Management (TSM), Madurai."
+            description="Corporate partners, sponsors, and supporters of YUKTI at Thiagarajar School of Management (TSM), Madurai, and the sponsorship brochure."
             path="/sponsors"
           />
           <SponsorsThisYearPage onBackToHome={() => navigateTo('home')} />
@@ -1246,7 +1241,7 @@ export default function App() {
                      "open in new tab" have nothing to follow. */
                   <span className="footer-link-inert" aria-disabled="true">Registration Portal</span>
                 )}
-                <a href="/sponsorship" onClick={(e) => { e.preventDefault(); navigateTo('sponsorship') }}>Sponsorship</a>
+                <a href="/sponsors" onClick={(e) => { e.preventDefault(); navigateTo('sponsors') }}>Sponsorship</a>
                 <a href="#about" onClick={(e) => { e.preventDefault(); document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' }) }}>Summit Philosophy</a>
                 <a href="#sponsors" onClick={(e) => { e.preventDefault(); document.getElementById('sponsors')?.scrollIntoView({ behavior: 'smooth' }) }}>Corporate Partners</a>
               </div>

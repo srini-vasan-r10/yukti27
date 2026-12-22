@@ -59,11 +59,11 @@
   "rewrites": [
     {
       "source": "/sponsors-2027",
-      "destination": "/"
+      "destination": "/sponsors/index.html"
     },
     {
       "source": "/sponsors-2027/",
-      "destination": "/"
+      "destination": "/sponsors/index.html"
     },
     {
       "source": "/sponsors",
@@ -147,11 +147,11 @@
     },
     {
       "source": "/sponsorship",
-      "destination": "/index.html"
+      "destination": "/sponsors/index.html"
     },
     {
       "source": "/sponsorship/",
-      "destination": "/index.html"
+      "destination": "/sponsors/index.html"
     },
     {
       "source": "/(.*)",

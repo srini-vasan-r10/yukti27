@@ -197,11 +197,11 @@ ${hackathonBlock}
       <p>All-Arena delegate security pass with the scannable gate entry QR code for Thiagarajar School of Management (TSM), Madurai. A delegate's own pass opens only inside their own signed-in account.</p>`,
   },
   {
-    path: 'sponsorship',
-    outputPath: 'sponsorship/index.html',
+    path: 'sponsors',
+    outputPath: 'sponsors/index.html',
     title: "Sponsors of YUKTI ’27 | TSM Madurai · 28–30 January 2027",
     description: "The sponsors of YUKTI ’27, the 29th summit at Thiagarajar School of Management, Madurai, and the sponsorship brochure.",
-    canonical: `${siteUrl}/sponsorship`,
+    canonical: `${siteUrl}/sponsors`,
     heading: "Our sponsors — YUKTI ’27",
     content: `
       <p>YUKTI ’27 is the 29th edition of the summit at Thiagarajar School of Management (TSM), Madurai, running 28–30 January 2027.</p>

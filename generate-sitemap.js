@@ -30,7 +30,7 @@ const routes = [
   { url: '', priority: '1.0', changefreq: 'weekly' },
   { url: '/events/management', priority: '0.9', changefreq: 'weekly' },
   { url: '/events/cultural', priority: '0.9', changefreq: 'weekly' },
-  { url: '/sponsorship', priority: '0.8', changefreq: 'monthly' },
+  { url: '/sponsors', priority: '0.8', changefreq: 'monthly' },
   // /register is listed only while the portal is open.
   ...(REGISTRATION_OPEN ? [{ url: '/register', priority: '0.9', changefreq: 'daily' }] : []),
 ]

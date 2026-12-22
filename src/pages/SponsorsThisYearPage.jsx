@@ -1,17 +1,40 @@
 import React, { useEffect, useState } from 'react'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
+import Yukti26SponsorsPage from './Yukti26SponsorsPage'
 
 /**
  * YUKTI — this year's partners.
  *
- * A hidden page, no nav link and no sitemap entry: it is ready for the season's
- * sponsors as they sign. It reads the edition the site is currently pointing at
- * (29th for YUKTI '27) and shows that edition's rows only, so last year's logos
- * never appear here twice. Empty until rows are added for this edition.
+ * The site's one sponsors wall, at /sponsors. It reads the edition the site is
+ * currently pointing at (29th for YUKTI '27) and shows that edition's rows
+ * only. While that table has no rows for this edition the page carries last
+ * year's wall underneath as a section, so it is never blank; that section
+ * disappears on its own once the first row for this edition exists.
  */
+const BROCHURE = '/sponsorship-brochure.pdf'
+
 export default function SponsorsThisYearPage({ onBackToHome }) {
   const [rows, setRows] = useState([])
   const [edition, setEdition] = useState(null)
+  // The brochure file is sent separately. Until it is in public/, the button
+  // stays visible but inert, with the reason in plain words: no broken link,
+  // no download that lands on the site's own HTML.
+  const [brochureReady, setBrochureReady] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    fetch(BROCHURE, { method: 'HEAD' })
+      .then((res) => {
+        const type = (res.headers.get('content-type') || '').toLowerCase()
+        if (alive) setBrochureReady(res.ok && !type.includes('html'))
+      })
+      .catch(() => {
+        if (alive) setBrochureReady(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -56,13 +79,13 @@ export default function SponsorsThisYearPage({ onBackToHome }) {
         </div>
 
         {rows.length === 0 ? (
-          <p style={{ textAlign: 'center', color: '#b6a8cb', maxWidth: '56ch', margin: '0 auto', padding: '20px 16px 40px' }}>
+          <p style={{ textAlign: 'center', color: '#b6a8cb', maxWidth: '56ch', margin: '0 auto', padding: '20px 16px 10px' }}>
             This year’s partners are not listed yet. They will appear here as they come in.
           </p>
         ) : (
-          <div className="sponsors-marquee-track-wrap">
-            <div className="sponsors-marquee-track single-line-loop">
-              {[...rows, ...rows].map((sp, idx) => (
+          <div className={`sponsors-marquee-track-wrap${rows.length === 1 ? ' is-single' : ''}`}>
+            <div className={`sponsors-marquee-track${rows.length === 1 ? ' is-single' : ' single-line-loop'}`}>
+              {(rows.length === 1 ? rows : [...rows, ...rows]).map((sp, idx) => (
                 <div key={`${sp.id}-${idx}`} className="marquee-sponsor-tile">
                   <div className="tile-ambient-glow" style={{ background: 'rgba(255,255,255,0.06)' }} />
                   <div className="marquee-tile-content">
@@ -79,6 +102,28 @@ export default function SponsorsThisYearPage({ onBackToHome }) {
             </div>
           </div>
         )}
+      </section>
+
+      {/* Until this year's table has rows, the wall carries last year's
+          sponsors underneath so the page is never blank. It disappears on its
+          own the moment a row for this edition exists. */}
+      {rows.length === 0 && <Yukti26SponsorsPage embedded />}
+
+      {/* The brochure, carried over from the old /sponsorship page: this is the
+          official sponsorship page now, so the download lives here. */}
+      <section style={{ padding: '4px 16px 56px' }}>
+        <div className="brochure-action" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+          {brochureReady ? (
+            <a className="btn brochure-btn" href={BROCHURE} download>
+              Download the sponsorship brochure
+            </a>
+          ) : (
+            <span className="btn brochure-btn brochure-btn-waiting" aria-disabled="true">
+              Download the sponsorship brochure
+            </span>
+          )}
+          {!brochureReady && <p className="brochure-note">The brochure is on its way and will be here shortly.</p>}
+        </div>
       </section>
     </div>
   )

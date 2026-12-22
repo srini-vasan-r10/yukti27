@@ -502,6 +502,16 @@ h1 em{font-style:normal;color:var(--gold-figure);text-shadow:0 0 45px rgba(245,2
 .sponsors-marquee-track:hover{
   animation-play-state:paused;
 }
+/* One sponsor: no loop, no second copy of the same logo - a single tile, centred. */
+.sponsors-marquee-track-wrap.is-single{
+  mask-image:none;
+  -webkit-mask-image:none;
+  justify-content:center;
+}
+.sponsors-marquee-track.is-single{
+  animation:none;
+  width:auto;
+}
 
 .marquee-sponsor-tile{
   position:relative;
