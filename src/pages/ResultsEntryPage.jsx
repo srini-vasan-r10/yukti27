@@ -25,6 +25,13 @@ const PLACES = [
 
 const blank = () => ({ team_name: '', college: '', members: '' })
 
+/** A posted place comes back from the store as {name, college, members}. */
+const seed = (place) => ({
+  team_name: place?.name || '',
+  college: place?.college || '',
+  members: place?.members || '',
+})
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const dayLabel = (iso) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''))
@@ -34,9 +41,9 @@ const dayLabel = (iso) => {
 function Row({ event, places, token, onSaved }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(() => ({
-    winner: { ...blank(), ...(places.winner || {}) },
-    runner_up: { ...blank(), ...(places.runner_up || {}) },
-    third: { ...blank(), ...(places.third || {}) },
+    winner: seed(places.winner),
+    runner_up: seed(places.runner_up),
+    third: seed(places.third),
   }))
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
@@ -49,16 +56,22 @@ function Row({ event, places, token, onSaved }) {
     setNote('')
     try {
       const session = (await ensureFreshSession(loadSession())) || loadSession()
-      const body = PLACES.map(({ position }) => ({
-        event_id: event.id,
-        edition_number: EDITION,
-        position,
-        team_name: draft[position].team_name.trim(),
-        college: draft[position].college.trim(),
-        members: draft[position].members.trim(),
-        updated_by: session?.email || '',
-        updated_at: new Date().toISOString(),
-      }))
+      // A place with no team name is a place with nothing posted: the college
+      // and the members go with it, so a cleared place cannot leave a stale
+      // college line behind.
+      const body = PLACES.map(({ position }) => {
+        const team = draft[position].team_name.trim()
+        return {
+          event_id: event.id,
+          edition_number: EDITION,
+          position,
+          team_name: team,
+          college: team ? draft[position].college.trim() : '',
+          members: team ? draft[position].members.trim() : '',
+          updated_by: session?.email || '',
+          updated_at: new Date().toISOString(),
+        }
+      })
       const res = await fetch(
         `${SUPABASE_URL}/rest/v1/event_results?on_conflict=event_id,edition_number,position`,
         {
@@ -85,7 +98,7 @@ function Row({ event, places, token, onSaved }) {
     }
   }
 
-  const posted = PLACES.some(({ position }) => places[position]?.team_name)
+  const posted = PLACES.some(({ position }) => places[position]?.name)
 
   return (
     <article className={`re-card${posted ? ' is-posted' : ''}`} id={event.id}>
