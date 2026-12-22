@@ -1,0 +1,483 @@
+{
+  "edition": "29th",
+  "note": "SAMPLE RESULTS - not real. Invented team names and colleges for a layout preview; they are replaced by the committee's real results when the fest starts.",
+  "days": [
+    {
+      "date": "2027-01-28",
+      "label": "Day one"
+    },
+    {
+      "date": "2027-01-29",
+      "label": "Day two"
+    },
+    {
+      "date": "2027-01-30",
+      "label": "Day three"
+    }
+  ],
+  "events": [
+    {
+      "id": "the-apex-manager",
+      "title": "THE APEX MANAGER",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "08:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "Team Halcyon",
+        "college": "Northgate Institute",
+        "members": "Team of 3"
+      },
+      "runnerUp": {
+        "name": "Team Meridian",
+        "college": "Riverbend College",
+        "members": "Team of 2"
+      },
+      "third": {
+        "name": "Team Cobalt",
+        "college": "Kaveri Institute",
+        "members": "Team of 3"
+      }
+    },
+    {
+      "id": "fintorum",
+      "title": "FINTORUM",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "datavista",
+      "title": "DATAVISTA",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "Team Lumen",
+        "college": "Sarnath College",
+        "members": "Team of 2"
+      },
+      "runnerUp": {
+        "name": "Team Quarry",
+        "college": "Eastwind Institute",
+        "members": "Team of 3"
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "emporia",
+      "title": "EMPORIA",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "roster-edge",
+      "title": "ROSTER EDGE",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "optimize",
+      "title": "OPTIMIZE",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "quorum-quest",
+      "title": "BIZZ-QUIZ",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "10:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "founder-sandbox",
+      "title": "FOUNDER SANDBOX",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "mindjack",
+      "title": "MINDJACK",
+      "type": "man",
+      "date": "2027-01-28",
+      "time": "10:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "ipl-auction",
+      "title": "IPL AUCTION",
+      "type": "man",
+      "date": "2027-01-29",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "Team Bullpen",
+        "college": "Sarnath College",
+        "members": "Team of 3"
+      },
+      "runnerUp": {
+        "name": "Team Draft",
+        "college": "Northgate Institute",
+        "members": "Team of 3"
+      },
+      "third": {
+        "name": "Team Capspace",
+        "college": "Riverbend College",
+        "members": "Team of 2"
+      }
+    },
+    {
+      "id": "pivot-or-perish-reboot",
+      "title": "PIVOT OR PERISH: REBOOT",
+      "type": "man",
+      "date": "2027-01-29",
+      "time": "09:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "meltyrag",
+      "title": "MELTYRAG",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "10:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "Team Ember",
+        "college": "Northgate Institute",
+        "members": "Team of 3"
+      },
+      "runnerUp": {
+        "name": "Team Wick",
+        "college": "Eastwind Institute",
+        "members": "Team of 3"
+      },
+      "third": {
+        "name": "Team Saffron",
+        "college": "Sarnath College",
+        "members": "Team of 2"
+      }
+    },
+    {
+      "id": "riff-rumbles",
+      "title": "RIFF RUMBLES",
+      "type": "cul",
+      "date": "2027-01-29",
+      "time": "01:00 PM IST",
+      "venue": "",
+      "winner": {
+        "name": "Team Tremolo",
+        "college": "Vellore School of Arts",
+        "members": "Team of 5"
+      },
+      "runnerUp": {
+        "name": "Team Octave",
+        "college": "Kaveri Institute",
+        "members": "Team of 4"
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "floor-faceoff",
+      "title": "FLOOR FACEOFF",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "10:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "groove-gala",
+      "title": "GROOVE GALA",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "02:00 PM IST",
+      "venue": "",
+      "winner": {
+        "name": "Team Footfall",
+        "college": "Riverbend College",
+        "members": "Team of 6"
+      },
+      "runnerUp": {
+        "name": "Team Cadence",
+        "college": "Kaveri Institute",
+        "members": "Team of 6"
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "rampherit",
+      "title": "RAMPHERIT",
+      "type": "cul",
+      "date": "2027-01-28",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "Team Ochre",
+        "college": "Vellore School of Arts",
+        "members": "Team of 4"
+      },
+      "runnerUp": {
+        "name": "Team Parallax",
+        "college": "Northgate Institute",
+        "members": "Team of 5"
+      },
+      "third": {
+        "name": "Team Sundial",
+        "college": "Riverbend College",
+        "members": "Team of 4"
+      }
+    },
+    {
+      "id": "adgenix",
+      "title": "ADGENIX",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "11:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "Team Billboard",
+        "college": "Sarnath College",
+        "members": "Team of 2"
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "cineverse",
+      "title": "CINEVERSE",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "10:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "frame-x",
+      "title": "FRAME X",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "09:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "Team Aperture",
+        "college": "Kaveri Institute",
+        "members": "Team of 2"
+      },
+      "runnerUp": {
+        "name": "Team Grain",
+        "college": "Eastwind Institute",
+        "members": "Team of 2"
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "rolling-shutter",
+      "title": "ROLLING SHUTTER",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "09:30 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "operation-z",
+      "title": "OPERATION Z",
+      "type": "cul",
+      "date": "2027-01-30",
+      "time": "11:00 AM IST",
+      "venue": "",
+      "winner": {
+        "name": "",
+        "college": ""
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    },
+    {
+      "id": "hackathon-nexus",
+      "title": "HACKATHON",
+      "type": "man",
+      "date": "2027-01-29",
+      "time": "",
+      "venue": "",
+      "winner": {
+        "name": "Team Lattice",
+        "college": "Eastwind Institute",
+        "members": "Team of 3"
+      },
+      "runnerUp": {
+        "name": "",
+        "college": ""
+      },
+      "third": {
+        "name": "",
+        "college": ""
+      }
+    }
+  ],
+  "sample": true
+}

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import ResultsGate from '../components/ResultsGate'
+import { loadResults } from '../utils/resultsStore'
 
 /**
  * YUKTI — results, as slides.
@@ -21,6 +23,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
  * it does not need the interstitial. It pauses while the pointer is over it,
  * while the tab is hidden and while the window is blurred, and picks up where
  * it left off.
+ *
+ * It is not a public page. The address lives in site_config beside the console's
+ * (key: winners_path), it is linked from nowhere, kept out of the sitemap,
+ * disallowed in robots.txt and noindex, and the page itself opens only for an
+ * account that already holds a console role. Everyone else gets a sign-in card.
  */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const EVENT_MS = 10000
@@ -148,7 +155,7 @@ function MarkLayer({ active, onClipLength }) {
   )
 }
 
-export default function WinnersPage({ onBackToHome }) {
+function Deck({ onBackToHome }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [index, setIndex] = useState(0)
@@ -184,10 +191,17 @@ export default function WinnersPage({ onBackToHome }) {
   }, [])
 
   useEffect(() => {
-    fetch('/results.json')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('no results file'))))
-      .then((json) => setData(json))
-      .catch(() => setError('The results file could not be read.'))
+    let cancelled = false
+    loadResults({ sample: false })
+      .then((json) => {
+        if (!cancelled) setData(json)
+      })
+      .catch(() => {
+        if (!cancelled) setError('The results could not be read just now.')
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const events = useMemo(() => (Array.isArray(data?.events) ? data.events : []), [data])
@@ -318,22 +332,19 @@ export default function WinnersPage({ onBackToHome }) {
         )}
         <MarkLayer active={phase === 'logo'} onClipLength={setMarkMs} />
 
-        <button
-          type="button"
-          className="wk-exit"
-          onClick={(e) => {
-            e.stopPropagation()
-            onBackToHome?.()
-          }}
-        >
-          ← YUKTI ’27
-        </button>
-
         <div className={`wk-progress${phase === 'logo' ? ' is-logo' : ''}`} aria-hidden="true">
           <div className="wk-progress-fill" style={{ transform: `scaleX(${progress})` }} />
         </div>
         {phase === 'event' && <div className="wk-hint">{paused ? 'Paused' : 'Auto-advancing · 10s'}</div>}
       </div>
     </div>
+  )
+}
+
+export default function WinnersPage({ onBackToHome }) {
+  return (
+    <ResultsGate>
+      <Deck onBackToHome={onBackToHome} />
+    </ResultsGate>
   )
 }

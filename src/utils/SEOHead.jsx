@@ -31,7 +31,8 @@ export default function SEOHead({
   path = '',
   image = '/og-image.png',
   article = false,
-  noindex = false
+  noindex = false,
+  nofollow = false
 }) {
   const siteUrl = getSiteUrl()
   // Ensure clean path without query params or trailing slash issues
@@ -53,7 +54,7 @@ export default function SEOHead({
   const robots = isStaging
     ? 'noindex, nofollow'
     : noindex
-      ? 'noindex, follow'
+      ? `noindex, ${nofollow ? 'nofollow' : 'follow'}`
       : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
 
   useEffect(() => {

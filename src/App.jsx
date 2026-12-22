@@ -18,6 +18,9 @@ const PassLookupPage = lazy(() => import('./pages/PassLookupPage'))
 const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import SponsorsThisYearPage from './pages/SponsorsThisYearPage'
 import WinnersPage from './pages/WinnersPage'
+import ResultsCardsPage from './pages/ResultsCardsPage'
+import ResultsGate from './components/ResultsGate'
+import { RESULTS_PUBLIC, RESULTS_CARDS_PATH, RESULTS_PUBLIC_PATH } from './utils/featureFlags'
 import GlitchText, { Glitchify, GlitchLink } from './components/GlitchText'
 import PageGlitch from './components/PageGlitch'
 import GlitchZone from './components/GlitchZone'
@@ -43,6 +46,13 @@ import { loadSponsors } from './utils/sponsorsStore'
 // robots.txt line and the Vercel header rule) to move it.
 const AI_CHAT_PATH = '/yk27-chat-9c4d7e12'
 
+// The results deck. It was public at /winners-2027 and is not any more: the
+// address is here rather than on any page, linked from nowhere, out of the
+// sitemap, disallowed in robots.txt and noindex, and the page itself asks for a
+// committee sign-in before it shows a result. Change this line (plus the
+// robots.txt line and the Vercel header rule) to move it.
+const WINNERS_PATH = '/yk27-results-5f3a91c7'
+
 function pageFromLocation() {
   const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
   if (path === AI_CHAT_PATH) return 'aichat'
@@ -53,7 +63,6 @@ function pageFromLocation() {
   // Hidden pages: no nav link, no sitemap entry, reachable only by URL.
   if (path === '/sponsorship') return 'sponsorship'
   if (path.replace(/\/+$/, '') === '/sponsors-2027') return 'sponsors2027'
-  if (path.replace(/\/+$/, '') === '/winners-2027') return 'winners'
   if (path.includes('sponsors')) return 'sponsors'
   if (path.startsWith('/p/')) return 'passview'
   if (path.includes('pass')) return 'pass'
@@ -63,6 +72,9 @@ function pageFromLocation() {
   if (consoleHere && path === consoleHere.toLowerCase()) return 'console'
   const volunteerHere = cachedVolunteerPath()
   if (volunteerHere && path === volunteerHere.toLowerCase()) return 'volunteerverify'
+  if (path === WINNERS_PATH) return 'winners'
+  if (path === RESULTS_CARDS_PATH) return 'resultscards'
+  if (RESULTS_PUBLIC && path === RESULTS_PUBLIC_PATH) return 'resultspublic'
   return '404'
 }
 
@@ -220,7 +232,9 @@ export default function App() {
       }
       else if (path.replace(/\/+$/, '') === '/sponsorship') setCurrentPage('sponsorship')
       else if (path.replace(/\/+$/, '') === '/sponsors-2027') setCurrentPage('sponsors2027')
-      else if (path.replace(/\/+$/, '') === '/winners-2027') setCurrentPage('winners')
+      else if (path.replace(/\/+$/, '') === WINNERS_PATH) setCurrentPage('winners')
+      else if (path.replace(/\/+$/, '') === RESULTS_CARDS_PATH) setCurrentPage('resultscards')
+      else if (RESULTS_PUBLIC && path.replace(/\/+$/, '') === RESULTS_PUBLIC_PATH) setCurrentPage('resultspublic')
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
       else if (path.startsWith('/p/')) setCurrentPage('passview')
       else if (path.includes('pass')) setCurrentPage('pass')
@@ -284,7 +298,6 @@ export default function App() {
       sponsorship: '/sponsorship',
       sponsors: '/sponsors',
       sponsors2027: '/sponsors-2027',
-      winners: '/winners-2027',
       pass: '/pass'
     }
     const targetPath = pathMap[pageId] || '/'
@@ -780,10 +793,37 @@ export default function App() {
           <SEOHead
             title="Results & schedule | YUKTI"
             description="Winners and runners-up, with each event's timing and venue."
-            path="/winners-2027"
+            path={WINNERS_PATH}
             noindex
+            nofollow
           />
           <WinnersPage onBackToHome={() => navigateTo('home')} />
+        </>
+      )}
+
+      {currentPage === 'resultscards' && (
+        <>
+          <SEOHead
+            title="Results | YUKTI"
+            description="Winners and runners-up for every arena, with each event's timing and venue."
+            path={RESULTS_CARDS_PATH}
+            noindex
+            nofollow
+          />
+          <ResultsGate>
+            <ResultsCardsPage />
+          </ResultsGate>
+        </>
+      )}
+
+      {currentPage === 'resultspublic' && (
+        <>
+          <SEOHead
+            title="Results | YUKTI"
+            description="Winners and runners-up for every arena, with each event's timing and venue."
+            path={RESULTS_PUBLIC_PATH}
+          />
+          <ResultsCardsPage />
         </>
       )}
 

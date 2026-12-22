@@ -1,0 +1,104 @@
+/**
+ * YUKTI '27 — results, as both results pages show them.
+ *
+ * One source, two readers: the deck at /yk27-results-5f3a91c7 and the delegate
+ * cards. public/results.json carries the schedule side - title, track, day,
+ * start time, venue - and is what a page falls back to when it cannot reach the
+ * database. public.event_results carries what the committee posts during the
+ * fest, one row per place, and it wins over the file, so a result entered once
+ * shows on both pages on the next load with no deploy.
+ *
+ * While RESULTS_SAMPLE is on, the delegate page reads public/results-sample.json
+ * instead: invented names, clearly labelled, so the layout can be reviewed
+ * before the fest.
+ */
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
+import { RESULTS_SAMPLE } from './featureFlags'
+
+const EDITION = 29
+
+/** position in public.event_results -> the slot on an event. */
+const SLOTS = { winner: 'winner', runner_up: 'runnerUp', third: 'third' }
+
+const blankPlace = () => ({ name: '', college: '', members: '' })
+
+function normalisePlace(value) {
+  const place = value && typeof value === 'object' ? value : {}
+  return {
+    name: String(place.name || place.team_name || '').trim(),
+    college: String(place.college || '').trim(),
+    members: String(place.members || '').trim(),
+  }
+}
+
+function normaliseEvent(event) {
+  return {
+    id: String(event?.id || ''),
+    title: String(event?.title || ''),
+    type: event?.type === 'cul' ? 'cul' : 'man',
+    date: String(event?.date || ''),
+    time: String(event?.time || ''),
+    venue: String(event?.venue || ''),
+    winner: normalisePlace(event?.winner),
+    runnerUp: normalisePlace(event?.runnerUp || event?.runner_up),
+    third: normalisePlace(event?.third),
+  }
+}
+
+async function readJson(url) {
+  const res = await fetch(url, { cache: 'no-store' })
+  if (!res.ok) throw new Error(`could not read ${url}`)
+  return res.json()
+}
+
+/** The committee's rows. Anon can read them; only a console member can write. */
+async function readRows() {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/event_results?select=event_id,position,team_name,college,members&edition_number=eq.${EDITION}`,
+      { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } },
+    )
+    if (!res.ok) return []
+    const rows = await res.json()
+    return Array.isArray(rows) ? rows : []
+  } catch {
+    return []
+  }
+}
+
+function foldRows(events, rows) {
+  const byId = new Map(events.map((event) => [event.id, event]))
+  rows.forEach((row) => {
+    const event = byId.get(String(row.event_id || ''))
+    const slot = SLOTS[row.position]
+    if (!event || !slot) return
+    event[slot] = normalisePlace(row)
+  })
+  return events
+}
+
+/**
+ * Everything a results page needs.
+ *
+ * sample: read the invented preview file instead of the real source.
+ */
+export async function loadResults({ sample = RESULTS_SAMPLE } = {}) {
+  const base = await readJson(sample ? '/results-sample.json' : '/results.json')
+  const events = (Array.isArray(base?.events) ? base.events : []).map(normaliseEvent)
+  if (!sample) foldRows(events, await readRows())
+  return {
+    edition: String(base?.edition || ''),
+    days: Array.isArray(base?.days) ? base.days : [],
+    events,
+    sample: Boolean(sample),
+  }
+}
+
+/** The places an event has, in order, for a card or a slide. */
+export function placesOf(event) {
+  return [
+    { key: 'winner', label: 'First', ...normalisePlace(event?.winner) },
+    { key: 'runnerUp', label: 'Second', ...normalisePlace(event?.runnerUp) },
+    { key: 'third', label: 'Third', ...normalisePlace(event?.third) },
+  ].filter((place) => place.name)
+}
