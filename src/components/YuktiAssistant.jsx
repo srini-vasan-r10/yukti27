@@ -18,46 +18,6 @@ const GREETING =
 
 const SUGGESTIONS = ['Entry fees', 'Event schedule', 'How to register', 'Hackathon rules']
 
-// The Christmas greeting rings the sleigh bell once. The sample is fetched the
-// first time a greeting arrives, never before, and never outside the edition.
-const BELL = '/audio/xmas-bell-ring.mp3'
-let bellCtx = null
-let bellBuffer = null
-
-function ringBellOnce() {
-  if (!CHRISTMAS_EDITION) return
-  if (typeof window === 'undefined') return
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const Ctor = window.AudioContext || window.webkitAudioContext
-  if (!Ctor) return
-
-  const play = () => {
-    if (!bellCtx || !bellBuffer) return
-    if (bellCtx.state === 'suspended') bellCtx.resume().catch(() => {})
-    const source = bellCtx.createBufferSource()
-    source.buffer = bellBuffer
-    source.connect(bellCtx.destination)
-    source.start()
-  }
-
-  if (bellBuffer) {
-    play()
-    return
-  }
-  if (!bellCtx) {
-    bellCtx = new Ctor()
-    fetch(BELL)
-      .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('no bell'))))
-      .then((data) => bellCtx.decodeAudioData(data))
-      .then((buffer) => {
-        bellBuffer = buffer
-        play()
-      })
-      .catch(() => {})
-    return
-  }
-}
-
 function Robot({ size = 34 }) {
   return (
     <svg
@@ -215,7 +175,6 @@ export default function YuktiAssistant() {
       setMessages([...next, { role: 'assistant', content: data.reply, holiday: data.holiday }])
       if (CHRISTMAS_EDITION && data.holiday) {
         setHoliday(data.holiday)
-        ringBellOnce()
       }
     } catch {
       setError('Could not reach the server. Check the connection and send again.')

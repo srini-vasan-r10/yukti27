@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
 import ChristmasSnow from './components/ChristmasSnow'
-import ChristmasBells from './components/ChristmasBells'
 import SponsorshipPage from './pages/SponsorshipPage'
 import { CHRISTMAS_EDITION } from './utils/edition'
 import initThreeScene from './hero/threeScene'
@@ -421,10 +420,7 @@ export default function App() {
       {/* The Christmas atmosphere: snow and the odd sleigh, both behind the
           page content. Never on the hidden rooms or the console. */}
       {CHRISTMAS_EDITION && !['pass', 'passview', 'aichat', 'stage', 'console', 'volunteerverify', 'sponsorship'].includes(currentPage) && (
-        <>
-          <ChristmasSnow />
-          <ChristmasBells />
-        </>
+        <ChristmasSnow />
       )}
 
       {currentPage !== 'pass' && currentPage !== 'aichat' && (
