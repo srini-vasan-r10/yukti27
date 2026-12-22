@@ -1,0 +1,64 @@
+/* ── YUKTI ’27 · Christmas atmosphere ─────────────────────────────────────
+   Both layers sit at z-index 2: above the 3D backdrop (#webgl-container, z 1)
+   and below the page itself (main, z 10). Nothing here can cover a card or a
+   line of text, and neither layer takes a click. */
+
+.xmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: block;
+}
+
+.xmas-sleigh {
+  position: fixed;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.3;
+  transform-origin: left center;
+  animation-name: xmas-sleigh-cross;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 0 10px rgba(245, 215, 127, 0.25));
+}
+
+@keyframes xmas-sleigh-cross {
+  0% {
+    transform: translate3d(-300px, 0, 0) scale(0.8);
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.3;
+  }
+  88% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate3d(calc(100vw + 60px), -26px, 0) scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* On a phone the hero card covers almost the whole screen, so a layer behind
+   the page would never be seen. There the snow and the sleigh ride in front of
+   the page instead, at a lower alpha, small enough that the text stays plain. */
+@media (max-width: 820px) {
+  .xmas-snow {
+    z-index: 40;
+    opacity: 0.8;
+  }
+
+  .xmas-sleigh {
+    z-index: 40;
+    opacity: 0.24;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-sleigh {
+    display: none;
+  }
+}

@@ -8,6 +8,8 @@
  * THREE and GLTFLoader are passed in by the caller's dynamic import, so this
  * module never pulls them into the entry chunk.
  */
+import { CHRISTMAS_EDITION } from '../utils/edition'
+
 export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
   let renderer, scene, camera, core, group, particles, stars = []
   let mouseX = 0, mouseY = 0
@@ -152,6 +154,66 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         const floorLight = new THREE.PointLight(0xF5D77F, 9, 6, 2)
         floorLight.position.set(wrapper.position.x, feetY - 0.25, wrapper.position.z + 1.4)
         scene.add(floorLight)
+
+        // ── the Christmas hat ──────────────────────────────────
+        // Parented to the head bone, so it sits on the robot's head and travels
+        // with it through every clip. Sized from the robot's own height rather
+        // than from the head bone's box (a skinned bone's box is the bind pose
+        // and reads far too small on this model), and its world rotation and
+        // scale are cancelled so the hat stands upright instead of inheriting
+        // whatever the bone's axes happen to be.
+        if (CHRISTMAS_EDITION) {
+          const head = model.getObjectByName('Head')
+          if (head) {
+            wrapper.updateWorldMatrix(true, true)
+            const bodyBox = new THREE.Box3().setFromObject(wrapper)
+            const H = bodyBox.max.y - bodyBox.min.y
+            const headW = H * 0.27
+            const brimR = headW * 0.66
+            const brimH = H * 0.035
+            const coneH = H * 0.25
+            const ballR = H * 0.048
+
+            const red = new THREE.MeshStandardMaterial({
+              color: 0xc62828, roughness: 0.62, metalness: 0.04, emissive: 0x420707, emissiveIntensity: 0.6,
+            })
+            const fur = new THREE.MeshStandardMaterial({
+              color: 0xf7f1e3, roughness: 0.85, metalness: 0, emissive: 0x2a2620, emissiveIntensity: 0.35,
+            })
+
+            const hat = new THREE.Group()
+            const brim = new THREE.Mesh(new THREE.CylinderGeometry(brimR, brimR, brimH, 30, 1, false), fur)
+            brim.position.y = brimH * 0.5
+            hat.add(brim)
+
+            const cone = new THREE.Mesh(new THREE.CylinderGeometry(brimR * 0.07, brimR * 0.86, coneH, 30, 1, false), red)
+            cone.position.y = brimH + coneH * 0.5
+            hat.add(cone)
+
+            const ball = new THREE.Mesh(new THREE.SphereGeometry(ballR, 18, 14), fur)
+            ball.position.set(0, brimH + coneH + ballR * 0.35, 0)
+            hat.add(ball)
+
+            // A small lean gives it life without pushing the brim off the head.
+            hat.rotation.z = 0.09
+
+            const headPos = new THREE.Vector3()
+            head.getWorldPosition(headPos)
+            const seat = new THREE.Vector3(headPos.x, bodyBox.max.y - H * 0.03, headPos.z)
+            head.worldToLocal(seat)
+            hat.position.copy(seat)
+
+            const headQuat = new THREE.Quaternion()
+            head.getWorldQuaternion(headQuat)
+            hat.quaternion.copy(headQuat.invert())
+
+            const headScale = new THREE.Vector3()
+            head.getWorldScale(headScale)
+            hat.scale.setScalar(1 / (headScale.x || 1))
+
+            head.add(hat)
+          }
+        }
 
         // ── the robot's entrance ───────────────────────────────
         // It stands where it is and cycles through its own clips: a wave, then a

@@ -1,6 +1,8 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
+import ChristmasSnow from './components/ChristmasSnow'
+import { CHRISTMAS_EDITION } from './utils/edition'
 import initThreeScene from './hero/threeScene'
 import { REGISTRATION_OPEN } from './utils/featureFlags'
 const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
@@ -411,6 +413,12 @@ export default function App() {
       <div className="progress" id="progress-bar"></div>
 
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
+      {/* The Christmas atmosphere: snow and the odd sleigh, both behind the
+          page content. Never on the hidden rooms or the console. */}
+      {CHRISTMAS_EDITION && !['pass', 'passview', 'aichat', 'stage', 'console', 'volunteerverify'].includes(currentPage) && (
+        <ChristmasSnow />
+      )}
+
       {currentPage !== 'pass' && currentPage !== 'aichat' && (
         <div id="webgl-container">
           <canvas ref={canvasRef} className="hero-canvas" aria-label="3D Strategic Universe Canvas" />
