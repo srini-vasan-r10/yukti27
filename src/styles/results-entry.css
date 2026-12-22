@@ -1,0 +1,119 @@
+/* ═══ YUKTI ’27 — the results desk ════════════════════════════════════════
+   Where the committee posts a result. One row per arena, three places each.
+   Phone-first, because this is used on a phone at the venue. */
+
+.re-page {
+  min-height: 100vh;
+  padding: 18px 14px 64px;
+  background: var(--bg, #0d0714);
+  color: #fff;
+  font-family: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
+}
+
+body.re-open .topbar { display: none; }
+
+.re-page-head { max-width: 760px; margin: 0 auto 18px; }
+
+.re-kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-figure, #f5d77f);
+}
+
+.re-page-title { margin: 8px 0 6px; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+
+.re-page-sub { margin: 0; font-size: 13px; line-height: 1.5; color: #b3a7cb; }
+
+.re-list { display: flex; flex-direction: column; gap: 8px; max-width: 760px; margin: 0 auto; }
+
+.re-card {
+  border: 1px solid rgba(245, 215, 127, 0.18);
+  border-radius: 12px;
+  background: linear-gradient(160deg, #1f0e2c 0%, #150a21 100%);
+  overflow: hidden;
+}
+
+.re-card.is-posted { border-color: rgba(245, 215, 127, 0.42); }
+
+.re-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.re-title { display: flex; flex-direction: column; gap: 3px; font-size: 15px; font-weight: 600; }
+
+.re-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #867aa0;
+}
+
+.re-toggle {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-figure, #f5d77f);
+}
+
+.re-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+
+.re-place { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(245, 215, 127, 0.14); }
+
+.re-place-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f5d77f;
+}
+
+.re-input {
+  padding: 9px 11px;
+  border: 1px solid rgba(245, 215, 127, 0.22);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.re-input:focus { outline: none; border-color: rgba(245, 215, 127, 0.7); }
+
+.re-foot { display: flex; align-items: center; gap: 12px; }
+
+.re-save {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #c59b3c, #f5d77f);
+  color: #1a1023;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.re-save:disabled { opacity: 0.6; cursor: default; }
+
+.re-note { font-size: 12px; color: #b3a7cb; }
+
+@media (min-width: 820px) {
+  .re-page { padding: 26px 24px 72px; }
+  .re-page-title { font-size: 34px; }
+}

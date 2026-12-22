@@ -19,8 +19,9 @@ const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import SponsorsThisYearPage from './pages/SponsorsThisYearPage'
 import WinnersPage from './pages/WinnersPage'
 import ResultsCardsPage from './pages/ResultsCardsPage'
+import ResultsEntryPage from './pages/ResultsEntryPage'
 import ResultsGate from './components/ResultsGate'
-import { RESULTS_PUBLIC, RESULTS_CARDS_PATH, RESULTS_PUBLIC_PATH } from './utils/featureFlags'
+import { RESULTS_PUBLIC, RESULTS_CARDS_PATH, RESULTS_PUBLIC_PATH, RESULTS_ENTRY_PATH } from './utils/featureFlags'
 import GlitchText, { Glitchify, GlitchLink } from './components/GlitchText'
 import PageGlitch from './components/PageGlitch'
 import GlitchZone from './components/GlitchZone'
@@ -73,6 +74,7 @@ function pageFromLocation() {
   const volunteerHere = cachedVolunteerPath()
   if (volunteerHere && path === volunteerHere.toLowerCase()) return 'volunteerverify'
   if (path === WINNERS_PATH) return 'winners'
+  if (path === RESULTS_ENTRY_PATH) return 'resultsentry'
   if (path === RESULTS_CARDS_PATH) return 'resultscards'
   if (RESULTS_PUBLIC && path === RESULTS_PUBLIC_PATH) return 'resultspublic'
   return '404'
@@ -236,6 +238,7 @@ export default function App() {
       else if (path.replace(/\/+$/, '') === '/sponsorship') setCurrentPage('sponsorship')
       else if (path.replace(/\/+$/, '') === '/sponsors-2027') setCurrentPage('sponsors2027')
       else if (path.replace(/\/+$/, '') === WINNERS_PATH) setCurrentPage('winners')
+      else if (path.replace(/\/+$/, '') === RESULTS_ENTRY_PATH) setCurrentPage('resultsentry')
       else if (path.replace(/\/+$/, '') === RESULTS_CARDS_PATH) setCurrentPage('resultscards')
       else if (RESULTS_PUBLIC && path.replace(/\/+$/, '') === RESULTS_PUBLIC_PATH) setCurrentPage('resultspublic')
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
@@ -801,6 +804,21 @@ export default function App() {
             nofollow
           />
           <WinnersPage onBackToHome={() => navigateTo('home')} />
+        </>
+      )}
+
+      {currentPage === 'resultsentry' && (
+        <>
+          <SEOHead
+            title="Results desk | YUKTI"
+            description="Post a result."
+            path={RESULTS_ENTRY_PATH}
+            noindex
+            nofollow
+          />
+          <ResultsGate>
+            <ResultsEntryPage />
+          </ResultsGate>
         </>
       )}
 

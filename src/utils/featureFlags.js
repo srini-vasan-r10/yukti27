@@ -45,5 +45,8 @@ export const RESULTS_SAMPLE = true
 /** The private address of the delegate results page. The deck sits one level up. */
 export const RESULTS_CARDS_PATH = '/yk27-results-5f3a91c7/cards'
 
+/** The committee's results desk: where a result is posted. Private, always. */
+export const RESULTS_ENTRY_PATH = '/yk27-results-5f3a91c7/enter'
+
 /** Where the delegate page appears once RESULTS_PUBLIC is on. */
 export const RESULTS_PUBLIC_PATH = '/results'
