@@ -22,6 +22,20 @@ export const isPlainNotification = (row) =>
 export const isAnnouncementNotification = (row) =>
   Boolean(row && row.announcement) || ANNOUNCEMENT_IDS.has(String((row && row.id) || ''))
 
+/**
+ * A row can carry a window (starts_at / ends_at, from the table; startsAt /
+ * endsAt in the shipped JSON). The database already hides a row outside its
+ * window through the read policy, so this is the belt to that braces: the bell
+ * must never show a notice before its minute, whichever source it came from.
+ */
+const inWindow = (row, now = Date.now()) => {
+  const from = row.starts_at || row.startsAt
+  const until = row.ends_at || row.endsAt
+  if (from && new Date(from).getTime() > now) return false
+  if (until && new Date(until).getTime() <= now) return false
+  return true
+}
+
 export async function loadNotifications() {
   try {
     const res = await fetch(
@@ -31,7 +45,7 @@ export async function loadNotifications() {
     if (res.ok) {
       const rows = await res.json()
       if (Array.isArray(rows) && rows.length > 0) {
-        return rows.map((row) => ({
+        return rows.filter((row) => inWindow(row)).map((row) => ({
           id: row.id,
           title: row.title,
           message: row.message,
@@ -50,7 +64,7 @@ export async function loadNotifications() {
     const res = await fetch('/notifications.json')
     if (!res.ok) return []
     const data = await res.json()
-    return Array.isArray(data) ? data : []
+    return Array.isArray(data) ? data.filter((row) => inWindow(row)) : []
   } catch {
     return []
   }
