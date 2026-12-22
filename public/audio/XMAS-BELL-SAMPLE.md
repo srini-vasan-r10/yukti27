@@ -1,24 +1,26 @@
-# The Christmas bell sample
+# The Christmas sleigh-bell loop
 
-`xmas-bell.ogg` (Vorbis, mono 44.1 kHz) and `xmas-bell.mp3` (LAME, mono 44.1 kHz)
-are the same 0.74 second bell jingle. The ogg is served first, the mp3 is the
-fallback for browsers without Vorbis (older Safari).
+`xmas-bell-loop.mp3` is the sleigh-bell loop the committee chose. Nothing was
+cut, faded, re-encoded or edited here: the file is the 96 kbps encode of the
+original that the committee supplied (6.024 s, 48 kHz stereo, 73 KB).
 
 ## Source
 
-- File: "Soothing jingling little bells ambience.ogg"
-- Source page: https://commons.wikimedia.org/wiki/File:Soothing_jingling_little_bells_ambience.ogg
-- Direct file: https://upload.wikimedia.org/wikipedia/commons/9/9a/Soothing_jingling_little_bells_ambience.ogg
-- Author: stephan (original upload from pdsounds.org)
-- Licence: Public domain, no attribution required, commercial use allowed
-  (the file page carries the public domain template: https://commons.wikimedia.org/wiki/Template:PD)
+- Title: Sleigh Bells Steady Shake Loop
+- Author: Vadim_Makes_Sound (https://pixabay.com/users/vadim_makes_sound-54823268/)
+- Item: Pixabay sound effect 632056
+- Page: https://pixabay.com/sound-effects/sleigh-bells-steady-shake-loop-632056/
+  (Pixabay blocks automated fetches, so the title and author were confirmed from
+  Pixabay's own sleigh-bells listing rather than by loading the item page.)
+- Licence: Pixabay Content License, free for commercial use, attribution not
+  required, no permission needed. Terms: https://pixabay.com/service/license-summary/
 
-## What was done to it
+## Why it loops cleanly
 
-One jingle was cut from the 43.8 second ambience: 1.320 s to 2.060 s of the
-original, a single shake of the bells. Converted to mono, faded in over 4 ms,
-faded out over 193 ms so it ends in silence (no click at either end), peak
-normalised to -3.4 dBFS. Level on the site is set by a gain node at 0.3, not
-baked into the file.
+The recording starts and ends in near-silence (about 47 ms at the head and 20 ms
+at the tail, with first and last samples at zero), so the seam between the end
+and the start of the loop is a quiet gap rather than a click. The site loops it
+in Web Audio, which repeats the decoded buffer sample-accurately.
 
-Nothing else was changed: no pitch shifting, no reverb, no layering.
+The earlier Wikimedia Commons bell (public domain) was replaced at the
+committee's request and its files and licence note were removed with it.
