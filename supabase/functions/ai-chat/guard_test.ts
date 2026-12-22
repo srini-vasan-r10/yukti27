@@ -111,3 +111,40 @@ test('an honest reply is left alone', () => {
   const fee = 'The management fee per participant is \u20b9350.'
   assert.equal(groundedReply('what is the fee', fee), fee)
 })
+
+test('Tamil and Hindi questions are covered too', () => {
+  // Out of data: decline, never invent.
+  for (const q of [
+    'YUKTI யாரால் தொடங்கப்பட்டது?',
+    'YUKTI की स्थापना किसने की?',
+    'पिछले साल के विजेता',
+    'கடந்த ஆண்டு',
+  ]) {
+    const answer = answerFromFacts(q)
+    assert.ok(answer, `expected a decline for ${q}`)
+    assert.match(answer!, /don't have that here/i, q)
+    assert.match(answer!, /yukti@tsm\.ac\.in/, q)
+  }
+})
+
+test('the meaning question is answered in the language it was asked in', () => {
+  const ta = answerFromFacts('YUKTI என்றால் என்ன?')
+  assert.ok(ta)
+  assert.match(ta!, /युक्ति/) // the Devanagari name is in the answer
+  assert.match(ta!, /மூலோபாயம்/) // "strategy" in Tamil
+
+  const hi = answerFromFacts('YUKTI का मतलब क्या है?')
+  assert.ok(hi)
+  assert.match(hi!, /युक्ति/)
+  assert.match(hi!, /रणनीति/) // "strategy" in Hindi
+})
+
+test('multilingual real questions still reach the model', () => {
+  for (const q of [
+    'FINTORUM की एंट्री फीस कितनी है?',
+    'இவேண்ட் தேதிகள் என்ன?',
+    'இவேண்ட் की तारीखें क्या हैं?',
+  ]) {
+    assert.equal(answerFromFacts(q), null, q)
+  }
+})
