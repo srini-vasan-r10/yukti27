@@ -316,16 +316,47 @@
   background: linear-gradient(90deg, rgba(197, 155, 60, 0.55), rgba(245, 215, 127, 0.75));
 }
 
-.wk-hint {
+/* The state and the control in one: a quiet line that always says what the deck
+   is doing, and is always the way to change it. */
+.wk-toggle {
   position: absolute;
   right: 56px;
-  bottom: 44px;
+  bottom: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
   font-family: var(--wk-font-mono);
   font-size: var(--wk-type-small);
   font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--wk-faint);
+  cursor: pointer;
+  transition: color 180ms ease, background 180ms ease;
+}
+
+.wk-toggle svg { display: block; opacity: 0.85; }
+
+.wk-toggle:hover,
+.wk-toggle:focus-visible {
+  color: var(--wk-accent);
+  background: rgba(245, 215, 127, 0.08);
+  outline: none;
+}
+
+/* Paused: the line stops being furniture and says so, with the play triangle. */
+.wk-toggle.is-paused {
+  color: var(--wk-accent);
+  background: rgba(245, 215, 127, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(245, 215, 127, 0.4);
+}
+
+.wk-progress.is-paused .wk-progress-fill {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.38));
 }
 
 .wk-error {

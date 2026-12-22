@@ -18,11 +18,12 @@ import { loadResults } from '../utils/resultsStore'
  * the page reads it on load. An event with no result yet gets a quiet line
  * saying the result is awaited, never a made-up name.
  *
- * Controls: click or Right steps straight to the next event, Left steps back,
- * Escape leaves. Stepping by hand skips the logo card, since whoever is driving
- * it does not need the interstitial. It pauses while the pointer is over it,
- * while the tab is hidden and while the window is blurred, and picks up where
- * it left off.
+ * Controls: tap or click anywhere pauses and resumes, in place, keeping the
+ * slide and its elapsed time, and the corner control says which state it is in.
+ * Arrows (or a swipe on a touch screen) step back and forward, Space pauses and
+ * resumes, Escape leaves. Stepping by hand skips the mark card. It also pauses
+ * itself while the tab is hidden or the window is blurred, and picks up where it
+ * left off.
  *
  * It is not a public page. The address lives in site_config beside the console's
  * (key: winners_path), it is linked from nowhere, kept out of the sitemap,
@@ -109,22 +110,48 @@ function Slide({ event, index, total, dayText }) {
  * The mark, between events.
  *
  * It is an animated reveal when the clip is there, and the still crest until
- * then or if the clip will not play, so the card is never blank. The video stays
- * mounted for the whole run and keeps looping; the card only shows or hides it,
- * so the animation never restarts and never stops between events. The clip's own
+ * then or if the clip will not play, so the card is never blank.
+ *
+ * The clip is the reveal, so the card drives it rather than the other way round:
+ * it starts on its first frame the moment the card comes up, the two hands
+ * approach and touch, the clip holds on the contact frame for a beat, and only
+ * then does the flare and the crest arrive. It never runs while the card is
+ * away, so nobody ever walks in halfway through the reveal. The clip's own
  * length sets how long the card is up.
  */
-function MarkLayer({ active, onClipLength }) {
+function MarkLayer({ active, paused, onClipLength }) {
   const videoRef = useRef(null)
   const [clipReady, setClipReady] = useState(false)
 
+  // A new card means the clip starts again from the first frame.
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
-    // Some browsers ignore the autoplay attribute until play() is asked for.
+    if (!active) {
+      video.pause()
+      return
+    }
+    try {
+      video.currentTime = 0
+    } catch {
+      /* not seekable yet: it starts at the beginning anyway */
+    }
     const attempt = video.play?.()
     if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {})
-  }, [])
+  }, [active])
+
+  // Pausing the deck freezes the clip with it, and resuming carries on from
+  // where it was rather than starting the reveal over.
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || !active) return
+    if (paused) {
+      video.pause()
+      return
+    }
+    const attempt = video.play?.()
+    if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {})
+  }, [paused, active])
 
   return (
     <div className={`wk-mark-layer${active ? ' is-on' : ''}`} aria-hidden={!active}>
@@ -136,8 +163,6 @@ function MarkLayer({ active, onClipLength }) {
           poster="/yukti-mark-poster.png"
           muted
           playsInline
-          autoPlay
-          loop
           preload="auto"
           disablePictureInPicture
           onLoadedMetadata={(e) => {
@@ -161,7 +186,8 @@ function Deck({ onBackToHome }) {
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState('event')
   const [elapsed, setElapsed] = useState(0)
-  const [hovered, setHovered] = useState(false)
+  // Paused by hand: the corner control and a tap on the card both toggle this.
+  const [manualPaused, setManualPaused] = useState(false)
   const [tabHidden, setTabHidden] = useState(false)
   const [focused, setFocused] = useState(true)
   // The deck is drawn on a fixed 1920x1080 canvas and scaled to fit whatever it
@@ -225,9 +251,12 @@ function Deck({ onBackToHome }) {
     [total],
   )
 
+  /** Pause or resume where it is: the slide keeps its place on the clock. */
+  const togglePaused = useCallback(() => setManualPaused((value) => !value), [])
+
   // The clock. It only accumulates while nothing is holding it, so a slide that
   // was paused at 3.2s carries on from 3.2s rather than restarting.
-  const paused = hovered || tabHidden || !focused
+  const paused = manualPaused || tabHidden || !focused
   useEffect(() => {
     if (!wide || paused || total === 0) return undefined
     const id = setInterval(() => {
@@ -261,23 +290,55 @@ function Deck({ onBackToHome }) {
     }
   }, [])
 
-  // Hand stepping: click, arrows, Escape out.
+  // Keys: arrows step, Space pauses and resumes, Escape leaves.
   useEffect(() => {
     if (!wide) return undefined
     const onKey = (e) => {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+      const onButton = document.activeElement && document.activeElement.tagName === 'BUTTON'
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') {
         e.preventDefault()
         step(1)
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
         e.preventDefault()
         step(-1)
+      } else if (e.key === ' ' || e.key === 'k') {
+        // A focused button already answers Space itself.
+        if (onButton) return
+        e.preventDefault()
+        togglePaused()
       } else if (e.key === 'Escape') {
         onBackToHome?.()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [wide, step, onBackToHome])
+  }, [wide, step, togglePaused, onBackToHome])
+
+  // A swipe steps; a tap toggles pause. The tap is handled here rather than by
+  // the click, because a touch screen fires both and one tap must not do two
+  // things.
+  const touchRef = useRef({ x: 0, y: 0, t: 0 })
+  const onTouchStart = useCallback((e) => {
+    const touch = e.touches?.[0]
+    if (!touch) return
+    touchRef.current = { x: touch.clientX, y: touch.clientY, t: Date.now() }
+  }, [])
+  const onTouchEnd = useCallback(
+    (e) => {
+      const touch = e.changedTouches?.[0]
+      const start = touchRef.current
+      if (!touch || !start.t) return
+      const dx = touch.clientX - start.x
+      const dy = touch.clientY - start.y
+      touchRef.current = { x: 0, y: 0, t: 0 }
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        step(dx < 0 ? 1 : -1)
+      } else if (Math.abs(dx) < 14 && Math.abs(dy) < 14) {
+        togglePaused()
+      }
+    },
+    [step, togglePaused],
+  )
 
   // No scrolling behind the deck.
   useEffect(() => {
@@ -321,21 +382,48 @@ function Deck({ onBackToHome }) {
   return (
     <div
       className="wk-stage"
-      onClick={() => step(1)}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onClick={() => togglePaused()}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
       role="presentation"
     >
       <div className="wk-canvas" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
         {phase === 'event' && (
           <Slide key={`event-${index}`} event={event} index={index} total={total} dayText={dayLabel(event.date)} />
         )}
-        <MarkLayer active={phase === 'logo'} onClipLength={setMarkMs} />
+        <MarkLayer active={phase === 'logo'} paused={paused} onClipLength={setMarkMs} />
 
-        <div className={`wk-progress${phase === 'logo' ? ' is-logo' : ''}`} aria-hidden="true">
+        <div
+          className={`wk-progress${phase === 'logo' ? ' is-logo' : ''}${paused ? ' is-paused' : ''}`}
+          aria-hidden="true"
+        >
           <div className="wk-progress-fill" style={{ transform: `scaleX(${progress})` }} />
         </div>
-        {phase === 'event' && <div className="wk-hint">{paused ? 'Paused' : 'Auto-advancing · 10s'}</div>}
+
+        {/* The label and the control are the same thing: it always says which
+            state the deck is in, and it is always the way out of that state. */}
+        <button
+          type="button"
+          className={`wk-toggle${paused ? ' is-paused' : ''}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            togglePaused()
+          }}
+          aria-pressed={paused}
+          aria-label={paused ? 'Resume the slide show' : 'Pause the slide show'}
+        >
+          {paused ? (
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
+            </svg>
+          ) : (
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="7" y="5.5" width="3.4" height="13" fill="currentColor" />
+              <rect x="13.6" y="5.5" width="3.4" height="13" fill="currentColor" />
+            </svg>
+          )}
+          <span>{paused ? 'Paused · tap to resume' : phase === 'logo' ? 'Auto-advancing' : 'Auto-advancing · 10s'}</span>
+        </button>
       </div>
     </div>
   )
