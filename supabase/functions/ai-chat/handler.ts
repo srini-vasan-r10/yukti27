@@ -43,6 +43,7 @@ const ALLOWED_ORIGINS = new Set([
 ])
 
 import { SITE_CONTEXT } from './site-context.ts'
+import { answerFromFacts, groundedReply } from './guard.ts'
 
 const RULES = `You are Sumukha, the YUKTI '27 assistant, answering delegates on the private page of the site.
 
@@ -50,6 +51,10 @@ Answer only from the FACTS below. They are generated from the site itself.
 
 - If you do not have the answer, say so plainly and point to the page or the club
   mailbox. Never guess, and never say where an answer came from.
+- The facts are the only source you have. Anything they do not cover - an expansion
+  of the name, who founded YUKTI, earlier editions or themes, chief guests, rankings -
+  is not known to you: say you do not have it and give yukti@tsm.ac.in. Never fill a
+  gap with general knowledge.
 - Never invent or approximate a fee, date, prize, team size, contact or rule. Quote
   the fact as written. If a fact gives no value, say that it is
   not decided yet.
@@ -577,6 +582,14 @@ export default async function handler(req: Request) {
     return json({ reply: REFUSAL }, 200, origin)
   }
 
+  // Facts or nothing: the questions a small model is most likely to fill in with
+  // general knowledge are answered from the facts here, or declined here. The
+  // model never sees them, so there is nothing for it to invent.
+  const fromFacts = answerFromFacts(lastTurn)
+  if (fromFacts) {
+    return json({ reply: fromFacts }, 200, origin)
+  }
+
   // The edition row wins over the facts file: the console may have changed it
   // since the last deploy, and a stale date is worse than a slower answer.
   const system = applyEdition(SYSTEM_PROMPT, await getEdition())
@@ -593,14 +606,14 @@ export default async function handler(req: Request) {
   let cloudflareErrors: string[] = []
   if (cfToken && cfAccount) {
     const attempt = await askCloudflare(cfAccount, cfToken, messages, system)
-    if (attempt.answer) return json({ reply: finalReply(attempt.answer.reply) }, 200, origin)
+    if (attempt.answer) return json({ reply: finalReply(groundedReply(lastTurn, attempt.answer.reply)) }, 200, origin)
     cloudflareErrors = attempt.errors
   }
 
   // 2. OpenRouter's free models.
   if (orKey) {
     const attempt = await askOpenRouter(orKey, messages, system)
-    if (attempt.answer) return json({ reply: finalReply(attempt.answer.reply) }, 200, origin)
+    if (attempt.answer) return json({ reply: finalReply(groundedReply(lastTurn, attempt.answer.reply)) }, 200, origin)
     // Both providers failed. A delegate gets one plain line; the detail goes in
     // "debug", which the page does not show, so nothing technical reaches them.
     return json(
