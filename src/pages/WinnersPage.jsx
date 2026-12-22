@@ -123,14 +123,23 @@ function MarkLayer({ active, paused, onClipLength }) {
   const videoRef = useRef(null)
   const [clipReady, setClipReady] = useState(false)
 
-  // A new card means the clip starts again from the first frame.
+  // Nothing of the mark exists while an event slide is on screen: the video
+  // element is only in the page for the length of its own gap. The file is
+  // fetched into the browser's cache once, as bytes, with no element playing or
+  // buffering behind a slide.
+  useEffect(() => {
+    const warm = fetch('/yukti-mark-loop.webm', { cache: 'force-cache' })
+    if (warm && typeof warm.catch === 'function') warm.catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!active) setClipReady(false)
+  }, [active])
+
+  // A new card means a new element, and it starts on its first frame.
   useEffect(() => {
     const video = videoRef.current
-    if (!video) return
-    if (!active) {
-      video.pause()
-      return
-    }
+    if (!video || !active) return
     try {
       video.currentTime = 0
     } catch {
@@ -157,24 +166,26 @@ function MarkLayer({ active, paused, onClipLength }) {
     <div className={`wk-mark-layer${active ? ' is-on' : ''}`} aria-hidden={!active}>
       <div className={`wk-logo-wrap${clipReady ? ' is-video' : ''}`}>
         <img src="/yukti-logo.webp" alt="YUKTI ’27" className="wk-logo-img" />
-        <video
-          ref={videoRef}
-          className="wk-mark-video"
-          poster="/yukti-mark-poster.png"
-          muted
-          playsInline
-          preload="auto"
-          disablePictureInPicture
-          onLoadedMetadata={(e) => {
-            const seconds = e.currentTarget.duration
-            if (Number.isFinite(seconds) && seconds > 1 && seconds < 20) onClipLength?.(Math.round(seconds * 1000))
-          }}
-          onCanPlay={() => setClipReady(true)}
-          onError={() => setClipReady(false)}
-        >
-          <source src="/yukti-mark-loop.webm" type="video/webm" />
-          <source src="/yukti-mark-loop.mp4" type="video/mp4" />
-        </video>
+        {active && (
+          <video
+            ref={videoRef}
+            className="wk-mark-video"
+            poster="/yukti-mark-poster.png"
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            onLoadedMetadata={(e) => {
+              const seconds = e.currentTarget.duration
+              if (Number.isFinite(seconds) && seconds > 1 && seconds < 20) onClipLength?.(Math.round(seconds * 1000))
+            }}
+            onCanPlay={() => setClipReady(true)}
+            onError={() => setClipReady(false)}
+          >
+            <source src="/yukti-mark-loop.webm" type="video/webm" />
+            <source src="/yukti-mark-loop.mp4" type="video/mp4" />
+          </video>
+        )}
       </div>
     </div>
   )
@@ -259,9 +270,16 @@ function Deck({ onBackToHome }) {
   const paused = manualPaused || tabHidden || !focused
   useEffect(() => {
     if (!wide || paused || total === 0) return undefined
+    // The clock follows the wall, not the number of ticks: a browser that
+    // throttles timers in the background must not slow the deck down, and a
+    // busy machine must not stretch a ten-second slide into twenty.
+    let last = performance.now()
     const id = setInterval(() => {
+      const now = performance.now()
+      const delta = Math.max(0, now - last)
+      last = now
       setElapsed((ms) => {
-        const next = ms + TICK_MS
+        const next = ms + delta
         if (next < duration) return next
         // Event over: show the mark. Mark over: the next event.
         if (phase === 'event') setPhase('logo')
