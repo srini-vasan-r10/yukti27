@@ -199,19 +199,16 @@ ${hackathonBlock}
   {
     path: 'sponsorship',
     outputPath: 'sponsorship/index.html',
-    title: "Sponsor YUKTI ’27 | 29th edition · TSM Madurai · 28–30 January 2027",
-    description: "Partner with the 29th YUKTI at Thiagarajar School of Management, Madurai: 22 events, 28–30 January 2027, packages and contacts for sponsors.",
+    title: "Sponsors of YUKTI ’27 | TSM Madurai · 28–30 January 2027",
+    description: "The sponsors of YUKTI ’27, the 29th summit at Thiagarajar School of Management, Madurai, and the sponsorship brochure.",
     canonical: `${siteUrl}/sponsorship`,
-    heading: "Stand with the twenty-ninth YUKTI",
+    heading: "Our sponsors — YUKTI ’27",
     content: `
-      <p>YUKTI ’27 is the 29th edition of the summit at Thiagarajar School of Management (TSM), Madurai, running 28–30 January 2027: ${managementEvents.length + 1} management tracks (including the flagship hackathon), ${culturalEvents.length} cultural events, and a prize pool of ₹3,50,000.</p>
-      <h2>Our partner</h2>
-      <p>HDFC Credila is sponsoring YUKTI ’27.</p>
-      <h2>Sponsorship packages</h2>
-      <p>Title, Associate, Supporting and Event packages, each with its own weight on the summit. Amounts and inclusions are set out in the committee's sponsorship brochure; write to <a href="mailto:yukti@tsm.ac.in">yukti@tsm.ac.in</a> for the deck.</p>
-      <h2>Contact</h2>
-      <p>Sponsorship and partnerships: <a href="mailto:yukti@tsm.ac.in">yukti@tsm.ac.in</a> · President Balarohith 93605 65212 · Vice President Jahnvi 99440 80046 · Events team Naveen Raj R S 78716 58505 and Boumya G 99527 92004.</p>
-      <p><a href="/events/management">Management arenas</a> · <a href="/events/cultural">Cultural events</a> · <a href="/register">Delegate registration</a></p>`,
+      <p>YUKTI ’27 is the 29th edition of the summit at Thiagarajar School of Management (TSM), Madurai, running 28–30 January 2027.</p>
+      <h2>Sponsors</h2>
+      <p>HDFC Credila is a sponsor of YUKTI ’27.</p>
+      <h2>Sponsorship brochure</h2>
+      <p><a href="/sponsorship-brochure.pdf">Download the YUKTI ’27 sponsorship brochure</a>.</p>`,
   },
 ]
 
