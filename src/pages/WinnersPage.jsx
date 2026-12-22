@@ -128,7 +128,7 @@ function MarkLayer({ active, paused, onClipLength }) {
   // fetched into the browser's cache once, as bytes, with no element playing or
   // buffering behind a slide.
   useEffect(() => {
-    const warm = fetch('/yukti-mark-loop.webm', { cache: 'force-cache' })
+    const warm = fetch('/yukti-mark-loop.mp4', { cache: 'force-cache' })
     if (warm && typeof warm.catch === 'function') warm.catch(() => {})
   }, [])
 
@@ -165,7 +165,6 @@ function MarkLayer({ active, paused, onClipLength }) {
   return (
     <div className={`wk-mark-layer${active ? ' is-on' : ''}`} aria-hidden={!active}>
       <div className={`wk-logo-wrap${clipReady ? ' is-video' : ''}`}>
-        <img src="/yukti-logo.webp" alt="YUKTI ’27" className="wk-logo-img" />
         {active && (
           <video
             ref={videoRef}
@@ -182,7 +181,6 @@ function MarkLayer({ active, paused, onClipLength }) {
             onCanPlay={() => setClipReady(true)}
             onError={() => setClipReady(false)}
           >
-            <source src="/yukti-mark-loop.webm" type="video/webm" />
             <source src="/yukti-mark-loop.mp4" type="video/mp4" />
           </video>
         )}

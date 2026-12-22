@@ -11,7 +11,7 @@
 
 .wk-stage {
   /* palette */
-  --wk-bg: radial-gradient(120% 90% at 50% 0%, #241635 0%, #120a1e 52%, #0a0512 100%);
+  --wk-bg: #000000;
   --wk-ink: #ffffff;
   --wk-soft: #ded5ec;
   --wk-muted: #b3a7cb;
@@ -34,7 +34,7 @@
 
   /* motion and furniture */
   --wk-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --wk-logo-size: 620px;
+  --wk-logo-size: 1000px;
 
   position: fixed;
   inset: 0;
@@ -46,19 +46,6 @@
   background: var(--wk-bg);
 }
 
-/* The deck sits on a nebula, not on a flat black field: the same purple the
-   site uses, so the mark's gap and an event slide share one backdrop and the
-   transition never drops to black. The clip's own edges fade into it. */
-.wk-stage::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(58% 54% at 50% 44%, rgba(118, 62, 186, 0.42) 0%, rgba(60, 28, 96, 0.22) 44%, rgba(10, 5, 18, 0) 74%),
-    radial-gradient(42% 44% at 16% 20%, rgba(84, 44, 138, 0.3) 0%, rgba(10, 5, 18, 0) 72%),
-    radial-gradient(48% 48% at 84% 80%, rgba(70, 34, 118, 0.26) 0%, rgba(10, 5, 18, 0) 72%);
-}
 
 .wk-canvas {
   position: absolute;
@@ -292,12 +279,6 @@
   opacity: 0;
   transition: opacity 220ms ease;
   pointer-events: none;
-  /* The clip is opaque - its own nebula is baked in - so its square edge is
-     dissolved into the deck's nebula with a single elliptical feather. Two
-     stacked linear masks were not compositing, which left the side edges
-     cutting a hard rectangle. */
-  -webkit-mask-image: radial-gradient(ellipse 53% 35% at 50% 50%, #000 44%, rgba(0, 0, 0, 0.5) 70%, transparent 99%);
-  mask-image: radial-gradient(ellipse 53% 35% at 50% 50%, #000 44%, rgba(0, 0, 0, 0.5) 70%, transparent 99%);
 }
 
 .wk-logo-wrap.is-video .wk-mark-video { opacity: 1; }
