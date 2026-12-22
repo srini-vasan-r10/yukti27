@@ -15,6 +15,8 @@ import '../styles/sponsorship.css'
 const SPONSORS = [
   {
     name: 'HDFC Credila',
+    eyebrow: 'Education loan specialist',
+    line: 'With us for the 29th YUKTI, at TSM Madurai this January.',
     role: 'Sponsor, YUKTI ’27',
     logo: '/sponsors/hdfc-credila.svg',
     width: 15240,
@@ -72,22 +74,30 @@ export default function SponsorshipPage({ onBackToHome }) {
 
           <div className="sponsor-wall-grid" data-count={SPONSORS.length}>
             {SPONSORS.map((sponsor) => (
-              <figure className="sponsor-plate" key={sponsor.name}>
-                <div className="sponsor-plinth">
-                  <img
-                    className="sponsor-logo"
-                    src={sponsor.logo}
-                    alt={sponsor.name}
-                    width={sponsor.width}
-                    height={sponsor.height}
-                    decoding="async"
-                  />
+              <article className="sponsor-card" key={sponsor.name}>
+                <div className="sponsor-card-main">
+                  <div className="sponsor-card-copy">
+                    <span className="sponsor-eyebrow">{sponsor.eyebrow}</span>
+                    <h2 className="sponsor-card-name">{sponsor.name}</h2>
+                    <p className="sponsor-card-line">{sponsor.line}</p>
+                  </div>
+                  <div className="sponsor-plinth">
+                    <img
+                      className="sponsor-logo"
+                      src={sponsor.logo}
+                      alt={sponsor.name}
+                      width={sponsor.width}
+                      height={sponsor.height}
+                      decoding="async"
+                    />
+                  </div>
                 </div>
-                <figcaption className="sponsor-plate-caption">
-                  <span className="sponsor-plate-name">{sponsor.name}</span>
-                  <span className="sponsor-plate-role">{sponsor.role}</span>
-                </figcaption>
-              </figure>
+                <div className="sponsor-card-foot">
+                  <span className="sponsor-foot-name">{sponsor.name}</span>
+                  <span className="sponsor-foot-dot" aria-hidden="true">·</span>
+                  <span className="sponsor-foot-role">{sponsor.role}</span>
+                </div>
+              </article>
             ))}
           </div>
 
