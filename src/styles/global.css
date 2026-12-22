@@ -3568,3 +3568,41 @@ body.yconsole-open .topbar{display:none}
   line-height:1.25;
   padding:0 0.04em;
 }
+
+/* A deep link the bundle cannot resolve yet: a quiet waiting panel, so a cold
+   browser never sits on the public home page while the desk path is checked. */
+.desk-loading{
+  position:fixed;
+  inset:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:18px;
+  padding:120px 24px 60px;
+  text-align:center;
+  z-index:9999;
+  background:#0a0712;
+}
+.desk-loading-mark{
+  font-family:'Cinzel',serif;
+  font-size:13px;
+  letter-spacing:.34em;
+  text-transform:uppercase;
+  color:rgba(214,178,94,.72);
+}
+.desk-loading-line{
+  margin:0;
+  font-size:15px;
+  letter-spacing:.02em;
+  color:rgba(236,232,226,.72);
+  animation:deskLoadingPulse 1.6s ease-in-out infinite;
+}
+@keyframes deskLoadingPulse{
+  0%,100%{opacity:.55}
+  50%{opacity:1}
+}
+@media (prefers-reduced-motion:reduce){
+  .desk-loading-line{animation:none;opacity:.85}
+}

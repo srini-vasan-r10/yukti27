@@ -848,6 +848,21 @@ export default function App() {
         </>
       )}
 
+      {/* A deep link the bundle does not know yet is the console or the desk
+          until the database says otherwise. Show a neutral waiting panel, not
+          the home page, while that answer is in flight. */}
+      {currentPage === '404' && !pathsChecked && (
+        <div className="desk-loading" role="status" aria-live="polite">
+          <span className="desk-loading-mark">YUKTI ’27</span>
+          <p className="desk-loading-line">
+            {/^\/yk27-/.test(window.location.pathname.toLowerCase())
+              ? 'Loading the desk'
+              : 'Checking this address'}
+            <span className="desk-loading-dots" aria-hidden="true">…</span>
+          </p>
+        </div>
+      )}
+
       {/* ── 404 UNIVERSAL NOT FOUND PAGE ── */}
       {currentPage === '404' && pathsChecked && (
         <div style={{
