@@ -63,16 +63,6 @@
   }
 }
 
-/* Frost: a few patches of ice, always behind the page, so it can never sit over
-   a line of text on any width. */
-.xmas-frost {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  display: block;
-}
-
 /* ═══ the Christmas greeting in the chat ═════════════════════════
    Three seconds of snow in the panel, a santa hat on the mascot and a
    bell where the send arrow was. Nothing here touches the input field,

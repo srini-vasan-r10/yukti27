@@ -12,8 +12,6 @@ import { SLEIGH_VIEW_BOX, SLEIGH_STROKE, SLEIGH_FILL } from './sleighGraphic'
  *   dots for depth; a smaller number are six-fold crystals, pre-rendered once
  *   into offscreen canvases at a few sizes and then blitted and slowly turned,
  *   so a frame costs a handful of drawImage calls, not hundreds of paths.
- * Frost: a second canvas, also behind the page, holding a few patches of ice
- *   with cracks radiating out of them. Drawn once per size, then left alone.
  * Sleigh: a single silhouette that crosses the sky now and then — the first
  *   pass a little after the page settles, then a random 55-105 s apart, each
  *   crossing taking 13-19 s, at 0.3 alpha. Meant to be caught, not watched.
@@ -95,7 +93,6 @@ const roundBar = (ctx, x, y, w, h) => {
 
 export default function ChristmasSnow() {
   const canvasRef = useRef(null)
-  const frostRef = useRef(null)
   const [sleigh, setSleigh] = useState(null)
 
   // ── falling snow ───────────────────────────────────────────────────────
@@ -223,97 +220,6 @@ export default function ChristmasSnow() {
     }
   }, [])
 
-  // ── frost, cracked, a few patches of it ────────────────────────────────
-  useEffect(() => {
-    const canvas = frostRef.current
-    if (!canvas) return undefined
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return undefined
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-
-    const patch = (w, h) => {
-      const radius = 70 + Math.random() * 130
-      const x = Math.random() * w
-      const y = Math.random() * h
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius)
-      glow.addColorStop(0, 'rgba(206,226,255,0.1)')
-      glow.addColorStop(0.5, 'rgba(206,226,255,0.05)')
-      glow.addColorStop(1, 'rgba(206,226,255,0)')
-      ctx.fillStyle = glow
-      ctx.beginPath()
-      ctx.arc(x, y, radius, 0, Math.PI * 2)
-      ctx.fill()
-
-      // cracks: a few lines out of a point inside the patch, each bending once
-      const ox = x + (Math.random() - 0.5) * radius * 0.3
-      const oy = y + (Math.random() - 0.5) * radius * 0.3
-      const arms = 5 + Math.floor(Math.random() * 5)
-      ctx.lineWidth = 1
-      ctx.lineCap = 'round'
-      for (let a = 0; a < arms; a += 1) {
-        const angle = (Math.PI * 2 * a) / arms + Math.random() * 0.6
-        const len = radius * (0.45 + Math.random() * 0.5)
-        const mx = ox + Math.cos(angle) * len * 0.5 + (Math.random() - 0.5) * 9
-        const my = oy + Math.sin(angle) * len * 0.5 + (Math.random() - 0.5) * 9
-        const ex = ox + Math.cos(angle + (Math.random() - 0.5) * 0.4) * len
-        const ey = oy + Math.sin(angle + (Math.random() - 0.5) * 0.4) * len
-        // brightest where the crack starts, thinning out at the tip
-        ctx.strokeStyle = 'rgba(222,236,255,0.17)'
-        ctx.beginPath()
-        ctx.moveTo(ox, oy)
-        ctx.lineTo(mx, my)
-        ctx.stroke()
-        ctx.strokeStyle = 'rgba(222,236,255,0.09)'
-        ctx.beginPath()
-        ctx.moveTo(mx, my)
-        ctx.lineTo(ex, ey)
-        ctx.stroke()
-        if (Math.random() > 0.45) {
-          const ba = angle + (Math.random() > 0.5 ? 0.8 : -0.8)
-          ctx.strokeStyle = 'rgba(222,236,255,0.11)'
-          ctx.beginPath()
-          ctx.moveTo(mx, my)
-          ctx.lineTo(mx + Math.cos(ba) * len * 0.28, my + Math.sin(ba) * len * 0.28)
-          ctx.stroke()
-        }
-      }
-      // crystal grain inside the patch
-      ctx.fillStyle = 'rgba(226,240,255,0.14)'
-      for (let g2 = 0; g2 < 14; g2 += 1) {
-        const ga = Math.random() * Math.PI * 2
-        const gr = Math.random() * radius * 0.8
-        ctx.beginPath()
-        ctx.arc(x + Math.cos(ga) * gr, y + Math.sin(ga) * gr, Math.random() * 0.9 + 0.4, 0, Math.PI * 2)
-        ctx.fill()
-      }
-    }
-
-    const draw = () => {
-      const w = window.innerWidth
-      const h = window.innerHeight
-      canvas.width = Math.round(w * dpr)
-      canvas.height = Math.round(h * dpr)
-      canvas.style.width = `${w}px`
-      canvas.style.height = `${h}px`
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, w, h)
-      const patches = w < 820 ? 3 : 5
-      for (let i = 0; i < patches; i += 1) patch(w, h)
-    }
-
-    draw()
-    let timer = 0
-    const onResize = () => {
-      window.clearTimeout(timer)
-      timer = window.setTimeout(draw, 240)
-    }
-    window.addEventListener('resize', onResize)
-    return () => {
-      window.clearTimeout(timer)
-      window.removeEventListener('resize', onResize)
-    }
-  }, [])
-
   // ── the sleigh: rare, random, and it passes rather than loops ──────────
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -347,7 +253,6 @@ export default function ChristmasSnow() {
 
   return (
     <>
-      <canvas ref={frostRef} className="xmas-frost" aria-hidden="true" />
       <canvas ref={canvasRef} className="xmas-snow" aria-hidden="true" />
       {sleigh && (
         <div
