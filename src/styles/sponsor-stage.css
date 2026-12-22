@@ -1,0 +1,288 @@
+/* ── YUKTI ’27 · partner reveal stage ──────────────────────────────────────
+   Dark purple and gold, the site's own palette and type. A proscenium with a
+   setting curtain; the curtain parts to a lit plate that carries one partner's
+   logo. Nothing here is a redesign of the site, only this hidden page. */
+
+.ss-page {
+  min-height: 100svh;
+  padding: 44px 20px 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(77, 29, 100, 0.55) 0%, rgba(11, 5, 20, 0) 70%),
+    var(--bg, #0b0514);
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ss-page.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── head ─────────────────────────────────────────────────────────────── */
+.ss-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 4px;
+}
+
+.ss-crest {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 0 12px rgba(245, 215, 127, 0.28));
+}
+
+.ss-word {
+  font-family: 'Space Grotesk', 'Space Grotesk Fallback', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--gold-glow, #f5d77f);
+  line-height: 1.1;
+}
+
+.ss-eyebrow {
+  font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(245, 215, 127, 0.55);
+  margin-top: 3px;
+}
+
+/* ── the stage ────────────────────────────────────────────────────────── */
+.ss-shell {
+  width: min(880px, 100%);
+}
+
+.ss-frame {
+  position: relative;
+  border-radius: 16px;
+  padding: 10px;
+  background: linear-gradient(180deg, #1c0a2a 0%, #12061c 100%);
+  border: 1px solid rgba(197, 155, 60, 0.38);
+  box-shadow:
+    0 50px 110px -50px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(255, 242, 166, 0.05) inset,
+    0 0 70px -30px rgba(245, 215, 127, 0.25);
+}
+
+.ss-proscenium {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 9px;
+  background:
+    radial-gradient(120% 95% at 50% 38%, #2b0f40 0%, #180a24 55%, #0c0513 100%);
+  isolation: isolate;
+}
+
+/* the light on the plate, off while the curtain is shut */
+.ss-spot {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(46% 42% at 50% 45%, rgba(245, 215, 127, 0.22) 0%, rgba(245, 215, 127, 0) 72%);
+  opacity: 0;
+  transition: opacity 1s ease 0.35s;
+  pointer-events: none;
+}
+
+.ss-shell.open .ss-spot {
+  opacity: 1;
+}
+
+/* ── the logo plate ───────────────────────────────────────────────────── */
+.ss-plate {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: min(58%, 400px);
+  aspect-ratio: 5 / 2;
+  transform: translate(-50%, -50%) scale(0.97);
+  display: grid;
+  place-items: center;
+  padding: 20px 26px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fbf7ec 0%, #efe6d3 100%);
+  box-shadow:
+    0 0 0 1px rgba(197, 155, 60, 0.6),
+    0 0 0 7px rgba(197, 155, 60, 0.08),
+    0 22px 60px -22px rgba(0, 0, 0, 0.95),
+    0 0 90px rgba(245, 215, 127, 0.16);
+  opacity: 0;
+  transition: opacity 0.55s ease 0.3s, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ss-shell.open .ss-plate {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.ss-logo {
+  position: absolute;
+  max-width: calc(100% - 52px);
+  max-height: calc(100% - 40px);
+  object-fit: contain;
+  display: block;
+  opacity: 0;
+  transform: scale(0.98);
+  transition: opacity 0.4s ease, transform 0.5s ease;
+}
+
+.ss-logo.on {
+  opacity: 1;
+  transform: none;
+}
+
+/* Tier hooks. No tier is set yet, so nothing here changes size. When the
+   hierarchy is confirmed, give .ss-tier-title (and so on) its own size or
+   emphasis and the animation stays exactly as it is. */
+.ss-plate[data-tier='unset'] .ss-logo {
+  max-height: calc(100% - 40px);
+}
+
+/* ── the curtain ──────────────────────────────────────────────────────── */
+.ss-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  z-index: 3;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 16%, rgba(0, 0, 0, 0) 78%, rgba(0, 0, 0, 0.5) 100%),
+    repeating-linear-gradient(
+      90deg,
+      #3d1157 0px,
+      #5c1f7d 9px,
+      #2b0a3d 21px,
+      #4b1667 31px,
+      #3d1157 42px
+    );
+  box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.65);
+  transition: transform 1.15s cubic-bezier(0.72, 0, 0.18, 1);
+  will-change: transform;
+}
+
+.ss-curtain.l {
+  left: 0;
+  border-right: 2px solid rgba(245, 215, 127, 0.45);
+}
+
+.ss-curtain.r {
+  right: 0;
+  border-left: 2px solid rgba(245, 215, 127, 0.45);
+}
+
+.ss-shell.open .ss-curtain.l {
+  transform: translateX(-82%);
+}
+
+.ss-shell.open .ss-curtain.r {
+  transform: translateX(82%);
+}
+
+/* the valance across the top, with gold-trimmed swags */
+.ss-valance {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 15%;
+  z-index: 4;
+  background:
+    linear-gradient(180deg, #4b1667 0%, #3d1157 70%, #2b0a3d 100%);
+  border-bottom: 1px solid rgba(197, 155, 60, 0.35);
+  box-shadow: 0 8px 26px -8px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+
+.ss-valance svg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 55%;
+  display: block;
+}
+
+/* the boards at the front of the stage */
+.ss-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 9%;
+  z-index: 2;
+  background: linear-gradient(180deg, #241031 0%, #150820 100%);
+  border-top: 1px solid rgba(197, 155, 60, 0.45);
+  box-shadow: 0 -12px 30px -12px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+/* ── under the stage ──────────────────────────────────────────────────── */
+.ss-dots {
+  display: flex;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.ss-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(197, 155, 60, 0.25);
+  transition: background 0.4s ease, transform 0.4s ease;
+}
+
+.ss-dot.on {
+  background: var(--gold-glow, #f5d77f);
+  transform: scale(1.35);
+}
+
+/* ── phone ────────────────────────────────────────────────────────────── */
+@media (max-width: 620px) {
+  .ss-page {
+    padding: 30px 16px 48px;
+    gap: 16px;
+  }
+
+  .ss-frame {
+    padding: 7px;
+    border-radius: 13px;
+  }
+
+  .ss-proscenium {
+    aspect-ratio: 4 / 3.5;
+  }
+
+  .ss-plate {
+    width: 68%;
+    aspect-ratio: 5 / 2.6;
+    padding: 16px 18px;
+  }
+
+  .ss-logo {
+    max-width: calc(100% - 36px);
+    max-height: calc(100% - 32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-page,
+  .ss-curtain,
+  .ss-plate,
+  .ss-spot,
+  .ss-logo {
+    transition-duration: 0.25s;
+  }
+}

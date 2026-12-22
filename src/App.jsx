@@ -14,6 +14,7 @@ const PassViewPage = lazy(() => import('./pages/PassViewPage'))
 const PassLookupPage = lazy(() => import('./pages/PassLookupPage'))
 const AiChatPage = lazy(() => import('./pages/AiChatPage'))
 import SponsorsThisYearPage from './pages/SponsorsThisYearPage'
+import SponsorStagePage from './pages/SponsorStagePage'
 import WinnersPage from './pages/WinnersPage'
 import GlitchText, { Glitchify, GlitchLink } from './components/GlitchText'
 import PageGlitch from './components/PageGlitch'
@@ -40,9 +41,14 @@ import { loadSponsors } from './utils/sponsorsStore'
 // robots.txt line and the Vercel header rule) to move it.
 const AI_CHAT_PATH = '/yk27-chat-9c4d7e12'
 
+// The sponsor reveal stage. Same rule: hidden, unguessable, noindex, and the
+// one line to change (plus robots.txt and the Vercel header rule) to move it.
+const STAGE_PATH = '/yk27-stage-4b91f7a2'
+
 function pageFromLocation() {
   const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
   if (path === AI_CHAT_PATH) return 'aichat'
+  if (path === STAGE_PATH) return 'stage'
   if (path === '/') return 'home'
   if (path.includes('management')) return 'management'
   if (path.includes('cultural')) return 'cultural'
@@ -206,6 +212,7 @@ export default function App() {
     const handlePopState = () => {
       const path = window.location.pathname.toLowerCase()
       if (path.replace(/\/+$/, '') === AI_CHAT_PATH) setCurrentPage('aichat')
+      else if (path.replace(/\/+$/, '') === STAGE_PATH) setCurrentPage('stage')
       else if (path === '/' || path === '') setCurrentPage('home')
       else if (path.includes('management')) setCurrentPage('management')
       else if (path.includes('cultural')) setCurrentPage('cultural')
@@ -279,6 +286,7 @@ export default function App() {
       sponsors: '/sponsors',
       sponsors2027: '/sponsors-2027',
       winners: '/winners-2027',
+      stage: STAGE_PATH,
       pass: '/pass'
     }
     const targetPath = pathMap[pageId] || '/'
@@ -411,13 +419,15 @@ export default function App() {
       <div className="progress" id="progress-bar"></div>
 
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
-      {currentPage !== 'pass' && currentPage !== 'aichat' && (
+      {currentPage !== 'pass' && currentPage !== 'aichat' && currentPage !== 'stage' && (
         <div id="webgl-container">
           <canvas ref={canvasRef} className="hero-canvas" aria-label="3D Strategic Universe Canvas" />
         </div>
       )}
 
       {/* ── Header ───────────────────────────────────────────── */}
+      {/* The stage is its own dark room: no nav above it. */}
+      {currentPage !== 'stage' && (
       <header className="topbar">
         <a className="brand" href="/" onClick={(e) => { e.preventDefault(); navigateTo('home') }}>
           <img
@@ -648,6 +658,7 @@ export default function App() {
           </button>
         </div>
       </header>
+      )}
 
       {/* ── SEPARATE PAGE ROUTING ───────────────────────────────── */}
       {/* The routed area always holds at least one viewport, so the footer below
@@ -702,6 +713,8 @@ export default function App() {
       )}
 
       {currentPage === 'passview' && <PassViewPage />}
+
+      {currentPage === 'stage' && <SponsorStagePage />}
 
       {currentPage === 'portal' && (
         <SEOHead
@@ -1133,7 +1146,7 @@ export default function App() {
       {/* The footer waits for the page above it. Rendered during the Suspense
           fallback it sat at the bottom of the viewport and then jumped down
           when the page content arrived, which is what shifted the layout. */}
-      {currentPage !== 'pass' && currentPage !== 'aichat' && !hideGlobalFooter && (
+      {currentPage !== 'pass' && currentPage !== 'aichat' && currentPage !== 'stage' && !hideGlobalFooter && (
         <footer className="site-footer creative-footer">
           <div className="footer-top-row">
             <div className="footer-brand-col">
