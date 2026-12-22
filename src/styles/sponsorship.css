@@ -10,7 +10,7 @@
 }
 
 .sponsorship-hero{
-  padding:88px 7vw 68px;
+  padding:72px 7vw 68px;
   background:
     radial-gradient(120% 120% at 18% 0%, rgba(245,215,127,0.08), rgba(11,5,20,0) 62%),
     rgba(15,6,23,0.86);
@@ -19,6 +19,12 @@
 .sponsorship-hero-inner{
   max-width:1120px;
   margin:0 auto;
+}
+
+.sponsorship-back{
+  display:inline-flex;
+  align-items:center;
+  margin:0 0 34px;
 }
 
 .sponsorship-standfirst{
@@ -141,7 +147,11 @@
 
 @media (max-width:860px){
   .sponsorship-hero{
-    padding:60px 22px 48px;
+    padding:48px 22px 44px;
+  }
+
+  .sponsorship-back{
+    margin-bottom:26px;
   }
 
   .sponsorship-title{

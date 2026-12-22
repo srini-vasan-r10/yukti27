@@ -49,14 +49,14 @@ export default function SponsorshipPage({ onBackToHome }) {
 
   return (
     <div className="subpage-wrapper sponsorship-page">
-      <div className="blueprint-top-bar">
-        <button className="back-breadcrumb-btn" onClick={onBackToHome}>
-          ← Return to YUKTI ’27 Confluence
-        </button>
-      </div>
-
       <section className="subpage-hero sponsorship-hero">
         <div className="sponsorship-hero-inner">
+          {/* The chip sits on the hero's own grid. In the shared top bar it
+              lived in a 960px container while the hero content is 1120px, so
+              the two never lined up. */}
+          <button className="back-breadcrumb-btn sponsorship-back" onClick={onBackToHome}>
+            ← Return to YUKTI ’27 Confluence
+          </button>
           <p className="sponsorship-standfirst">
             YUKTI ’27 · the 29th summit · 28–30 January 2027 · TSM Madurai
           </p>
