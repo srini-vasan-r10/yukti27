@@ -40,7 +40,7 @@ export const RESULTS_PUBLIC = false
  * this to false (or turning RESULTS_PUBLIC on) makes the delegate page read the
  * real results, entered by the committee into public.event_results.
  */
-export const RESULTS_SAMPLE = true
+export const RESULTS_SAMPLE = false
 
 /** The private address of the delegate results page. The deck sits one level up. */
 export const RESULTS_CARDS_PATH = '/yk27-results-5f3a91c7/cards'
