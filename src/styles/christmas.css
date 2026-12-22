@@ -73,16 +73,6 @@
   display: block;
 }
 
-/* Snow on the ledge: above the page, but only ever a line on a card's top edge
-   and never a click target. */
-.xmas-pile {
-  position: fixed;
-  inset: 0;
-  z-index: 11;
-  pointer-events: none;
-  display: block;
-}
-
 /* ═══ the Christmas greeting in the chat ═════════════════════════
    Three seconds of snow in the panel, a santa hat on the mascot and a
    bell where the send arrow was. Nothing here touches the input field,

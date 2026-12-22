@@ -17,48 +17,22 @@ import { SLEIGH_VIEW_BOX, SLEIGH_STROKE, SLEIGH_FILL } from './sleighGraphic'
  * Sleigh: a single silhouette that crosses the sky now and then — the first
  *   pass a little after the page settles, then a random 55-105 s apart, each
  *   crossing taking 13-19 s, at 0.3 alpha. Meant to be caught, not watched.
- * Snow on the ledge: a third canvas above the page that lays a thin line along
- *   the top edge of the main cards and boxes and lets it thicken very slowly
- *   while the page stays open, capped at under 3 px and reset on reload.
+ *
+ * The snow that used to settle along the top edges of the cards is gone: it was
+ *   drawn as a straight bar over rounded cards, so it hung past the corner
+ *   radius into the page and overpainted the card's own top border.
  *
  * Reduced motion: the flakes are drawn once and stay put, the sleigh never
- * flies, the frost is static and the ledge never grows.
+ * flies and the frost is static.
  */
 
 const FLAKE_ALPHA = [0.12, 0.40]
-const CRYSTAL_SIZES = [12, 13, 14, 16]
+// Flakes are drawn at 150% of their old size: both the fine dots and the
+// shaped crystals, so the effect keeps its mix and only changes scale.
+const FLAKE_SCALE = 1.5
+const CRYSTAL_SIZES = [12, 13, 14, 16].map((size) => Math.round(size * FLAKE_SCALE))
 const CRYSTAL_SHARE = 0.32
 const SLEIGH_INK = 'rgba(255,255,255,0.92)'
-
-// The cards and boxes the snow settles on. Containers only — never a text
-// block, so the line always sits on an edge.
-const CARD_SELECTORS = [
-  '.hero-copy',
-  '.home-arena-portal-card',
-  '.portal-card',
-  '.why-card',
-  '.subpage-hero',
-  '.grand-prize-hero-banner',
-  '.legacy-frosted-container',
-  '.about-frosted-container',
-  '.summary-card',
-  '.confirmed-dossier-card',
-  '.mgmt-detail-card',
-  '.cult-detail-card',
-  '.footer-map-card',
-  '.modal-box',
-  '.qr-checkout-box',
-  '.receipt-preview-box',
-  '.sample-qr-card',
-  '.reg-block',
-  '.reg-summary-card',
-  '.reg-event',
-  '.reg-team',
-  '.upi-panel',
-  '.ypass',
-  '.hack-panel',
-  '.yassist-panel',
-]
 
 // A six-fold crystal, drawn once into its own canvas at device resolution.
 const crystalSprite = (size, scale) => {
@@ -122,7 +96,6 @@ const roundBar = (ctx, x, y, w, h) => {
 export default function ChristmasSnow() {
   const canvasRef = useRef(null)
   const frostRef = useRef(null)
-  const pileRef = useRef(null)
   const [sleigh, setSleigh] = useState(null)
 
   // ── falling snow ───────────────────────────────────────────────────────
@@ -176,7 +149,7 @@ export default function ChristmasSnow() {
             spin: (Math.random() - 0.5) * 0.5,
           }
         }
-        return { ...base, crystal: false, r: 1.0 + Math.random() * 1.8 }
+        return { ...base, crystal: false, r: (1.0 + Math.random() * 1.8) * FLAKE_SCALE }
       })
     }
 
@@ -341,96 +314,6 @@ export default function ChristmasSnow() {
     }
   }, [])
 
-  // ── snow piling up on the ledges ───────────────────────────────────────
-  useEffect(() => {
-    const canvas = pileRef.current
-    if (!canvas) return undefined
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return undefined
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const started = Date.now()
-    // Slow: a quarter of the way in ten minutes, full at twenty-five, then it
-    // stops. Reloading starts it again from nothing.
-    const GROWTH_MS = 25 * 60 * 1000
-    let cards = []
-    let raf = 0
-    let alive = true
-
-    const collect = () => {
-      const found = []
-      for (const sel of CARD_SELECTORS) {
-        const list = document.querySelectorAll(sel)
-        for (const el of list) found.push(el)
-      }
-      cards = found
-    }
-
-    const size = () => {
-      const w = window.innerWidth
-      const h = window.innerHeight
-      canvas.width = Math.round(w * dpr)
-      canvas.height = Math.round(h * dpr)
-      canvas.style.width = `${w}px`
-      canvas.style.height = `${h}px`
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-
-    const paint = () => {
-      raf = 0
-      if (!alive) return
-      const w = window.innerWidth
-      const h = window.innerHeight
-      const pile = reduce.matches ? 0.35 : Math.min(1, (Date.now() - started) / GROWTH_MS)
-      const cap = 1.1 + pile * 1.9
-      ctx.clearRect(0, 0, w, h)
-      ctx.fillStyle = '#fff'
-      ctx.globalAlpha = 0.55 + pile * 0.2
-      for (const el of cards) {
-        const r = el.getBoundingClientRect()
-        if (r.width < 90 || r.height < 48) continue
-        if (r.top < 0 || r.top > h - 8) continue
-        const inset = Math.min(14, r.width * 0.06)
-        const width = r.width - inset * 2
-        if (width <= 0) continue
-        roundBar(ctx, r.left + inset, r.top - cap * 0.15, width, cap)
-      }
-      ctx.globalAlpha = 1
-    }
-
-    const schedule = () => {
-      if (raf) return
-      raf = requestAnimationFrame(paint)
-    }
-
-    const start = () => {
-      size()
-      collect()
-      paint()
-    }
-
-    start()
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', start)
-    // Pages route in and out and cards slide in as they are reached, so the
-    // ledge is re-measured every second — reading a handful of rects is cheap —
-    // and the list of boxes is refreshed every fourth tick.
-    let beat = 0
-    const tick = window.setInterval(() => {
-      beat += 1
-      if (beat % 4 === 0) collect()
-      schedule()
-    }, 1000)
-
-    return () => {
-      alive = false
-      cancelAnimationFrame(raf)
-      window.clearInterval(tick)
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', start)
-    }
-  }, [])
-
   // ── the sleigh: rare, random, and it passes rather than loops ──────────
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -466,7 +349,6 @@ export default function ChristmasSnow() {
     <>
       <canvas ref={frostRef} className="xmas-frost" aria-hidden="true" />
       <canvas ref={canvasRef} className="xmas-snow" aria-hidden="true" />
-      <canvas ref={pileRef} className="xmas-pile" aria-hidden="true" />
       {sleigh && (
         <div
           key={sleigh.id}
