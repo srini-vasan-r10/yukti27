@@ -37,9 +37,15 @@ function Card({ event, onCopy }) {
   return (
     <article className="rc-card" id={event.id}>
       <div className="rc-card-head">
-        <span className={`rc-tag${event.type === 'cul' ? ' is-cul' : ''}`}>
-          {event.type === 'cul' ? 'Cultural' : 'Management'}
-        </span>
+        {/* The hackathon carries no track chip: it is not a management arena and
+            it is not a category of its own either. */}
+        {event.type === 'man' || event.type === 'cul' ? (
+          <span className={`rc-tag${event.type === 'cul' ? ' is-cul' : ''}`}>
+            {event.type === 'cul' ? 'Cultural' : 'Management'}
+          </span>
+        ) : (
+          <span />
+        )}
         {when && <span className="rc-when">{when}</span>}
       </div>
 
@@ -100,16 +106,18 @@ export default function ResultsCardsPage() {
   }, [])
 
   const events = data?.events || []
+  // The hackathon is neither management nor cultural, so it is counted in All
+  // and in neither of the others. Nothing here adds it to the management count.
   const counts = useMemo(
     () => ({
       all: events.length,
-      man: events.filter((e) => e.type !== 'cul').length,
+      man: events.filter((e) => e.type === 'man').length,
       cul: events.filter((e) => e.type === 'cul').length,
     }),
     [events],
   )
   const shown = useMemo(
-    () => (filter === 'all' ? events : events.filter((e) => (filter === 'cul' ? e.type === 'cul' : e.type !== 'cul'))),
+    () => (filter === 'all' ? events : events.filter((e) => e.type === filter)),
     [events, filter],
   )
 

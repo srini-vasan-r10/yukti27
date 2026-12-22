@@ -49,13 +49,13 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
             Management <span className="gold">Arenas</span>
           </h1>
           <p className="subpage-lead">
-            Where artificial intelligence and predictive algorithms meet human boardroom intuition, moral ethics, and crisis leadership. Twelve management tracks: eleven arenas, each shown with the domain label printed beside it on the committee's poster, plus the flagship hackathon as the twelfth.
+            Where artificial intelligence and predictive algorithms meet human boardroom intuition, moral ethics, and crisis leadership. Eleven arenas, each shown with the domain label printed beside it on the committee's poster. The hackathon has its own section below.
           </p>
 
           <div className="subpage-quick-stats">
             <div>
-              <strong>{MANAGEMENT_EVENTS.length + 1} Management Tracks</strong>
-              <small>11 arenas plus the flagship hackathon, listed separately below</small>
+              <strong>{MANAGEMENT_EVENTS.length} Management Events</strong>
+              <small>Each arena is listed below with its domain</small>
             </div>
             <div>
               <strong>National Corporate Jury</strong>
@@ -94,35 +94,34 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
         </div>
       </div>
 
-      {/* ═══ FLAGSHIP HACKATHON — the twelfth management track, shown on its own ═══ */}
+      {/* ═══ THE HACKATHON — its own section, outside the management arenas ═══ */}
       {HACKATHON_EVENT && (
         <section className="hk" id="hackathon" aria-labelledby="hackathon-title">
           <GlitchZone className="hk-inner">
             <div className="hk-rail">
-              <span className="hk-mono">YUKTI ’27 / Flagship track</span>
+              <span className="hk-mono">YUKTI ’27 / Hackathon</span>
               <span className="hk-mono hk-rail-right">
                 <i className="hk-dot" aria-hidden="true" />
-                The twelfth management track
+                Open to engineering students
               </span>
             </div>
 
             <div className="hk-grid">
               <div className="hk-lead">
                 <div className="hk-count">
-                  <span className="hk-mono">12 / 12</span>
                   <span className="hk-rule" aria-hidden="true" />
                 </div>
                 <p className="hk-mono hk-eyebrow">
-                  <GlitchText text="Flagship hackathon · shown on its own" />
+                  <GlitchText text="Hackathon · its own section" />
                 </p>
                 <GlitchText as="h2" className="hk-title" id="hackathon-title" text="Hackathon" />
                 <p className="hk-theme">{HACKATHON_EVENT.domain || 'AI for Business Reinvention'}</p>
                 <p className="hk-tag">// {HACKATHON_EVENT.tagline || 'Beyond limits, reinvent possibilities'}</p>
                 <p className="hk-note">
-                  The twelfth management track, showcased separately as the festival’s flagship hackathon:
-                  its own section, its own date, its own prize and its own rules. A real business problem,
-                  answered with code, with AI as the tool rather than the subject. The eleven numbered arenas
-                  below are for the management schools; this one is for the engineers.
+                  Shown in its own section, with its own date, its own prize and its own rules:
+                  a real business problem, answered with code, with AI as the tool rather than the subject.
+                  The eleven management arenas below are for the management schools; this one is for the
+                  engineers.
                 </p>
                 <div className="hk-actions">
                   <button type="button" className="hk-btn hk-btn-solid" onClick={enterHackathon}>
@@ -174,7 +173,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   </div>
                 </dl>
                 <div className="hk-panel-rail hk-panel-foot">
-                  <span className="hk-mono">Twelfth management track</span>
+                  <span className="hk-mono">Open to engineering students</span>
                   <span className="hk-mono">Shown on its own</span>
                 </div>
               </div>
@@ -204,7 +203,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
 
       <div className="arenas-list-head" style={{ padding: '0 7vw' }}>
         <span className="mono gold">The {MANAGEMENT_EVENTS.length} management arenas</span>
-        <span className="arenas-list-sub">The hackathon above is the twelfth management track; these are the arenas inside it.</span>
+        <span className="arenas-list-sub">The hackathon sits in its own section above; these are the management arenas.</span>
       </div>
 
       {/* Filter and Search Bar */}

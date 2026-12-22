@@ -74,10 +74,10 @@ const eventList = (list) => `<ul>${list.map(eventItem).join('')}
       </ul>`
 
 const hackathonBlock = hackathon ? `
-      <h3>The Hackathon — the twelfth management track, shown on its own</h3>
+      <h3>The Hackathon</h3>
       <p>${esc(hackathon.shortDesc || '')} ${esc(hackathon.domain || '')}.</p>
       <p><strong>Open to:</strong> ${esc(hackathon.eligibility?.targetAudience || 'engineering students')} · <strong>Teams:</strong> ${esc(hackathon.teamSize || '')} · <strong>Entry fee:</strong> ${esc(hackathon.fee || '')}${hackathon.prizes ? ` · <strong>Prize pool:</strong> ${esc(hackathon.prizes)}` : ''}</p>
-      <p>The hackathon is the twelfth management track, listed here separately from the ${managementEvents.length} arenas.${hackathon.poc ? ` Coordinator: ${esc(hackathon.poc)}.` : ''}</p>` : ''
+      <p>The hackathon has its own section and its own rules; the ${managementEvents.length} management arenas are listed separately below.${hackathon.poc ? ` Coordinator: ${esc(hackathon.poc)}.` : ''}</p>` : ''
 
 const navBlock = `
         <nav aria-label="Main Navigation">
@@ -101,18 +101,18 @@ const routes = [
     path: '',
     outputPath: 'index.html',
     title: "YUKTI ’27 — National Management Fest | TSM Madurai",
-    description: "YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 12 management tracks, 10 cultural events, 22 arenas.",
+    description: "YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 11 management events, 10 cultural events, 22 arenas in all.",
     canonical: `${siteUrl}/`,
     heading: "YUKTI ’27 — National Management & Cultural Fest",
     content: `
       <p><strong>Thiagarajar School of Management (TSM), Madurai · 28, 29 and 30 January 2027 · Theme: INTANGIBLES — INFINITE POSSIBILITIES</strong></p>
-      <p>YUKTI ’27 is the 29th edition of TSM Madurai's national management and cultural fest: ${managementEvents.length + 1} management tracks (${managementEvents.length} arenas plus the flagship hackathon), ${culturalEvents.length} cultural events, and ${events.length} arenas in all. Prizes are worth ₹3,50,000 in all, and every registered participant gets a complimentary ₹50 food coupon (single use). Venue: TSM Campus, Thiruparankundram, Madurai, Tamil Nadu 625005.</p>
+      <p>YUKTI ’27 is the 29th edition of TSM Madurai's national management and cultural fest: ${managementEvents.length} management events, ${culturalEvents.length} cultural events, ${events.length} arenas in all, with the hackathon in its own section. Prizes are worth ₹3,50,000 in all, and every registered participant gets a complimentary ₹50 food coupon (single use). Venue: TSM Campus, Thiruparankundram, Madurai, Tamil Nadu 625005.</p>
 
       <h2>About YUKTI ’27 and Thiagarajar School of Management</h2>
       <p>For more than two decades, YUKTI has stood as South India's hallmark national summit where ambitious business scholars, startup innovators, and elite creative performers unite. Conceived and hosted by Thiagarajar School of Management (TSM), Madurai — an autonomous institution established in 1962 and accredited NAAC A+ and NBA — YUKTI ’27 explores the thematic crucible of INTANGIBLES — Infinite Possibilities.</p>
       <p>We examine the critical inflection point where data intelligence intersects human intuition, testing how future corporate leaders harness unseen value, reputational capital, and adaptive resilience in high-stakes corporate environments. Over 1,800 delegates representing 60+ premier B-schools and undergraduate institutions converge for three days of intense competition, boardroom simulations, and cultural mastery.</p>
 
-      <h2>Management Tracks (${managementEvents.length + 1}): ${managementEvents.length} arenas plus the flagship hackathon</h2>
+      <h2>Management Events (${managementEvents.length})</h2>
       <p>${esc(managementEvents.map((e) => e.title).join(', '))} — finance, marketing, human resources, analytics, operations, entrepreneurship, research, business quiz, sports auction and turnaround strategy, with each arena's format, entry fee, prize pool and rounds listed below.</p>
       ${eventList(managementEvents)}
 ${hackathonBlock}
@@ -136,11 +136,11 @@ ${brochureBlock}
     path: 'events/management',
     outputPath: 'events/management/index.html',
     title: "Management Events & National Arenas | YUKTI ’27 · TSM",
-    description: "The 12 management tracks of YUKTI ’27 at TSM Madurai: 11 arenas from Fintorum to Founder Sandbox, plus the flagship hackathon.",
+    description: "The 11 management events of YUKTI ’27 at TSM Madurai: arenas from Fintorum to Founder Sandbox, each with its format, fee and prize.",
     canonical: `${siteUrl}/events/management`,
     heading: "Management Confluence Arenas — YUKTI ’27",
     content: `
-      <p>Rigorous management trials testing boardroom stress, quant valuation, AI resurgence, human capital, and best manager leadership at TSM Madurai: ${managementEvents.length + 1} management tracks, made up of ${managementEvents.length} arenas each shown with the domain label printed beside it on the committee's poster, plus the flagship hackathon as the twelfth.</p>
+      <p>Rigorous management trials testing boardroom stress, quant valuation, AI resurgence, human capital, and best manager leadership at TSM Madurai: ${managementEvents.length} arenas, each shown with the domain label printed beside it on the committee's poster. The hackathon has its own section below.</p>
       <h2>The ${managementEvents.length} Management Arenas</h2>
       ${eventList(managementEvents)}
 ${hackathonBlock}
@@ -163,11 +163,11 @@ ${hackathonBlock}
     path: 'register',
     outputPath: 'register/index.html',
     title: "Delegate Registration | YUKTI ’27 · TSM Madurai",
-    description: "Register for YUKTI ’27 at TSM Madurai: 12 management tracks, 10 cultural events, 22 arenas. Pick your events, one docket, one fee.",
+    description: "Register for YUKTI ’27 at TSM Madurai: 11 management events, 10 cultural events, 22 arenas in all. Pick your events, one docket, one fee.",
     canonical: `${siteUrl}/register`,
     heading: "Delegate Registration — YUKTI ’27",
     content: `
-      <p>This is the YUKTI ’27 delegate registration page. Sign in, or create an account, and the form below it takes your docket: pick every arena you want to enter — ${managementEvents.length + 1} management tracks (${managementEvents.length} arenas plus the flagship hackathon) and ${culturalEvents.length} cultural events — and pay once for the total.</p>
+      <p>This is the YUKTI ’27 delegate registration page. Sign in, or create an account, and the form below it takes your docket: pick every arena you want to enter — ${managementEvents.length} management events and ${culturalEvents.length} cultural events — and pay once for the total.</p>
       <h2>How registration works</h2>
       <ol>
         <li>Create an account with your name, email, phone and college. An account is how the docket, the receipt and the delegate pass stay yours.</li>
@@ -179,7 +179,7 @@ ${hackathonBlock}
       <ul>
         <li>Management arenas: ${esc(managementEvents.map((e) => `${e.title} ${e.fee || ''}`.trim()).join(' · '))}</li>
         <li>Cultural events: ${esc(culturalEvents.map((e) => `${e.title} ${e.fee || ''}`.trim()).join(' · '))}</li>
-        ${hackathon ? `<li>Hackathon (separate track): ${esc(hackathon.title)} ${esc(hackathon.fee || '')}, teams of ${esc(hackathon.teamSize || '')}</li>` : ''}
+        ${hackathon ? `<li>Hackathon: ${esc(hackathon.title)} ${esc(hackathon.fee || '')}, teams of ${esc(hackathon.teamSize || '')}</li>` : ''}
       </ul>
       <h2>What you get</h2>
       <p>The delegate pass with its scannable gate entry QR, the preliminary problem brief for each arena you enter, the delegate kit, and the ₹50 food coupon.</p>

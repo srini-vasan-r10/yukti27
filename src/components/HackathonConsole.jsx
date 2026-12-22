@@ -38,7 +38,7 @@ const FILES = {
     '',
     'engineering students (UG & PG)',
     '',
-    'A separate track, run apart from the management arenas.',
+    'Run apart from the management arenas.',
   ],
   [`${HACK}/timeline.md`]: [
     '# schedule',
@@ -462,7 +462,7 @@ export default function HackathonConsole({ onClose, onOpenRegister }) {
         return say([
           line('HACKATHON — AI for Business Reinvention', 'out-gold'),
           line('Beyond limits, reinvent possibilities.'),
-          line('A separate track, run apart from the management arenas and open to engineering students.', 'out-dim'),
+          line('Run apart from the management arenas and open to engineering students.', 'out-dim'),
           line(''),
           line('open to    engineering students, UG and PG'),
           line('format     team build'),

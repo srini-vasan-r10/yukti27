@@ -78,13 +78,13 @@ function pageFromLocation() {
   return '404'
 }
 
-// The home hackathon band: the twelfth management track, with the glitch on
+// The home hackathon band: the hackathon in its own strip, with the glitch on
 // its title and the price kept encrypted.
 function HomeHackStrip({ onEnter, onBrief }) {
   return (
             <GlitchZone className="home-hack-strip" id="hackathon">
         <div className="home-hack-strip-main">
-          <span className="home-hack-kicker">Flagship track · the twelfth management track</span>
+          <span className="home-hack-kicker">YUKTI ’27 · Hackathon</span>
           <GlitchText as="strong" className="home-hack-title" text="HACKATHON" />
           <span className="home-hack-sub">
             AI for Business Reinvention · teams of 2&ndash;3 · open to engineering students
@@ -111,11 +111,14 @@ function HomeHackStrip({ onEnter, onBrief }) {
 export default function App() {
   // The edition the site is pointing at: number, dates, theme, prize, copy.
   const edition = useEdition()
+  // The hackathon is not a management event, so it is counted in the total and
+  // in neither of the two lists. Nothing adds it to the management count.
   const counts = {
-    man: EVENTS.filter((e) => e.type === 'man' && !e.archived).length,
+    man: EVENTS.filter((e) => e.type === 'man' && !e.archived && e.id !== 'hackathon-nexus').length,
     cul: EVENTS.filter((e) => e.type === 'cul' && !e.archived).length,
+    hack: EVENTS.filter((e) => e.id === 'hackathon-nexus' && !e.archived).length,
   }
-  counts.total = counts.man + counts.cul
+  counts.total = counts.man + counts.cul + counts.hack
   const canvasRef = useRef(null)
   const [currentPage, setCurrentPage] = useState(pageFromLocation) // 'home' | 'management' | 'cultural' | 'portal' | 'sponsors' | '404'
   // The hidden routes are resolved from the database after mount; the 404 page
@@ -692,7 +695,7 @@ export default function App() {
         <SEOHead
           image={edition.og_image_url || undefined}
           title="YUKTI ’27 — National Management Fest | TSM Madurai"
-          description={`YUKTI is the ${edition.number}th national management and cultural fest at TSM Madurai, ${datesLong(edition)}: ${counts.man} management tracks, ${counts.cul} cultural tracks, ${counts.total} arenas.`}
+          description={`YUKTI is the ${edition.number}th national management and cultural fest at TSM Madurai, ${datesLong(edition)}: ${counts.man} management events, ${counts.cul} cultural events, ${counts.total} arenas in all.`}
           path="/"
         />
       )}
@@ -702,7 +705,7 @@ export default function App() {
           <SEOHead
             image={edition.og_image_url || undefined}
             title="Management Events & National Arenas | YUKTI ’27 · TSM"
-            description={`The ${counts.man} management tracks of YUKTI at TSM Madurai: ${counts.man - 1} arenas from Fintorum to Founder Sandbox, plus the flagship hackathon.`}
+            description={`The ${counts.man} management events of YUKTI at TSM Madurai: arenas from Fintorum to Founder Sandbox, each with its format, fee and prize.`}
             path="/events/management"
           />
           <ManagementEventsPage
@@ -739,7 +742,7 @@ export default function App() {
         <SEOHead
           image={edition.og_image_url || undefined}
           title="Delegate Registration | YUKTI ’27 · TSM Madurai"
-          description={`Register for YUKTI at TSM Madurai: ${counts.man} management tracks, ${counts.cul} cultural tracks, ${counts.total} arenas. Pick your events, one docket, one fee.`}
+          description={`Register for YUKTI at TSM Madurai: ${counts.man} management events, ${counts.cul} cultural events, ${counts.total} arenas in all. Pick your events, one docket, one fee.`}
           path="/register"
         />
       )}
@@ -920,7 +923,7 @@ export default function App() {
                   {edition.cta_primary}
                 </button>
                 <button className="btn ghost" onClick={() => navigateTo('management')}>
-                  Management Tracks (12)
+                  Management Events (11)
                 </button>
                 <button className="btn ghost" onClick={() => navigateTo('cultural')}>
                   Cultural Tracks (10)
@@ -1009,7 +1012,7 @@ export default function App() {
                     For more than two decades, YUKTI has stood as South India's hallmark national summit where ambitious business scholars, startup innovators, and elite creative performers unite. Conceived and hosted by <strong>Thiagarajar School of Management (TSM)</strong>, Madurai, YUKTI ’27 explores the thematic crucible of <strong>INTANGIBLES — Infinite Possibilities</strong>. We examine the critical inflection point where data intelligence intersects human intuition, testing how future executives harness unseen value, reputational capital, and adaptive resilience in high-stakes corporate environments.
                   </p>
                   <p className="about-description" style={{ marginTop: '12px' }}>
-                    Participants immerse themselves across 22 distinct flagship events spanning quantitative corporate problem-solving, a 12-hour AI Hackathon, and vibrant stage spectacles. Whether negotiating cross-border equity mergers, restructuring distressed supply chains under real-time simulated market shocks, or commanding the national proscenium stage, YUKTI ’27 delivers unparalleled collegiate excellence, verified academic certification, and high-visibility corporate recruitment networking.
+                    Participants immerse themselves across 22 arenas spanning quantitative corporate problem-solving, a 12-hour AI Hackathon, and vibrant stage spectacles. Whether negotiating cross-border equity mergers, restructuring distressed supply chains under real-time simulated market shocks, or commanding the national proscenium stage, YUKTI ’27 delivers unparalleled collegiate excellence, verified academic certification, and high-visibility corporate recruitment networking.
                   </p>
                   <div className="about-pillars-row">
                     <div className="pillar-item">
@@ -1112,10 +1115,10 @@ export default function App() {
                 <div className="portal-card-top">
                   <span className="mono gold">TRACK DOMAIN 01</span>
                   <h3>Management Arenas</h3>
-                  <p>Eleven arenas testing operational stress, quant valuation, brand resurgence, human systems and best-manager leadership, plus the flagship hackathon as the twelfth management track.</p>
+                  <p>Eleven arenas testing operational stress, quant valuation, brand resurgence, human systems and best-manager leadership.</p>
                 </div>
                 <div className="portal-card-foot">
-                  <span>Explore 12 Management Tracks</span>
+                  <span>Explore 11 Management Events</span>
                 </div>
               </div>
 
@@ -1131,9 +1134,8 @@ export default function App() {
               </div>
             </div>
 
-            {/* The hackathon is the twelfth management track, so it gets its own
-                band rather than a third card: it should never read as one entry
-                among the twenty-two. */}
+            {/* The hackathon gets its own band rather than a third card: it is
+                not one of the management arenas and never reads as one. */}
             <HomeHackStrip onEnter={enterHackathon} onBrief={openHackathonBrief} />
           </section>
 
@@ -1225,7 +1227,7 @@ export default function App() {
             <div className="footer-links-group">
               <div className="footer-col-block">
                 <span className="mono gold col-title">Confluences</span>
-                <a href="/events/management" onClick={(e) => { e.preventDefault(); navigateTo('management') }}>Management Tracks (12)</a>
+                <a href="/events/management" onClick={(e) => { e.preventDefault(); navigateTo('management') }}>Management Events (11)</a>
                 <a href="/events/cultural" onClick={(e) => { e.preventDefault(); navigateTo('cultural') }}>Cultural Tracks (10)</a>
                 {REGISTRATION_OPEN ? (
                   <a href="/register" onClick={(e) => { e.preventDefault(); navigateTo('portal') }}>Registration Portal</a>

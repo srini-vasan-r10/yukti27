@@ -13,7 +13,7 @@ export const SITE_HOST = 'www.yuktitsm.com'
 export const EVENT = {
   name: 'YUKTI ’27 — National Management & Cultural Fest',
   alternateName: 'YUKTI 2027 TSM Madurai',
-  description: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai, 28-30 January 2027. The 29th edition: 22 arenas across 12 management tracks including the flagship hackathon, and 10 cultural events. Prizes worth ₹3,50,000.",
+  description: "Join YUKTI ’27 at Thiagarajar School of Management (TSM), Madurai, 28-30 January 2027. The 29th edition: 11 management events, 10 cultural events and 22 arenas in all. Prizes worth ₹3,50,000.",
   startDate: '2027-01-28T09:00:00+05:30',
   endDate: '2027-01-30T19:00:00+05:30',
   organizerUrl: 'https://tsm.ac.in',

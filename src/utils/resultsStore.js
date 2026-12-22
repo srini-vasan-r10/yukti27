@@ -35,7 +35,8 @@ function normaliseEvent(event) {
   return {
     id: String(event?.id || ''),
     title: String(event?.title || ''),
-    type: event?.type === 'cul' ? 'cul' : 'man',
+    // 'man', 'cul', or 'hack' for the hackathon, which is never counted as management.
+    type: ['cul', 'hack'].includes(event?.type) ? event.type : 'man',
     date: String(event?.date || ''),
     time: String(event?.time || ''),
     venue: String(event?.venue || ''),

@@ -439,10 +439,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
           Register or sign in for <span className="gold">YUKTI ’27</span>
         </h1>
         <p style={{ color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.65, margin: '0 0 14px' }}>
-          Registration is open. {MANAGEMENT_EVENTS.length + 1} management tracks
-          ({MANAGEMENT_EVENTS.length} arenas plus the flagship <GlitchText text="hackathon" />) and{' '}
-          {CULTURAL_EVENTS.length} cultural tracks. Pick every arena you want to enter and pay once for the
-          total.
+          Registration is open. {MANAGEMENT_EVENTS.length} management events and{' '}
+          {CULTURAL_EVENTS.length} cultural events, and the <GlitchText text="hackathon" /> in its own section.
+          Pick every arena you want to enter and pay once for the total.
         </p>
         <ol style={{ color: '#cbd5e1', fontSize: '0.9rem', lineHeight: 1.7, paddingLeft: '20px', margin: '0 0 14px' }}>
           <li>Create an account with your name, email, phone and college. The account is how your docket, receipt and delegate pass stay yours.</li>

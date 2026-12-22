@@ -45,7 +45,7 @@ const filled = (value) => Boolean(value && String(value).trim())
 const hasResult = (event) => filled(event?.winner?.name) || filled(event?.runnerUp?.name)
 
 /**
- * The 22 events keep schedule order. Rotating a loop cannot change the gaps
+ * The 22 arenas keep schedule order. Rotating a loop cannot change the gaps
  * between the slides that carry results - the gap set is the same wherever the
  * loop starts - so the start is chosen to open the deck on the first event that
  * already has a result, which puts the earliest result first and the longest

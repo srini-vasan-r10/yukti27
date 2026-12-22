@@ -113,7 +113,7 @@ if (Array.isArray(events)) {
   const isHack = (e) => /hackathon/i.test(e.id || '') || /hackathon/i.test(e.title || '')
   const groups = [
     ['MANAGEMENT ARENAS (the numbered arenas)', events.filter((e) => e.type === 'man' && !isHack(e))],
-    ['FLAGSHIP HACKATHON (the flagship track, not one of the numbered arenas)', events.filter((e) => e.type === 'man' && isHack(e))],
+    ['HACKATHON (its own section, not one of the numbered arenas)', events.filter((e) => e.type === 'man' && isHack(e))],
     ['CULTURAL TRACKS (10)', events.filter((e) => e.type === 'cul')],
   ]
   for (const [heading, list] of groups) {
@@ -165,7 +165,7 @@ if (Array.isArray(events)) {
     const d = e.scheduleMeta?.date
     if (!d) continue
     if (!days.has(d)) days.set(d, [])
-    days.get(d).push(`${e.num ? e.num + ' ' : ''}${e.title}${e.type === 'cul' ? ' (cultural)' : ''}${/hackathon/i.test(e.title) ? ' (flagship hackathon)' : ''}`)
+    days.get(d).push(`${e.num ? e.num + ' ' : ''}${e.title}${e.type === 'cul' ? ' (cultural)' : ''}${/hackathon/i.test(e.title) ? ' (the hackathon)' : ''}`)
   }
   if (days.size) {
     lines.push('SCHEDULE BY DAY (from each track\'s own date)')
@@ -191,7 +191,7 @@ if (Array.isArray(events)) {
     lines.push(`- Among the eleven management arenas and ten cultural tracks, the biggest prize is ₹${topArena.toLocaleString('en-IN')}, shared by ${holders.join(', ')}${holders.length > 1 ? ' - a tie between them' : ''}.`)
     const hack = events.find(isH)
     if (hack && prizeOf(hack) > 0) {
-      lines.push(`- The flagship hackathon's own prize is ₹${prizeOf(hack).toLocaleString('en-IN')}, separate from those.`)
+      lines.push(`- The hackathon's own prize is ₹${prizeOf(hack).toLocaleString('en-IN')}, separate from those.`)
     }
     lines.push('')
   }
@@ -224,10 +224,9 @@ for (const file of copySources) {
   }
 }
 lines.push('THE HACKATHON: WHO CAN ENTER AND HOW TO NAME IT')
-lines.push('- Twelve management tracks: the eleven numbered arenas plus the flagship hackathon. The hackathon is the twelfth management track.')
-lines.push('- It is also showcased separately as the festival\'s flagship hackathon: its own section on the management page, its own date, its own prize and its own rules. Say both things: the twelfth management track, and shown on its own as the flagship hackathon.')
-lines.push('- Both are true at once: it counts as the twelfth management track, and it is presented on its own as the flagship hackathon.')
-lines.push('- When asked about the hackathon or its rules, lead with what it is: the flagship hackathon inside the twelve management tracks, open to engineering students only.')
+lines.push('- Eleven management events and ten cultural events, twenty-two arenas in all. The hackathon is not one of the eleven management events.')
+lines.push('- The hackathon has its own section, its own date, its own prize and its own rules, and it is open to engineering students only.')
+lines.push('- Never describe the hackathon as a track, a category or the twelfth of anything, and never count it inside the management total. Where a sentence needs a category for it, leave the category out and just say the hackathon.')
 lines.push('- Who can enter: engineering students, undergraduate and postgraduate.')
 lines.push('- Who cannot enter: management, commerce, arts and any other non-engineering student.')
 lines.push('')

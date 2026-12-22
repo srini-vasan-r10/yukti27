@@ -813,7 +813,7 @@ export default function RegistrationSection({
                   </p>
                 </div>
               )}
-              <div className="reg-track mono">Management tracks &middot; 12</div>
+              <div className="reg-track mono">Management events &middot; 11</div>
               <div className="reg-event-grid">{managementList.map(renderEventCard)}</div>
 
               <div className="reg-track mono">Cultural tracks &middot; 10</div>

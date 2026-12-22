@@ -61,7 +61,7 @@ export const SITE_CONFIG = {
   email: "yukti@tsm.ac.in",
   socialHandle: "@yukti.tsm",
   socialLinks: EVENT.socialLinks,
-  metaDescription: "YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 12 management tracks, 10 cultural tracks, 22 arenas.",
+  metaDescription: "YUKTI ’27 is the 29th national management and cultural fest at TSM Madurai, 28-30 January 2027: 11 management events, 10 cultural events, 22 arenas in all.",
   stats: {
     prizePool: "₹3.5L Prize Pool",
     institutions: "60+ Premier B-Schools",
@@ -90,8 +90,8 @@ export const SPONSORS_DATA = [
 
 export const MANAGEMENT_EVENTS = eventsDataset.filter(ev => ev.type === 'man' && ev.id !== 'hackathon-nexus');
 
-// The hackathon is printed as its own item on the management poster, and it is a separate track for
-// engineering students, so it gets its own section rather than a row in the management arena grid.
+// The hackathon is printed as its own item on the management poster, so it gets its own section
+// rather than a row in the management arena grid.
 export const HACKATHON_EVENT = eventsDataset.find(ev => ev.id === 'hackathon-nexus') || null;
 
 export const CULTURAL_EVENTS = eventsDataset.filter(ev => ev.type === 'cul');
