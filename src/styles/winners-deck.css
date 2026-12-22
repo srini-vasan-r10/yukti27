@@ -267,6 +267,16 @@
   visibility: visible;
 }
 
+/* The clip's own first frame sits behind the video, so the card is never
+   empty in the moment between the slide clearing and the clip's first frame
+   being decoded. */
+.wk-mark-layer.is-on .wk-logo-wrap {
+  background-image: url('/yukti-mark-poster.png');
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
 .wk-logo-wrap.is-video { animation: none; }
 .wk-logo-wrap.is-video::after { display: none; }
 
