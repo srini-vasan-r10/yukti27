@@ -430,3 +430,25 @@
 }
 
 .wk-gate-btn:disabled { opacity: 0.6; cursor: default; }
+
+.wk-gate-notice {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #b3a7cb;
+}
+
+.wk-gate-switch {
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #867aa0;
+  cursor: pointer;
+}
+
+.wk-gate-switch:hover { color: #f5d77f; }
