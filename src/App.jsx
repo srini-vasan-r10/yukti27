@@ -746,8 +746,8 @@ export default function App() {
       {currentPage === 'sponsorship' && (
         <>
           <SEOHead
-            title="Sponsor YUKTI ’27 | 29th edition · TSM Madurai · 28–30 January 2027"
-            description="Partner with the 29th YUKTI at Thiagarajar School of Management, Madurai: 22 events, 28–30 January 2027, packages and contacts for sponsors."
+            title="Sponsors of YUKTI ’27 | TSM Madurai · 28–30 January 2027"
+            description="The sponsors of YUKTI ’27, the 29th summit at Thiagarajar School of Management, Madurai, and the sponsorship brochure."
             path="/sponsorship"
           />
           <SponsorshipPage onBackToHome={() => navigateTo('home')} />
