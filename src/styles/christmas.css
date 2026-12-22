@@ -62,3 +62,23 @@
     display: none;
   }
 }
+
+/* Frost: a few patches of ice, always behind the page, so it can never sit over
+   a line of text on any width. */
+.xmas-frost {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: block;
+}
+
+/* Snow on the ledge: above the page, but only ever a line on a card's top edge
+   and never a click target. */
+.xmas-pile {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  display: block;
+}
