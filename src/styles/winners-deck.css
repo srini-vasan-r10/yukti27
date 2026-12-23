@@ -499,7 +499,7 @@
   display:flex;
   align-items:center;
   justify-content:center;
-  background:radial-gradient(circle at 50% 44%, rgba(96,64,12,.62), rgba(4,3,8,.98) 64%);
+  background:linear-gradient(rgba(6,5,10,.975), rgba(6,5,10,.975)), radial-gradient(circle at 50% 44%, rgba(168,112,24,.85), rgba(10,8,4,.95) 62%);
   animation:wkAnnounceIn .78s cubic-bezier(.16,.92,.22,1) both;
   will-change:opacity,transform,filter;
 }
