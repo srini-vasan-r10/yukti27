@@ -36,6 +36,10 @@ const LOGO_MS = 5000
 const TICK_MS = 50
 // How long a special announcement holds the wall before the loop takes over again.
 const ANNOUNCE_MS = 15000
+// The mark card closes on its own black before an announcement takes the wall:
+// a short beat with nothing on screen, so the letter close and the announcement
+// never share a frame.
+const BLACK_BEAT_MS = 350
 
 function dayLabel(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''))
@@ -216,8 +220,14 @@ function Deck({ onBackToHome }) {
   const [announceLeaving, setAnnounceLeaving] = useState(false)
   // Which announcements this screen has already shown. Kept per browser so a
   // reload, a second screen or a double press never replays one.
-  // A pressed announcement waits here until a mark card has played out.
+  // A pressed announcement waits here until a mark card has played out, and
+  // the deck remembers that the loop still owes the next slide once it is done.
   const pendingAnnouncement = useRef(null)
+  const advanceAfterAnnouncement = useRef(false)
+  const gateAnnouncement = useRef(null)
+  // Fresh results wait here until the mark card is up: a poll can change the
+  // data, but never the card the room is reading.
+  const pendingData = useRef(null)
   const shownAnnouncements = useRef(null)
   if (shownAnnouncements.current === null) {
     try {
@@ -268,13 +278,25 @@ function Deck({ onBackToHome }) {
   useEffect(() => {
     let stopped = false
     let received = false
+    const hasData = { current: false }
     const off = subscribeResults({
       sample: false,
       onData: (next) => {
         if (stopped) return
         received = true
         setError('')
-        setData((current) => (sameResults(current, next) ? current : next))
+        // The first answer paints; after that a new answer waits for the mark
+        // card, so the slide on the wall never changes under the room's eyes.
+        if (!hasData.current) {
+          hasData.current = true
+          setData(next)
+          return
+        }
+        setData((current) => {
+          if (sameResults(current, next)) return current
+          pendingData.current = next
+          return current
+        })
       },
     })
     // Nothing on screen at all is the only case worth an error: a browser that
@@ -321,17 +343,27 @@ function Deck({ onBackToHome }) {
     }
   }, [])
 
-  // The queue lands on the boundary after a mark card: the slide that was up
-  // when the button was pressed has finished, the mark has played, and the
-  // announcement takes the wall before the next slide gets going.
+  // New results are folded in while the mark card is on the wall: nothing on
+  // screen can change, and the next slide arrives already carrying them.
   useEffect(() => {
-    if (phase !== 'event' || announcement) return
-    const next = pendingAnnouncement.current
+    if (phase !== 'logo') return
+    const next = pendingData.current
     if (!next) return
-    pendingAnnouncement.current = null
-    setAnnounceLeaving(false)
-    setAnnouncement(next)
-  }, [phase, announcement])
+    pendingData.current = null
+    setData(next)
+  }, [phase])
+
+  // The black beat: the mark card has closed, nothing is on screen, and after a
+  // short pause the announcement takes the wall from there.
+  useEffect(() => {
+    if (phase !== 'gate') return undefined
+    const id = setTimeout(() => {
+      const next = gateAnnouncement.current
+      gateAnnouncement.current = null
+      if (next) setAnnouncement(next)
+    }, BLACK_BEAT_MS)
+    return () => clearTimeout(id)
+  }, [phase])
 
   // It holds, then it leaves. The loop clock is frozen for the whole thing, so
   // the slide underneath carries on from the same point when it goes.
@@ -341,6 +373,13 @@ function Deck({ onBackToHome }) {
     const leave = setTimeout(() => {
       setAnnouncement(null)
       setAnnounceLeaving(false)
+      // The slide that was held back by the announcement starts now.
+      if (advanceAfterAnnouncement.current) {
+        advanceAfterAnnouncement.current = false
+        setElapsed(0)
+        setPhase('event')
+        setIndex((current) => (current + 1) % total)
+      }
     }, ANNOUNCE_MS + 700)
     return () => {
       clearTimeout(hold)
@@ -395,7 +434,7 @@ function Deck({ onBackToHome }) {
 
   // The clock. It only accumulates while nothing is holding it, so a slide that
   // was paused at 3.2s carries on from 3.2s rather than restarting.
-  const paused = manualPaused || tabHidden || !focused || Boolean(announcement)
+  const paused = manualPaused || tabHidden || !focused || Boolean(announcement) || phase === 'gate'
   useEffect(() => {
     if (!wide || paused || total === 0) return undefined
     // The clock follows the wall, not the number of ticks: a browser that
@@ -412,6 +451,20 @@ function Deck({ onBackToHome }) {
         // Event over: show the mark. Mark over: the next event.
         if (phase === 'event') setPhase('logo')
         else {
+          // The mark card has played out. A waiting announcement takes the wall
+          // here, over the mark card, and the next slide is not mounted until it
+          // is gone - so no other arena's card can appear for even one frame.
+          const waiting = pendingAnnouncement.current
+          if (waiting) {
+            pendingAnnouncement.current = null
+            advanceAfterAnnouncement.current = true
+            setAnnounceLeaving(false)
+            // Nothing on the wall for a beat: the card is gone, the next slide
+            // is not mounted, and the announcement comes up out of that black.
+            gateAnnouncement.current = waiting
+            setPhase('gate')
+            return 0
+          }
           setPhase('event')
           setIndex((current) => (current + 1) % total)
         }
@@ -546,13 +599,7 @@ function Deck({ onBackToHome }) {
             role="status"
             aria-live="polite"
           >
-            <span className="wk-announce-bands" aria-hidden="true">
-              <span className="wk-announce-band-layer" />
-              <span className="wk-announce-band-layer is-slow" />
-            </span>
-            <span className="wk-announce-scrim" aria-hidden="true" />
-            <span className="wk-announce-burst" aria-hidden="true" />
-            <span className="wk-announce-sweep" aria-hidden="true" />
+            <span className="wk-announce-glow" aria-hidden="true" />
             <div className="wk-announce-body">
               <p className="wk-announce-event">{announcement.event_title}</p>
               <p className="wk-announce-place">
@@ -582,7 +629,7 @@ function Deck({ onBackToHome }) {
             out and closes exactly when it is due to advance. Only the stroke
             fills - the inside stays empty. It reads `elapsed`, so it freezes
             with the clock during an announcement and carries on in step. */}
-        <div className={`wk-ring${paused ? ' is-paused' : ''}`} aria-hidden="true">
+        <div className={`wk-ring${paused ? ' is-paused' : ''}${phase === 'gate' ? ' is-hidden' : ''}`} aria-hidden="true">
           <svg viewBox="0 0 64 64" width="72" height="72">
             <circle className="wk-ring-track" cx="32" cy="32" r="26" />
             <circle

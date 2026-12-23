@@ -487,14 +487,14 @@
 
 
 /* ── special announcement ────────────────────────────────────────────────────
-   Takes the whole wall for a result worth calling out. Type is sized in the
-   deck's own 1920x1080 space, so it lands the same on a laptop and on the hall
-   screen, and the team name is the dominant element by a wide margin.
+   Type sized in the deck's own 1920x1080 space, so it lands the same on a laptop
+   and on the hall screen, and the team name is the dominant element.
 
-   Behind it, the golden aura he asked for: two layers of diagonal bands, each
-   built from a repeating gradient and moved by a two-copy marquee, so the sweep
-   is seamless for as long as the card is up. A dark scrim sits between the
-   bands and the type, so the bands never fight the words.
+   The background is one element, not a pattern: a single oversized, heavily
+   blurred field of warm light - gold and amber bleeding into the dark, brightest
+   behind the name, falling away to the edges - drifting and breathing slowly.
+   It is larger than the frame and blurred past its own edge, so no seam, no
+   banding and no edge can ever come into view.
 */
 .wk-announce{
   position:absolute;
@@ -506,61 +506,21 @@
   overflow:hidden;
   background:#06050a;
   animation:wkAnnounceIn .78s cubic-bezier(.16,.92,.22,1) both;
-  will-change:opacity,transform,filter;
+  will-change:opacity,transform;
 }
 .wk-announce.is-leaving{
   animation:wkAnnounceOut .62s cubic-bezier(.5,0,.85,.3) both;
 }
-.wk-announce-bands{
-  position:absolute;
-  inset:-30% -60%;
-  display:flex;
-  width:320%;
-  height:160%;
-  animation:wkBandsDrift 26s linear infinite;
-  will-change:transform;
-}
-.wk-announce-band-layer{
-  position:relative;
-  width:50%;
-  height:100%;
-  background:repeating-linear-gradient(115deg,
-    rgba(255,206,120,.00) 0px,
-    rgba(255,206,120,.22) 90px,
-    rgba(255,176,54,.34) 190px,
-    rgba(255,206,120,.08) 300px,
-    rgba(255,206,120,.00) 380px);
-}
-.wk-announce-band-layer.is-slow{
-  background:repeating-linear-gradient(115deg,
-    rgba(255,232,180,.00) 0px,
-    rgba(255,232,180,.12) 160px,
-    rgba(214,178,94,.16) 320px,
-    rgba(255,232,180,.00) 560px);
-  animation:wkBandsDriftBack 44s linear infinite;
-}
-.wk-announce-scrim{
+.wk-announce-glow{
   position:absolute;
   inset:0;
-  background:
-    radial-gradient(50% 44% at 50% 50%, rgba(4,3,8,.90) 0%, rgba(4,3,8,.78) 42%, rgba(4,3,8,.22) 74%, rgba(4,3,8,0) 100%),
-    linear-gradient(rgba(4,3,8,.22), rgba(4,3,8,.22));
-}
-.wk-announce-burst{
-  position:absolute;
-  inset:-25%;
-  background:radial-gradient(circle at 50% 50%, rgba(255,214,120,.55), rgba(255,214,120,.1) 34%, rgba(255,214,120,0) 58%);
-  animation:wkAnnounceBurst 1.7s ease-out .05s both;
-}
-.wk-announce-sweep{
-  position:absolute;
-  top:0;
-  bottom:0;
-  left:-40%;
-  width:36%;
-  background:linear-gradient(100deg, rgba(255,236,190,0), rgba(255,236,190,.20), rgba(255,236,190,0));
-  transform:skewX(-12deg);
-  animation:wkAnnounceSweep 1.5s ease-out .35s both;
+  /* The approved field of light, rendered once to an image and laid over the
+     frame at its own size. Only opacity moves, so the browser composites one
+     layer and never re-blurs, re-rasterises or repaints the card. */
+  background:url('/announce-glow.png') center/cover no-repeat;
+  animation:wkGlowBreathe 11s ease-in-out infinite;
+  will-change:opacity;
+  pointer-events:none;
 }
 .wk-announce-body{
   position:relative;
@@ -569,29 +529,43 @@
   padding:0 90px;
   animation:wkAnnounceBody .9s cubic-bezier(.16,.92,.22,1) .08s both;
 }
+/* Four tiers, all readable from the back of a hall: team name, then the event
+   name, then the WINNER / RUNNER-UP label, then the college. Nothing here is
+   fine print. The event name wraps to a second line when it is long instead of
+   shrinking, so it keeps its size whatever the event is called. */
 .wk-announce-event{
-  margin:0 0 26px;
+  margin:0 auto 34px;
+  max-width:1460px;
   font-family:'Cinzel',serif;
-  font-size:34px;
-  letter-spacing:.36em;
+  font-size:84px;
+  line-height:1.16;
+  letter-spacing:.18em;
   text-transform:uppercase;
-  color:rgba(240,230,208,.86);
+  text-wrap:balance;
+  color:rgba(245,236,218,.94);
+  text-shadow:0 4px 30px rgba(0,0,0,.6);
 }
 .wk-announce-place{
-  margin:0 0 14px;
-  font-size:52px;
-  letter-spacing:.46em;
+  margin:0 0 20px;
+  font-size:70px;
+  letter-spacing:.42em;
+  text-indent:.42em;
   text-transform:uppercase;
-  color:#f0cd76;
-  text-shadow:0 0 26px rgba(240,205,118,.45);
+  color:#f4d489;
+  text-shadow:0 0 26px rgba(244,212,137,.45);
 }
-.wk-announce[data-place="runner-up"] .wk-announce-place{color:#d7e0f2}
-.wk-announce[data-place="runner-up"] .wk-announce-burst{
-  background:radial-gradient(circle at 50% 50%, rgba(206,220,255,.4), rgba(206,220,255,.1) 34%, rgba(206,220,255,0) 58%);
+.wk-announce[data-place="runner-up"] .wk-announce-place{color:#dfe7f5;text-shadow:0 0 26px rgba(206,222,246,.42)}
+/* Runner-up is the same card in the other metal: one blurred platinum field,
+   cool label and accent, a shade quieter than the winner's gold - a step below,
+   not a lesser build. */
+.wk-announce[data-place="runner-up"]{background:#05070c}
+.wk-announce[data-place="runner-up"] .wk-announce-glow{
+  background-image:url('/announce-glow-silver.png');
 }
-/* The name is the point: it is sized to be read from the back of a hall, and a
-   long name wraps to a second line at a size that still holds, rather than
-   shrinking the whole announcement back down. */
+.wk-announce[data-place="runner-up"] .wk-announce-team{
+  text-shadow:0 6px 40px rgba(0,0,0,.72), 0 0 70px rgba(198,218,248,.26);
+}
+.wk-announce[data-place="runner-up"] .wk-announce-event{color:rgba(238,243,250,.92)}
 .wk-announce-team{
   margin:.02em auto .1em;
   max-width:1560px;
@@ -599,7 +573,7 @@
   line-height:.98;
   letter-spacing:-.015em;
   color:#fdfbf6;
-  text-shadow:0 6px 40px rgba(0,0,0,.65), 0 0 60px rgba(255,214,120,.28);
+  text-shadow:0 6px 40px rgba(0,0,0,.7), 0 0 70px rgba(255,214,120,.3);
   overflow-wrap:break-word;
   hyphens:none;
 }
@@ -607,46 +581,37 @@
 .wk-announce-team.is-long{font-size:118px;line-height:1.04}
 .wk-announce-college{
   margin:0;
-  font-size:44px;
+  font-size:54px;
   letter-spacing:.03em;
-  color:rgba(240,236,228,.88);
-  text-shadow:0 4px 26px rgba(0,0,0,.6);
+  color:rgba(242,238,230,.92);
+  text-shadow:0 4px 26px rgba(0,0,0,.65);
 }
+/* No filter anywhere in these: a filter left on the element after the
+   animation is a layer the browser re-rasterises every frame, and this card is
+   up for fifteen seconds. Opacity and transform only - both are composited. */
 @keyframes wkAnnounceIn{
-  from{opacity:0;transform:scale(1.05);filter:blur(16px)}
-  to{opacity:1;transform:scale(1);filter:blur(0)}
+  from{opacity:0;transform:scale(1.03)}
+  to{opacity:1;transform:scale(1)}
 }
 @keyframes wkAnnounceOut{
-  from{opacity:1;transform:scale(1);filter:blur(0)}
-  to{opacity:0;transform:scale(1.02);filter:blur(10px)}
+  from{opacity:1;transform:scale(1)}
+  to{opacity:0;transform:scale(1.02)}
 }
 @keyframes wkAnnounceBody{
-  from{opacity:0;transform:translateY(30px) scale(.94);filter:blur(20px)}
-  to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+  from{opacity:0;transform:translateY(30px) scale(.94)}
+  to{opacity:1;transform:translateY(0) scale(1)}
 }
-@keyframes wkAnnounceBurst{
-  0%{opacity:0;transform:scale(.55)}
-  22%{opacity:1}
-  100%{opacity:0;transform:scale(1.3)}
+@keyframes wkGlowDrift{
+  from{transform:translate3d(-1.6%,1.1%,0)}
+  to{transform:translate3d(1.6%,-1.1%,0)}
 }
-@keyframes wkAnnounceSweep{
-  0%{left:-40%;opacity:0}
-  20%{opacity:1}
-  100%{left:110%;opacity:0}
-}
-/* Two copies side by side, moved by exactly half the strip: the join is never
-   visible, so the sweep loops for as long as the card is up. */
-@keyframes wkBandsDrift{
-  from{transform:translate3d(0,0,0)}
-  to{transform:translate3d(-50%,0,0)}
-}
-@keyframes wkBandsDriftBack{
-  from{transform:translate3d(0,0,0)}
-  to{transform:translate3d(30%,0,0)}
+@keyframes wkGlowBreathe{
+  0%,100%{opacity:.88}
+  50%{opacity:1}
 }
 @media (prefers-reduced-motion:reduce){
-  .wk-announce,.wk-announce-body,.wk-announce-burst,.wk-announce-sweep{animation-duration:.2s}
-  .wk-announce-bands,.wk-announce-band-layer{animation:none}
+  .wk-announce,.wk-announce-body{animation-duration:.2s}
+  .wk-announce-glow{animation:none}
 }
 
 /* The slide clock: a small ring at the bottom right. The outline traces round
@@ -716,3 +681,5 @@
 @media (prefers-reduced-motion:reduce){
   .wk-mark-letter{animation-duration:.01s}
 }
+
+.wk-ring.is-hidden{opacity:0}
