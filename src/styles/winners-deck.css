@@ -675,3 +675,44 @@
   filter:drop-shadow(0 0 6px rgba(233,197,106,.45));
 }
 .wk-ring.is-paused .wk-ring-fill{stroke:rgba(233,197,106,.55)}
+
+/* The close of the mark card: the medallion steps back and the name spells
+   itself in, one letter at a time, inside the card's own time. */
+.wk-logo-wrap.is-outro{
+  opacity:0;
+  transform:scale(.965);
+  transition:opacity .55s ease, transform .55s ease;
+}
+.wk-mark-outro{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  transition:opacity .3s ease;
+  pointer-events:none;
+}
+.wk-mark-outro.is-on{opacity:1}
+.wk-mark-letters{
+  display:flex;
+  align-items:baseline;
+  font-family:'Cinzel',serif;
+  font-size:132px;
+  letter-spacing:.1em;
+  color:#efd79a;
+  text-shadow:0 0 46px rgba(233,197,106,.4);
+}
+.wk-mark-letter{
+  display:inline-block;
+  opacity:0;
+  transform:translateY(18px);
+  filter:blur(6px);
+  animation:wkLetterIn .6s cubic-bezier(.2,.9,.2,1) forwards;
+}
+@keyframes wkLetterIn{
+  to{opacity:1;transform:translateY(0);filter:blur(0)}
+}
+@media (prefers-reduced-motion:reduce){
+  .wk-mark-letter{animation-duration:.01s}
+}

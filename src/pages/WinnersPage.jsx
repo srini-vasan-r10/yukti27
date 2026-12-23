@@ -121,7 +121,7 @@ function Slide({ event, index, total, dayText }) {
  * away, so nobody ever walks in halfway through the reveal. The clip's own
  * length sets how long the card is up.
  */
-function MarkLayer({ active, paused, onClipLength }) {
+function MarkLayer({ active, paused, elapsed = 0, duration = 0, onClipLength }) {
   const videoRef = useRef(null)
   const [clipReady, setClipReady] = useState(false)
 
@@ -164,9 +164,15 @@ function MarkLayer({ active, paused, onClipLength }) {
     if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {})
   }, [paused, active])
 
+  // The close of the card: once the medallion has finished its pulses and
+  // glows, it fades out and the name spells itself in, one letter at a time.
+  // It all happens inside the card's own time, so the rotation is not stretched.
+  const outro = active && duration > 0 && elapsed >= Math.max(0, duration - 2100)
+  const letters = 'YUKTI ’27'.split('')
+
   return (
     <div className={`wk-mark-layer${active ? ' is-on' : ''}`} aria-hidden={!active}>
-      <div className={`wk-logo-wrap${clipReady ? ' is-video' : ''}`}>
+      <div className={`wk-logo-wrap${clipReady ? ' is-video' : ''}${outro ? ' is-outro' : ''}`}>
         {active && (
           <video
             ref={videoRef}
@@ -186,6 +192,19 @@ function MarkLayer({ active, paused, onClipLength }) {
             <source src="/yukti-mark-loop.mp4" type="video/mp4" />
           </video>
         )}
+      </div>
+      <div className={`wk-mark-outro${outro ? ' is-on' : ''}`} aria-hidden="true">
+        <span className="wk-mark-letters">
+          {letters.map((ch, i) => (
+            <span
+              key={`${ch}-${i}`}
+              className="wk-mark-letter"
+              style={{ animationDelay: `${(i * 0.1).toFixed(2)}s` }}
+            >
+              {ch === ' ' ? '\u00A0' : ch}
+            </span>
+          ))}
+        </span>
       </div>
     </div>
   )
@@ -518,7 +537,7 @@ function Deck({ onBackToHome }) {
         {phase === 'event' && (
           <Slide key={`event-${index}`} event={event} index={index} total={total} dayText={dayLabel(event.date)} />
         )}
-        <MarkLayer active={phase === 'logo'} paused={paused} onClipLength={setMarkMs} />
+        <MarkLayer active={phase === 'logo'} paused={paused} elapsed={elapsed} duration={duration} onClipLength={setMarkMs} />
 
         {announcement && (
           <div
