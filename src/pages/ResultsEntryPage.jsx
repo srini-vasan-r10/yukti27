@@ -47,6 +47,7 @@ function Row({ event, places, token, onSaved }) {
   }))
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
+  const [announcing, setAnnouncing] = useState('')
 
   const set = (position, field, value) =>
     setDraft((current) => ({ ...current, [position]: { ...current[position], [field]: value } }))
@@ -98,6 +99,42 @@ function Row({ event, places, token, onSaved }) {
     }
   }
 
+  // A special announcement: it does not touch the result, it just asks the deck
+  // to take the wall for it. Only a place that is already saved can be called
+  // out, because the deck shows what the committee has posted.
+  const announce = async (position) => {
+    const place = places[position]
+    if (!place?.name) return
+    setAnnouncing(position)
+    setNote('')
+    try {
+      const session = (await ensureFreshSession(loadSession())) || loadSession()
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/result_announcements`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${session?.access_token || ''}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify({
+          edition_number: 29,
+          event_id: event.id,
+          event_title: event.title,
+          position,
+          team_name: place.name,
+          college: place.college || '',
+          created_by: session?.email || '',
+        }),
+      })
+      setNote(res.ok ? `Announced: ${place.name}` : 'Could not announce')
+    } catch (err) {
+      setNote('Could not announce')
+    } finally {
+      setTimeout(() => setAnnouncing(''), 5000)
+    }
+  }
+
   const posted = PLACES.some(({ position }) => places[position]?.name)
 
   return (
@@ -137,6 +174,19 @@ function Row({ event, places, token, onSaved }) {
                 value={draft[position].members}
                 onChange={(e) => set(position, 'members', e.target.value)}
               />
+              <button
+                type="button"
+                className="re-announce"
+                onClick={() => announce(position)}
+                disabled={!places[position]?.name || announcing === position}
+                title={
+                  places[position]?.name
+                    ? `Announce ${places[position].name} on the deck`
+                    : 'Save this place first'
+                }
+              >
+                {announcing === position ? 'Announced' : 'Announce'}
+              </button>
             </div>
           ))}
           <div className="re-foot">

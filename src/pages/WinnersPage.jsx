@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ResultsGate from '../components/ResultsGate'
-import { loadResults } from '../utils/resultsStore'
+import { lastGoodResults, sameResults, subscribeAnnouncements, subscribeResults } from '../utils/resultsStore'
 
 /**
  * YUKTI — results, as slides.
@@ -34,6 +34,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const EVENT_MS = 10000
 const LOGO_MS = 5000
 const TICK_MS = 50
+// How long a special announcement holds the wall before the loop takes over again.
+const ANNOUNCE_MS = 17000
 
 function dayLabel(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''))
@@ -190,7 +192,20 @@ function MarkLayer({ active, paused, onClipLength }) {
 }
 
 function Deck({ onBackToHome }) {
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => lastGoodResults())
+  const [announcement, setAnnouncement] = useState(null)
+  const [announceLeaving, setAnnounceLeaving] = useState(false)
+  // Which announcements this screen has already shown. Kept per browser so a
+  // reload, a second screen or a double press never replays one.
+  const shownAnnouncements = useRef(null)
+  if (shownAnnouncements.current === null) {
+    try {
+      const held = JSON.parse(localStorage.getItem('yk27.announce.seen') || '[]')
+      shownAnnouncements.current = new Set(Array.isArray(held) ? held.map(String) : [])
+    } catch {
+      shownAnnouncements.current = new Set()
+    }
+  }
   const [error, setError] = useState('')
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState('event')
@@ -225,27 +240,111 @@ function Deck({ onBackToHome }) {
     return () => window.removeEventListener('resize', fit)
   }, [])
 
+  // The results keep arriving in the background: on a timer, when the window
+  // comes back into focus, and when the tab becomes visible again. Nothing is
+  // unmounted and nothing shows a loading state - the slide on screen stays
+  // exactly where it is until a newer answer is actually different.
   useEffect(() => {
-    let cancelled = false
-    loadResults({ sample: false })
-      .then((json) => {
-        if (!cancelled) setData(json)
-      })
-      .catch(() => {
-        if (!cancelled) setError('The results could not be read just now.')
-      })
+    let stopped = false
+    let received = false
+    const off = subscribeResults({
+      sample: false,
+      onData: (next) => {
+        if (stopped) return
+        received = true
+        setError('')
+        setData((current) => (sameResults(current, next) ? current : next))
+      },
+    })
+    // Nothing on screen at all is the only case worth an error: a browser that
+    // has never read the results and cannot reach them.
+    // Only a screen with nothing on it gets an error: a browser that has never
+    // read the results and cannot reach them. A screen already showing them is
+    // never taken off them.
+    const patience = setTimeout(() => {
+      if (!stopped && !received) setError((current) => current || 'The results could not be read just now.')
+    }, 8000)
     return () => {
-      cancelled = true
+      stopped = true
+      clearTimeout(patience)
+      off()
     }
   }, [])
 
   const events = useMemo(() => (Array.isArray(data?.events) ? data.events : []), [data])
   // Schedule order, rotated to a starting point that spreads the results out.
+  // Announcements are polled far faster than the results: one of these is meant
+  // to interrupt the loop while the room is watching, so four seconds is the
+  // outside. The results themselves keep their slower twenty-five.
+  useEffect(() => {
+    let stopped = false
+    const off = subscribeAnnouncements({
+      onAnnouncement: (rows) => {
+        if (stopped) return
+        setAnnouncement((playing) => {
+          if (playing) return playing
+          const next = rows.find((row) => row && row.id != null && !shownAnnouncements.current.has(String(row.id)))
+          if (!next) return playing
+          shownAnnouncements.current.add(String(next.id))
+          try {
+            localStorage.setItem('yk27.announce.seen', JSON.stringify([...shownAnnouncements.current].slice(-60)))
+          } catch {
+            /* private mode: it still plays, it just cannot remember across reloads */
+          }
+          setAnnounceLeaving(false)
+          return next
+        })
+      },
+    })
+    return () => {
+      stopped = true
+      off()
+    }
+  }, [])
+
+  // It holds, then it leaves. The loop clock is frozen for the whole thing, so
+  // the slide underneath carries on from the same point when it goes.
+  useEffect(() => {
+    if (!announcement) return undefined
+    const hold = setTimeout(() => setAnnounceLeaving(true), ANNOUNCE_MS)
+    const leave = setTimeout(() => {
+      setAnnouncement(null)
+      setAnnounceLeaving(false)
+    }, ANNOUNCE_MS + 700)
+    return () => {
+      clearTimeout(hold)
+      clearTimeout(leave)
+    }
+  }, [announcement])
+
+  // The rotation is frozen the first time results arrive, by event id, so a
+  // background pull can never re-rotate the deck under the room's eyes. An
+  // arena that turns up later joins the loop only while the mark card is up,
+  // which is the one moment nothing is being read off the screen.
+  const orderIdsRef = useRef([])
+  const [orderTick, setOrderTick] = useState(0)
   const order = useMemo(() => {
-    if (events.length === 0) return []
-    const start = loopStart(events)
-    return [...events.slice(start), ...events.slice(0, start)]
-  }, [events])
+    const ids = orderIdsRef.current
+    if (ids.length === 0 || events.length === 0) return []
+    const byId = new Map(events.map((event) => [event.id, event]))
+    return ids.map((id) => byId.get(id)).filter(Boolean)
+  }, [events, orderTick])
+  useEffect(() => {
+    if (events.length === 0) return
+    const ids = orderIdsRef.current
+    if (ids.length === 0) {
+      const start = loopStart(events)
+      orderIdsRef.current = [...events.slice(start), ...events.slice(0, start)].map((event) => event.id)
+      setOrderTick((n) => n + 1)
+      return
+    }
+    const known = new Set(ids)
+    const extra = events.filter((event) => !known.has(event.id)).map((event) => event.id)
+    if (extra.length > 0 && phase === 'logo') {
+      orderIdsRef.current = [...ids, ...extra]
+      setOrderTick((n) => n + 1)
+    }
+  }, [events, phase])
   const total = order.length
   const duration = phase === 'logo' ? markMs : EVENT_MS
 
@@ -265,7 +364,7 @@ function Deck({ onBackToHome }) {
 
   // The clock. It only accumulates while nothing is holding it, so a slide that
   // was paused at 3.2s carries on from 3.2s rather than restarting.
-  const paused = manualPaused || tabHidden || !focused
+  const paused = manualPaused || tabHidden || !focused || Boolean(announcement)
   useEffect(() => {
     if (!wide || paused || total === 0) return undefined
     // The clock follows the wall, not the number of ticks: a browser that
@@ -408,6 +507,30 @@ function Deck({ onBackToHome }) {
           <Slide key={`event-${index}`} event={event} index={index} total={total} dayText={dayLabel(event.date)} />
         )}
         <MarkLayer active={phase === 'logo'} paused={paused} onClipLength={setMarkMs} />
+
+        {announcement && (
+          <div
+            className={`wk-announce${announceLeaving ? ' is-leaving' : ''}`}
+            data-place={announcement.position === 'runner_up' ? 'runner-up' : 'winner'}
+            role="status"
+            aria-live="polite"
+          >
+            <span className="wk-announce-burst" aria-hidden="true" />
+            <span className="wk-announce-sweep" aria-hidden="true" />
+            <div className="wk-announce-body">
+              <p className="wk-announce-event">{announcement.event_title}</p>
+              <p className="wk-announce-place">
+                {announcement.position === 'runner_up'
+                  ? 'Runner-up'
+                  : announcement.position === 'third'
+                    ? 'Third place'
+                    : 'Winner'}
+              </p>
+              <h1 className="wk-announce-team">{announcement.team_name}</h1>
+              {announcement.college ? <p className="wk-announce-college">{announcement.college}</p> : null}
+            </div>
+          </div>
+        )}
 
         <div
           className={`wk-progress${phase === 'logo' ? ' is-logo' : ''}${paused ? ' is-paused' : ''}`}

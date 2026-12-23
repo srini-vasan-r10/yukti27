@@ -103,3 +103,139 @@ export function placesOf(event) {
     { key: 'third', label: 'Third', ...normalisePlace(event?.third) },
   ].filter((place) => place.name)
 }
+
+/* ── live updates ────────────────────────────────────────────────────────────
+ * The results pages read the results once and then keep asking, quietly. A
+ * pull never clears what is on screen: the page keeps the data it has and only
+ * swaps when a newer answer is actually different. The last good answer is
+ * kept in localStorage, so a screen that comes back to a dead network still
+ * shows the results it last had instead of an error.
+ */
+const LAST_GOOD_KEY = 'yk27.results.last'
+
+function saveLastGood(payload) {
+  try {
+    localStorage.setItem(LAST_GOOD_KEY, JSON.stringify({ at: Date.now(), payload }))
+  } catch {
+    /* private mode: the page still works, it just cannot remember */
+  }
+}
+
+/** The last results this browser read, or null. */
+export function lastGoodResults() {
+  try {
+    const raw = localStorage.getItem(LAST_GOOD_KEY)
+    if (!raw) return null
+    const held = JSON.parse(raw)
+    const payload = held && held.payload
+    return payload && Array.isArray(payload.events) ? payload : null
+  } catch {
+    return null
+  }
+}
+
+/** Cheap equality, so a pull that changed nothing does not touch the screen. */
+export function sameResults(a, b) {
+  if (a === b) return true
+  if (!a || !b) return false
+  try {
+    return JSON.stringify(a) === JSON.stringify(b)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Read the results now, then keep reading them in the background.
+ *
+ * Fires on a timer, when the window comes back into focus, and when the tab
+ * becomes visible again, so a screen that was asleep catches up the moment it
+ * is looked at. Never reports a failure as data: a pull that fails either
+ * leaves the page alone or, on the very first read, hands back the last good
+ * answer this browser held.
+ */
+export function subscribeResults({ sample = RESULTS_SAMPLE, intervalMs = 25000, onData } = {}) {
+  let stopped = false
+  let inFlight = false
+
+  const pull = async () => {
+    if (stopped || inFlight) return
+    inFlight = true
+    try {
+      const next = await loadResults({ sample })
+      if (stopped) return
+      saveLastGood(next)
+      onData?.(next)
+    } catch {
+      if (stopped) return
+      const held = lastGoodResults()
+      if (held) onData?.(held)
+    } finally {
+      inFlight = false
+    }
+  }
+
+  pull()
+  const timer = setInterval(pull, intervalMs)
+  const onFocus = () => pull()
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') pull()
+  }
+  window.addEventListener('focus', onFocus)
+  document.addEventListener('visibilitychange', onVisible)
+
+  return () => {
+    stopped = true
+    clearInterval(timer)
+    window.removeEventListener('focus', onFocus)
+    document.removeEventListener('visibilitychange', onVisible)
+  }
+}
+
+/* ── special announcements ───────────────────────────────────────────────────
+ * A result the committee wants called out on the wall. The desk writes one row,
+ * the deck picks it up within a few seconds - much faster than the results
+ * themselves, because this one is meant to land while the room is watching -
+ * and takes the screen for it, then goes back to the loop where it stopped.
+ *
+ * Nothing is marked played in the database: the deck remembers which rows it
+ * has already shown, so a second screen reading the same list never replays one
+ * and pressing the button twice does not stack.
+ */
+const ANNOUNCEMENTS_MS = 4000
+
+export async function readAnnouncements() {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/result_announcements?select=id,event_id,event_title,position,team_name,college,created_at&edition_number=eq.${EDITION}&order=created_at.asc&limit=20`,
+      {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+        cache: 'no-store',
+      },
+    )
+    if (!res.ok) return []
+    const rows = await res.json()
+    return Array.isArray(rows) ? rows : []
+  } catch {
+    return []
+  }
+}
+
+/** Watch for announcements. Fast on purpose; it is the one thing that must not wait. */
+export function subscribeAnnouncements({ intervalMs = ANNOUNCEMENTS_MS, onAnnouncement } = {}) {
+  let stopped = false
+  const pull = async () => {
+    if (stopped) return
+    const rows = await readAnnouncements()
+    if (!stopped && rows.length > 0) onAnnouncement?.(rows)
+  }
+  pull()
+  const timer = setInterval(pull, intervalMs)
+  const onFocus = () => pull()
+  window.addEventListener('focus', onFocus)
+  return () => {
+    stopped = true
+    clearInterval(timer)
+    window.removeEventListener('focus', onFocus)
+  }
+}

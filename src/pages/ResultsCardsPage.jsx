@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { loadResults, placesOf } from '../utils/resultsStore'
+import { lastGoodResults, placesOf, sameResults, subscribeResults } from '../utils/resultsStore'
 import { RESULTS_SAMPLE } from '../utils/featureFlags'
 
 /**
@@ -78,7 +78,7 @@ function Card({ event, onCopy }) {
 }
 
 export default function ResultsCardsPage() {
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => lastGoodResults())
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
   const [copied, setCopied] = useState('')
@@ -91,17 +91,30 @@ export default function ResultsCardsPage() {
     return () => document.body.classList.remove('rc-open')
   }, [])
 
+  // Same background behaviour as the deck: the cards on screen stay put while
+  // a pull is out, and only swap when the answer actually changed.
   useEffect(() => {
-    let cancelled = false
-    loadResults({ sample: RESULTS_SAMPLE })
-      .then((next) => {
-        if (!cancelled) setData(next)
-      })
-      .catch(() => {
-        if (!cancelled) setError('The results could not be read just now.')
-      })
+    let stopped = false
+    let received = false
+    const off = subscribeResults({
+      sample: RESULTS_SAMPLE,
+      onData: (next) => {
+        if (stopped) return
+        received = true
+        setError('')
+        setData((current) => (sameResults(current, next) ? current : next))
+      },
+    })
+    // Only a screen with nothing on it gets an error: a browser that has never
+    // read the results and cannot reach them. A screen already showing them is
+    // never taken off them.
+    const patience = setTimeout(() => {
+      if (!stopped && !received) setError((current) => current || 'The results could not be read just now.')
+    }, 8000)
     return () => {
-      cancelled = true
+      stopped = true
+      clearTimeout(patience)
+      off()
     }
   }, [])
 

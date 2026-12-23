@@ -117,3 +117,21 @@ body.re-open .topbar { display: none; }
   .re-page { padding: 26px 24px 72px; }
   .re-page-title { font-size: 34px; }
 }
+
+/* Announce a saved place on the deck: the button sits in the place row and is
+   dead until that place has a team name, because the deck shows what is saved. */
+.re-announce{
+  margin-left:10px;
+  padding:9px 16px;
+  border-radius:999px;
+  border:1px solid rgba(214,178,94,.5);
+  background:rgba(214,178,94,.1);
+  color:#e9c56a;
+  font-size:12px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.re-announce:hover:not(:disabled){background:rgba(214,178,94,.2)}
+.re-announce:disabled{opacity:.38;cursor:not-allowed}
