@@ -681,7 +681,7 @@
 .wk-logo-wrap.is-outro{
   opacity:0;
   transform:scale(.965);
-  transition:opacity .55s ease, transform .55s ease;
+  transition:opacity .38s ease, transform .38s ease;
 }
 .wk-mark-outro{
   position:absolute;

@@ -199,7 +199,7 @@ function MarkLayer({ active, paused, elapsed = 0, duration = 0, onClipLength }) 
             <span
               key={`${ch}-${i}`}
               className="wk-mark-letter"
-              style={{ animationDelay: `${(i * 0.1).toFixed(2)}s` }}
+              style={{ animationDelay: `${(0.45 + i * 0.1).toFixed(2)}s` }}
             >
               {ch === ' ' ? '\u00A0' : ch}
             </span>
