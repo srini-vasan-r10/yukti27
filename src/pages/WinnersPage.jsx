@@ -35,7 +35,7 @@ const EVENT_MS = 10000
 const LOGO_MS = 5000
 const TICK_MS = 50
 // How long a special announcement holds the wall before the loop takes over again.
-const ANNOUNCE_MS = 17000
+const ANNOUNCE_MS = 15000
 
 function dayLabel(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''))
@@ -197,6 +197,8 @@ function Deck({ onBackToHome }) {
   const [announceLeaving, setAnnounceLeaving] = useState(false)
   // Which announcements this screen has already shown. Kept per browser so a
   // reload, a second screen or a double press never replays one.
+  // A pressed announcement waits here until a mark card has played out.
+  const pendingAnnouncement = useRef(null)
   const shownAnnouncements = useRef(null)
   if (shownAnnouncements.current === null) {
     try {
@@ -281,19 +283,17 @@ function Deck({ onBackToHome }) {
     const off = subscribeAnnouncements({
       onAnnouncement: (rows) => {
         if (stopped) return
-        setAnnouncement((playing) => {
-          if (playing) return playing
-          const next = rows.find((row) => row && row.id != null && !shownAnnouncements.current.has(String(row.id)))
-          if (!next) return playing
-          shownAnnouncements.current.add(String(next.id))
-          try {
-            localStorage.setItem('yk27.announce.seen', JSON.stringify([...shownAnnouncements.current].slice(-60)))
-          } catch {
-            /* private mode: it still plays, it just cannot remember across reloads */
-          }
-          setAnnounceLeaving(false)
-          return next
-        })
+        // Queued, never cut in: the slide on the wall finishes in full, the mark
+        // card plays, and only then does the announcement take over.
+        const next = rows.find((row) => row && row.id != null && !shownAnnouncements.current.has(String(row.id)))
+        if (!next) return
+        shownAnnouncements.current.add(String(next.id))
+        try {
+          localStorage.setItem('yk27.announce.seen', JSON.stringify([...shownAnnouncements.current].slice(-60)))
+        } catch {
+          /* private mode: it still plays, it just cannot remember across reloads */
+        }
+        if (!pendingAnnouncement.current) pendingAnnouncement.current = next
       },
     })
     return () => {
@@ -301,6 +301,18 @@ function Deck({ onBackToHome }) {
       off()
     }
   }, [])
+
+  // The queue lands on the boundary after a mark card: the slide that was up
+  // when the button was pressed has finished, the mark has played, and the
+  // announcement takes the wall before the next slide gets going.
+  useEffect(() => {
+    if (phase !== 'event' || announcement) return
+    const next = pendingAnnouncement.current
+    if (!next) return
+    pendingAnnouncement.current = null
+    setAnnounceLeaving(false)
+    setAnnouncement(next)
+  }, [phase, announcement])
 
   // It holds, then it leaves. The loop clock is frozen for the whole thing, so
   // the slide underneath carries on from the same point when it goes.
@@ -515,6 +527,11 @@ function Deck({ onBackToHome }) {
             role="status"
             aria-live="polite"
           >
+            <span className="wk-announce-bands" aria-hidden="true">
+              <span className="wk-announce-band-layer" />
+              <span className="wk-announce-band-layer is-slow" />
+            </span>
+            <span className="wk-announce-scrim" aria-hidden="true" />
             <span className="wk-announce-burst" aria-hidden="true" />
             <span className="wk-announce-sweep" aria-hidden="true" />
             <div className="wk-announce-body">
@@ -526,43 +543,41 @@ function Deck({ onBackToHome }) {
                     ? 'Third place'
                     : 'Winner'}
               </p>
-              <h1 className="wk-announce-team">{announcement.team_name}</h1>
+              <h1
+                className={`wk-announce-team${
+                  String(announcement.team_name || '').length > 26
+                    ? ' is-long'
+                    : String(announcement.team_name || '').length > 16
+                      ? ' is-medium'
+                      : ''
+                }`}
+              >
+                {announcement.team_name}
+              </h1>
               {announcement.college ? <p className="wk-announce-college">{announcement.college}</p> : null}
             </div>
           </div>
         )}
 
-        <div
-          className={`wk-progress${phase === 'logo' ? ' is-logo' : ''}${paused ? ' is-paused' : ''}`}
-          aria-hidden="true"
-        >
-          <div className="wk-progress-fill" style={{ transform: `scaleX(${progress})` }} />
+        {/* The slide clock, as a ring: the outline traces round as the card runs
+            out and closes exactly when it is due to advance. Only the stroke
+            fills - the inside stays empty. It reads `elapsed`, so it freezes
+            with the clock during an announcement and carries on in step. */}
+        <div className={`wk-ring${paused ? ' is-paused' : ''}`} aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="72" height="72">
+            <circle className="wk-ring-track" cx="32" cy="32" r="26" />
+            <circle
+              className="wk-ring-fill"
+              cx="32"
+              cy="32"
+              r="26"
+              style={{ strokeDasharray: 163.36, strokeDashoffset: 163.36 * (1 - progress) }}
+            />
+          </svg>
         </div>
 
-        {/* The label and the control are the same thing: it always says which
-            state the deck is in, and it is always the way out of that state. */}
-        <button
-          type="button"
-          className={`wk-toggle${paused ? ' is-paused' : ''}`}
-          onClick={(e) => {
-            e.stopPropagation()
-            togglePaused()
-          }}
-          aria-pressed={paused}
-          aria-label={paused ? 'Resume the slide show' : 'Pause the slide show'}
-        >
-          {paused ? (
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
-            </svg>
-          ) : (
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="7" y="5.5" width="3.4" height="13" fill="currentColor" />
-              <rect x="13.6" y="5.5" width="3.4" height="13" fill="currentColor" />
-            </svg>
-          )}
-          <span>{paused ? 'Paused · tap to resume' : phase === 'logo' ? 'Auto-advancing' : 'Auto-advancing · 10s'}</span>
-        </button>
+        {/* No label on the card: the ring below is the whole read-out, and a
+            tap anywhere on the wall still pauses and resumes. */}
       </div>
     </div>
   )

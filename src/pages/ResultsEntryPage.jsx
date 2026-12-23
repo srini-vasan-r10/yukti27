@@ -127,7 +127,7 @@ function Row({ event, places, token, onSaved }) {
           created_by: session?.email || '',
         }),
       })
-      setNote(res.ok ? `Announced: ${place.name}` : 'Could not announce')
+      setNote(res.ok ? `Queued: ${place.name} - it lands after the mark card` : 'Could not announce')
     } catch (err) {
       setNote('Could not announce')
     } finally {
@@ -185,7 +185,7 @@ function Row({ event, places, token, onSaved }) {
                     : 'Save this place first'
                 }
               >
-                {announcing === position ? 'Announced' : 'Announce'}
+                {announcing === position ? 'Queued' : 'Announce'}
               </button>
             </div>
           ))}
