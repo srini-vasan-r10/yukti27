@@ -3568,3 +3568,88 @@ body.yconsole-open .topbar{display:none}
   line-height:1.25;
   padding:0 0.04em;
 }
+
+/* ═══ FEST COUNTDOWN — flip clock between the hero and the rest of the page ═══
+   Days / hours / minutes / seconds to 00:00 IST on the edition's start date.
+   Only transform and opacity animate, so the clock stays cheap on a venue
+   machine; phones get the digits without the flip. */
+.cd-band{
+  position:relative;
+  padding:clamp(34px,6vh,72px) 6vw clamp(30px,5vh,60px);
+  display:flex;justify-content:center;
+}
+.cd-card-wrap{
+  width:min(1100px,100%);
+  text-align:center;
+  padding:clamp(24px,3.4vh,40px) clamp(20px,3vw,52px) clamp(20px,3vh,32px);
+  border-radius:24px;
+  border:1.5px solid rgba(197,155,60,0.35);
+  background:linear-gradient(160deg,rgba(28,12,40,0.96),rgba(31,14,44,0.90) 55%,rgba(77,29,100,0.62));
+  box-shadow:0 30px 70px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,242,166,0.14);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.cd-eyebrow{
+  margin:0 0 clamp(12px,1.8vh,20px);
+  font-size:.72rem;letter-spacing:.34em;text-transform:uppercase;color:#e3d3a8;
+}
+.cd-clock{
+  display:flex;justify-content:center;align-items:flex-start;
+  gap:clamp(10px,1.8vw,30px);
+}
+.cd-unit{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1vh,10px)}
+.cd-tiles{display:flex;gap:6px;perspective:700px}
+.cd-tile{
+  position:relative;
+  display:inline-block;
+  min-width:1.02em;
+  padding:.12em .1em .16em;
+  font-family:'Cinzel',serif;font-weight:700;
+  font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1;
+  color:var(--gold-figure);
+  background:linear-gradient(180deg,rgba(77,29,100,0.85),rgba(31,14,44,0.95));
+  border:1px solid rgba(197,155,60,0.5);
+  border-radius:12px;
+  box-shadow:0 10px 26px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,242,166,0.20);
+  text-shadow:0 0 26px rgba(245,215,127,0.35);
+  transform-origin:50% 0;
+  font-variant-numeric:tabular-nums;
+}
+.cd-digit{display:block;transform-origin:50% 50%;animation:cdFlip .34s cubic-bezier(.22,.72,.2,1) both}
+/* the fold across the middle, the way a split-flap card reads */
+.cd-tile::after{
+  content:"";position:absolute;left:0;right:0;top:50%;height:1px;
+  background:rgba(0,0,0,0.45);box-shadow:0 1px 0 rgba(255,242,166,0.10);
+  pointer-events:none;
+}
+@keyframes cdFlip{
+  0%{transform:rotateX(-90deg)}
+  100%{transform:rotateX(0deg)}
+}
+.cd-label{
+  font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;color:#a99ec2;
+}
+.cd-date{
+  margin:clamp(14px,2vh,22px) 0 0;
+  font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:rgba(245,215,127,0.78);
+}
+.cd-live,.cd-over{
+  margin:0;
+  font-family:'Cinzel',serif;font-weight:700;
+  font-size:clamp(2.4rem,5vw,4rem);line-height:1.05;color:var(--gold-figure);
+  text-shadow:0 0 40px rgba(245,215,127,0.35);
+}
+.cd-live span{font-size:.5em;letter-spacing:.06em;color:#e3d3a8}
+@media(max-width:820px){
+  /* Phones: the clock stays, the flip does not. Digits swap in place. */
+  .cd-clock{display:grid;grid-template-columns:repeat(2,auto);gap:clamp(10px,3vw,16px) clamp(14px,5vw,26px)}
+  .cd-tile{font-size:clamp(2.1rem,11vw,2.9rem);border-radius:10px}
+  .cd-digit{animation:none}
+  .cd-tiles{gap:4px}
+  .cd-label{font-size:.56rem;letter-spacing:.2em}
+  .cd-eyebrow{font-size:.64rem;letter-spacing:.26em}
+  .cd-date{font-size:.6rem;letter-spacing:.14em}
+}
+@media(prefers-reduced-motion:reduce){
+  .cd-digit{animation:none}
+}

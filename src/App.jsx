@@ -27,6 +27,7 @@ import PageGlitch from './components/PageGlitch'
 import GlitchZone from './components/GlitchZone'
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
+import FestCountdown from './components/FestCountdown'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides, loadEvents, EVENTS } from './utils/eventsStore'
@@ -959,6 +960,9 @@ export default function App() {
             <div className="scroll-cue"><span></span>Scroll to explore the summit</div>
             <div className="side-note">INNOVATION · CULTURE · LEADERSHIP</div>
           </section>
+
+          {/* ═══ FEST COUNTDOWN: days / hours / minutes / seconds to opening ═══ */}
+          <FestCountdown edition={edition} />
 
           {/* ═══ LOGGED-IN PARTICIPANT EVENT REGISTRATION CARD ═══ */}
           {userSession && (

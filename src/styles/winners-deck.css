@@ -513,11 +513,15 @@
 }
 .wk-announce-glow{
   position:absolute;
-  inset:0;
-  /* The approved field of light, rendered once to an image and laid over the
-     frame at its own size. Only opacity moves, so the browser composites one
-     layer and never re-blurs, re-rasterises or repaints the card. */
-  background:url('/announce-glow.png') center/cover no-repeat;
+  /* The morph: a short seamless loop rendered once, played on one layer behind
+     the type. A video is decoded and composited, so nothing on this card is
+     re-blurred, re-rasterised or repainted per frame. It overhangs the frame so
+     no edge can come into view. */
+  inset:-5%;
+  width:110%;
+  height:110%;
+  object-fit:cover;
+  background:#06050a url('/announce-morph-poster.png') center/cover no-repeat;
   animation:wkGlowBreathe 11s ease-in-out infinite;
   will-change:opacity;
   pointer-events:none;
@@ -560,7 +564,8 @@
    not a lesser build. */
 .wk-announce[data-place="runner-up"]{background:#05070c}
 .wk-announce[data-place="runner-up"] .wk-announce-glow{
-  background-image:url('/announce-glow-silver.png');
+  filter:none;
+  opacity:.94;
 }
 .wk-announce[data-place="runner-up"] .wk-announce-team{
   text-shadow:0 6px 40px rgba(0,0,0,.72), 0 0 70px rgba(198,218,248,.26);
@@ -602,8 +607,8 @@
   to{opacity:1;transform:translateY(0) scale(1)}
 }
 @keyframes wkGlowDrift{
-  from{transform:translate3d(-1.6%,1.1%,0)}
-  to{transform:translate3d(1.6%,-1.1%,0)}
+  from{transform:translate3d(-1.9%,1.3%,0) scale(1)}
+  to{transform:translate3d(1.9%,-1.3%,0) scale(1.04)}
 }
 @keyframes wkGlowBreathe{
   0%,100%{opacity:.88}
@@ -683,3 +688,173 @@
 }
 
 .wk-ring.is-hidden{opacity:0}
+
+/* ── the hackathon announcement: his console, not a stage card ───────────────
+   A prompt types itself, the header prints, and the result lands as a
+   fastfetch-style block: a label column, a value column, line by line, with a
+   cursor blinking at the end. Monospace, gold on black. Everything moves on
+   clip-path and opacity only - no layout, no repaint, no filter. */
+.wk-announce.is-terminal{background:#050506}
+.wk-term-glow{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  opacity:.5;
+  pointer-events:none;
+}
+.wk-term{
+  position:relative;
+  z-index:1;
+  width:1520px;
+  max-width:90%;
+  border:1px solid rgba(233,197,106,.28);
+  border-radius:14px;
+  background:linear-gradient(180deg, #0c0b09, #060607);
+  box-shadow:0 0 90px rgba(233,197,106,.08);
+  font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow:hidden;
+}
+.wk-term-chrome{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:20px 26px;
+  border-bottom:1px solid rgba(233,197,106,.16);
+  background:rgba(233,197,106,.05);
+}
+.wk-term-chrome span{
+  width:15px;height:15px;border-radius:50%;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);
+}
+/* the three window buttons, macOS order and colours */
+.wk-term-chrome span:nth-child(1){background:#ff5f57}
+.wk-term-chrome span:nth-child(2){background:#febc2e}
+.wk-term-chrome span:nth-child(3){background:#28c840}
+.wk-term-chrome em{
+  margin-left:14px;
+  font-style:normal;
+  font-size:26px;
+  letter-spacing:.04em;
+  color:rgba(233,197,106,.6);
+}
+.wk-term-body{padding:54px 64px 60px}
+.wk-term-prompt{
+  margin:0 0 34px;
+  font-size:40px;
+  color:rgba(233,197,106,.85);
+}
+.wk-term-typed{
+  display:inline-block;
+  white-space:nowrap;
+  clip-path:inset(0 100% 0 0);
+}
+/* Typing, one character at a time: the clip advances in as many steps as the
+   line has characters, at the pace the plan sets. Monospace, so a step is
+   exactly one glyph wide. */
+.wk-type{
+  display:inline-block;
+  white-space:nowrap;
+  clip-path:inset(0 100% 0 0);
+}
+/* Each glyph fades in on its own delay. Nothing depends on a clip percentage
+   landing on a glyph boundary, so the last character of every line always
+   arrives - including the final zero of the prize. */
+.wk-char{
+  display:inline-block;
+  opacity:0;
+  animation:wkChar .001s linear both;
+}
+@keyframes wkChar{ from{opacity:0} to{opacity:1} }
+/* The wrong key: it shows, it holds, it goes away - and it takes no space in
+   the line at any point, so the word closes up the instant it is erased. It is
+   drawn from the slot the correct letter will occupy, so while it is up the
+   command reads with the typo in it, and nothing shifts afterwards. */
+.wk-char.is-wrong{
+  display:inline-block;
+  width:0;
+  overflow:visible;
+  white-space:pre;
+  animation-name:wkCharWrong;
+  animation-timing-function:linear;
+}
+@keyframes wkCharWrong{
+  0%{opacity:0}
+  2%{opacity:1}
+  86%{opacity:1}
+  88%{opacity:0}
+  100%{opacity:0}
+}
+@keyframes wkType{ to{clip-path:inset(0 0 0 0)} }
+.wk-term-head{
+  margin:0 0 40px;
+  font-size:74px;
+  letter-spacing:.01em;
+  color:#fdfbf6;
+}
+.wk-term-cols{
+  display:flex;
+  align-items:center;
+  gap:70px;
+}
+/* The trophy is drawn by the terminal, not placed as an image: gold cup, silver
+   stem and plinth, in the column a distro logo would take in fastfetch. */
+.wk-term-art{
+  margin:0;
+  flex:0 0 auto;
+  font-family:inherit;
+  font-size:23px;
+  line-height:1.08;
+  letter-spacing:0;
+  color:#f4d489;
+  text-shadow:0 0 22px rgba(233,197,106,.28);
+}
+/* The trophy is not on the card until the command has been entered, then it
+   prints itself line by line, the way fastfetch draws its logo. Each line keeps
+   its slot from the start, so nothing shifts when it arrives. */
+.wk-term-art span{
+  display:block;
+  opacity:0;
+  animation:wkArtLine .18s linear both;
+}
+@keyframes wkArtLine{ from{opacity:0} to{opacity:1} }
+.wk-term-art .is-silver{color:#dfe7f5;text-shadow:0 0 20px rgba(206,222,246,.3)}
+/* Two rows now sit against the trophy, so the block is centred on it and the
+   rows are given room instead of leaving the prize row's space empty. */
+.wk-term-grid{
+  display:grid;
+  grid-template-columns:230px 1fr;
+  column-gap:36px;
+  row-gap:46px;
+  align-items:baseline;
+  flex:1 1 auto;
+}
+.wk-term-label{
+  font-size:34px;
+  letter-spacing:.2em;
+  color:rgba(233,197,106,.72);
+}
+.wk-term-value{
+  font-size:40px;
+  color:rgba(245,236,218,.94);
+}
+.wk-term-value.is-big{font-size:92px;color:#fdfbf6;letter-spacing:-.01em}
+.wk-term-value.is-mid{font-size:56px;color:#f4d489}
+.wk-term-caret{
+  margin:0;
+  font-size:40px;
+  line-height:1;
+  color:#f4d489;
+  /* nothing shows until the block has finished printing */
+  opacity:0;
+  animation:wkCaret 1.6s steps(1,end) 2.9s infinite forwards;
+}
+@keyframes wkCaret{
+  0%,68%{opacity:1}
+  69%,100%{opacity:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .wk-term-typed,.wk-term-head,.wk-term-label,.wk-term-value{animation-duration:.01s;animation-delay:0s}
+  .wk-term-art span{animation-duration:.01s;animation-delay:0s}
+}

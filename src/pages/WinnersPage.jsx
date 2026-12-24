@@ -40,6 +40,93 @@ const ANNOUNCE_MS = 15000
 // a short beat with nothing on screen, so the letter close and the announcement
 // never share a frame.
 const BLACK_BEAT_MS = 350
+// The hackathon card types itself out, one glyph at a time, at a human pace:
+// short gaps through ordinary letters, a beat after a space, a capital or a
+// punctuation mark, the odd quick double and the odd hesitation. The rhythm is
+// seeded by character position, so a re-render never reshuffles it.
+const TYPE_GAP = 0.3
+// The beat between the last glyph of the command and the console answering it,
+// and how long after that the trophy starts drawing. Nothing else on the card
+// is visible before `entered`, so the card is bare apart from the prompt.
+const ENTER_BEAT = 0.35
+const ART_LEAD = 0.06
+// fastfetch prints its logo line by line; the trophy draws the same way.
+const ART_LINE_STEP = 0.05
+const jitter = (i) => {
+  const x = Math.sin(i * 12.9898) * 43758.5453
+  return x - Math.floor(x)
+}
+function humanLine(text, start, mistake) {
+  const chars = [...String(text || '')]
+  const items = []
+  let t = start
+  for (let i = 0; i < chars.length; i += 1) {
+    const ch = chars[i]
+    let gap = 0.062 + jitter(i) * 0.022
+    if (ch === ' ') gap += 0.045
+    if (/[A-Z]/.test(ch)) gap += 0.028
+    if (/[\u20b9:,.'\-]/.test(ch)) gap += 0.032
+    if (jitter(i + 99) < 0.1) gap = 0.02
+    if (jitter(i + 7) < 0.05) gap += 0.085
+    t += gap
+    if (mistake && i === mistake.index) {
+      // a wrong key, a held beat, backspace, then the right one
+      items.push({ ch: mistake.wrong, at: t, until: t + mistake.hold, kind: 'wrong' })
+      t += mistake.hold + 0.08
+    }
+    items.push({ ch, at: t, kind: 'char' })
+  }
+  return { items, end: t }
+}
+function typePlan(entries, start = 0.5) {
+  let t = start
+  const plan = {}
+  for (const entry of entries) {
+    const line = humanLine(entry.text, t, entry.mistake)
+    plan[entry.key] = line
+    t = line.end + TYPE_GAP
+  }
+  plan.end = t
+  return plan
+}
+// One glyph at a time, on its own delay, so a line always finishes on its last
+// character. The typo is its own span: it appears, holds, then goes away.
+const Typed = ({ line }) => (
+  <>
+    {(line?.items || []).map((item, i) =>
+      item.kind === 'wrong' ? (
+        <span
+          key={i}
+          className="wk-char is-wrong"
+          style={{
+            animationDelay: `${item.at}s`,
+            animationDuration: `${Math.max(0.05, item.until - item.at)}s`,
+          }}
+        >
+          {item.ch}
+        </span>
+      ) : (
+        <span key={i} className="wk-char" style={{ animationDelay: `${item.at}s` }}>
+          {item.ch === ' ' ? '\u00a0' : item.ch}
+        </span>
+      ),
+    )}
+  </>
+)
+const TROPHY = [
+  { text: '      .------------.', tone: 'g' },
+  { text: '      |            |', tone: 'g' },
+  { text: '      |            |', tone: 'g' },
+  { text: '      \\            /', tone: 'g' },
+  { text: '       \\          /', tone: 'g' },
+  { text: "        '--------'", tone: 'g' },
+  { text: '           \\  /', tone: 's' },
+  { text: '            ||', tone: 's' },
+  { text: "          .-''-.", tone: 's' },
+  { text: '         /      \\', tone: 's' },
+  { text: "        '--------'", tone: 's' },
+]
+
 
 function dayLabel(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''))
@@ -218,6 +305,29 @@ function Deck({ onBackToHome }) {
   const [data, setData] = useState(() => lastGoodResults())
   const [announcement, setAnnouncement] = useState(null)
   const [announceLeaving, setAnnounceLeaving] = useState(false)
+  // The hackathon gets the console treatment; every other arena gets the nebula.
+  const isTerminal = /hackathon/i.test(announcement?.event_title || '') || announcement?.event_id === 'hackathon-nexus'
+  const termPlace = announcement?.position === 'runner_up' ? 'RUNNER-UP' : 'WINNER'
+  // The command is typed first and nothing else is on the card while it is
+  // being typed: the console only answers once it has been entered. ENTER_BEAT
+  // is the pause between the last glyph and the moment the command lands.
+  const termPlan = (() => {
+    const prompt = typePlan([
+      { key: 'prompt', text: 'yukti@tsm:~$ hackathon --results', mistake: { index: 19, wrong: 'r', hold: 0.46 } },
+    ])
+    const entered = prompt.prompt.end + ENTER_BEAT
+    const out = typePlan(
+      [
+        { key: 'head', text: 'Hackathon Results' },
+        { key: 'place', text: termPlace },
+        { key: 'team', text: announcement?.team_name || '' },
+        { key: 'college', text: 'COLLEGE' },
+        { key: 'collegeValue', text: announcement?.college || '' },
+      ],
+      entered + ART_LEAD,
+    )
+    return { ...prompt, ...out, entered }
+  })()
   // Which announcements this screen has already shown. Kept per browser so a
   // reload, a second screen or a double press never replays one.
   // A pressed announcement waits here until a mark card has played out, and
@@ -594,12 +704,97 @@ function Deck({ onBackToHome }) {
 
         {announcement && (
           <div
-            className={`wk-announce${announceLeaving ? ' is-leaving' : ''}`}
+            className={`wk-announce${announceLeaving ? ' is-leaving' : ''}${isTerminal ? ' is-terminal' : ''}`}
             data-place={announcement.position === 'runner_up' ? 'runner-up' : 'winner'}
             role="status"
             aria-live="polite"
           >
-            <span className="wk-announce-glow" aria-hidden="true" />
+            {isTerminal ? (
+              /* The hackathon reads as his console, not as a stage card: a prompt
+                 types itself, the header prints, and the result arrives as a
+                 fastfetch-style block - label column, value column - with a
+                 cursor blinking at the end. Monospace, gold on black, no nebula.
+                 Everything animates on clip-path and opacity, so nothing on this
+                 card is laid out or repainted per frame. */
+              <>
+                <video
+                  className="wk-term-glow"
+                  src="/announce-morph.mp4"
+                  poster="/announce-morph-poster.png"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="auto"
+                  aria-hidden="true"
+                />
+                <div className="wk-term">
+                <div className="wk-term-chrome" aria-hidden="true">
+                  <span /><span /><span />
+                  <em>yukti@tsm — results</em>
+                </div>
+                <div className="wk-term-body">
+                  <p className="wk-term-prompt">
+                    <Typed line={termPlan.prompt} />
+                  </p>
+                  <p className="wk-term-head">
+                    <Typed line={termPlan.head} />
+                  </p>
+                  <div className="wk-term-cols">
+                    <pre className="wk-term-art" aria-hidden="true">
+                      {TROPHY.map((line, i) => (
+                        <span
+                          key={i}
+                          className={line.tone === 's' ? 'is-silver' : undefined}
+                          style={{ animationDelay: `${(termPlan.entered + i * ART_LINE_STEP).toFixed(3)}s` }}
+                        >
+                          {line.text}
+                        </span>
+                      ))}
+                    </pre>
+                    <div className="wk-term-grid">
+                      <span className="wk-term-label">
+                        <Typed line={termPlan.place} />
+                      </span>
+                      <span className="wk-term-value is-big">
+                        <Typed line={termPlan.team} />
+                      </span>
+                      {announcement.college ? (
+                        <>
+                          <span className="wk-term-label">
+                            <Typed line={termPlan.college} />
+                          </span>
+                          <span className="wk-term-value">
+                            <Typed line={termPlan.collegeValue} />
+                          </span>
+                        </>
+                      ) : null}
+                      <span aria-hidden="true" />
+                      <span
+                        className="wk-term-caret"
+                        aria-hidden="true"
+                        style={{ animationDelay: `${termPlan.end}s` }}
+                      >
+                        █
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              </>
+            ) : (
+              <>
+            <video
+              className="wk-announce-glow"
+              src={announcement.position === 'runner_up' ? '/announce-morph-silver.mp4' : '/announce-morph.mp4'}
+              poster={announcement.position === 'runner_up' ? '/announce-morph-silver-poster.png' : '/announce-morph-poster.png'}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+            />
             <div className="wk-announce-body">
               <p className="wk-announce-event">{announcement.event_title}</p>
               <p className="wk-announce-place">
@@ -622,6 +817,8 @@ function Deck({ onBackToHome }) {
               </h1>
               {announcement.college ? <p className="wk-announce-college">{announcement.college}</p> : null}
             </div>
+              </>
+            )}
           </div>
         )}
 

@@ -21,7 +21,7 @@ ann=[{id:5,event_id:ev.id,event_title:TITLE,position:POS,team_name:'Kavya & Team
 let found=false
 for(let i=0;i<160;i++){if(await p.evaluate(()=>!!document.querySelector('.wk-announce'))){found=true;break}await p.waitForTimeout(200)}
 console.log('overlay found:',found)
-await p.waitForTimeout(3200)
+await p.waitForTimeout(Number(process.env.ANN_SETTLE||3200))
 const m=await p.evaluate(()=>{const g=s=>{const e=document.querySelector(s);if(!e)return null;const c=getComputedStyle(e);const r=e.getBoundingClientRect();const sc=document.querySelector('.wk-canvas');const k=sc?sc.getBoundingClientRect().width/1920:1;return{fs:c.fontSize,lines:Math.round(r.height/parseFloat(c.lineHeight)),boxW:Math.round(r.width/k),boxH:Math.round(r.height/k)}};return{event:g('.wk-announce-event'),place:g('.wk-announce-place'),team:g('.wk-announce-team'),college:g('.wk-announce-college')}})
 console.log(JSON.stringify(m))
 await p.screenshot({path:`/tmp/deck/ann-${TAG}-${w}.png`})
