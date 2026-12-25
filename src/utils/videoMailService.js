@@ -51,7 +51,7 @@ export function videoMailText({ name, regId, ids }) {
     `Send your video here: ${url}`,
     '',
     'Sign in with the email you registered with, then open this reference: ' + (regId || '') + '.',
-    `One video per event, up to ${Math.round(VIDEO_MAX_BYTES / (1024 * 1024))} MB (1 GB). mp4, mov or webm.`,
+    `One video per event, up to 1 GB. mp4, mov or webm.`,
     `The last day to send it, or replace it, is ${VIDEO_DEADLINE_LABEL}.`,
     '',
     "You do not need a Drive account and you will not be sent a folder link: the video goes straight to the committee from your profile.",
