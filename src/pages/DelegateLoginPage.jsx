@@ -20,7 +20,9 @@ import {
   updateProfile,
   hydrateProfile,
   cancelDocket,
+  signIn,
 } from '../utils/supabaseAuth'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import GlitchText from '../components/GlitchText'
 import VideoUploadCard from '../components/VideoUploadCard'
@@ -65,6 +67,16 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const [tester, setTester] = useState(false)
   // A mail from the committee lands here with the reference in the query, so the
   // delegate arrives at the right docket instead of hunting for it.
+  // The test delegate signs in with a password instead of a mailed code. Only
+  // this one route shows a password box, and the account it opens is the tester
+  // the video box recognises. A real delegate has no password at all.
+  const testLogin =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('testlogin') === '1'
+  const [testEmail, setTestEmail] = useState('tester@yuktitsm.com')
+  const [testPassword, setTestPassword] = useState('')
+  const [testBusy, setTestBusy] = useState(false)
+  const [testError, setTestError] = useState('')
+
   const uploadTarget =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('videoupload') || '' : ''
   const [email, setEmail] = useState('')
@@ -291,6 +303,95 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     setCollege('')
     setDocket(null)
     reset()
+  }
+
+  const runTestSignIn = async (event) => {
+    if (event) event.preventDefault()
+    setTestError('')
+    setTestBusy(true)
+    try {
+      const next = await signIn(testEmail, testPassword)
+      const who = await whoAmI(next.access_token)
+      if (!who.tester) {
+        await signOut(next)
+        throw new Error('This password route is only for the test account.')
+      }
+      setSession(next)
+    } catch (err) {
+      setTestError(err.message || 'Could not sign in.')
+    } finally {
+      setTestBusy(false)
+    }
+  }
+
+  const createTestAccount = async () => {
+    setTestError('')
+    setTestBusy(true)
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: testEmail.trim().toLowerCase(), password: testPassword }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok && !/already/i.test(body.msg || body.error_description || body.message || '')) {
+        throw new Error(body.msg || body.error_description || body.message || `Signup failed (HTTP ${res.status})`)
+      }
+      await runTestSignIn()
+    } catch (err) {
+      setTestError(err.message || 'Could not create the test account.')
+      setTestBusy(false)
+    }
+  }
+
+  /* ── the test delegate's password door ──────────────────────────── */
+  if (!session && testLogin) {
+    return (
+      <div className="page-container reveal in" style={{ position: 'relative', zIndex: 10, paddingTop: '130px', paddingBottom: '140px' }}>
+        <div style={{ maxWidth: '520px', margin: '0 auto', padding: '0 5vw' }}>
+          <div className="about-frosted-container" style={{ padding: '28px 26px' }}>
+            <span className="mono gold">TEST DELEGATE</span>
+            <h2 style={{ fontFamily: 'Georgia, serif', color: '#f8fafc', fontSize: '1.5rem', margin: '8px 0 6px' }}>
+              Sign in with a password
+            </h2>
+            <p style={{ color: '#cbd5e1', fontSize: '0.84rem', marginBottom: '18px' }}>
+              This page is for the committee&apos;s test account only. Real delegates sign in with the code mailed to
+              their address, on the normal registration page.
+            </p>
+            <form onSubmit={runTestSignIn}>
+              <label style={labelStyle} htmlFor="test-email">Email</label>
+              <input
+                id="test-email"
+                type="email"
+                autoComplete="username"
+                value={testEmail}
+                onChange={(e) => setTestEmail(e.target.value)}
+                style={fieldStyle}
+              />
+              <div style={{ height: '12px' }} />
+              <label style={labelStyle} htmlFor="test-password">Password</label>
+              <input
+                id="test-password"
+                type="password"
+                autoComplete="current-password"
+                value={testPassword}
+                onChange={(e) => setTestPassword(e.target.value)}
+                style={fieldStyle}
+              />
+              {testError && <p style={{ color: '#ff9b9b', fontSize: '0.84rem', marginTop: '12px' }}>{testError}</p>}
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '18px' }}>
+                <button type="submit" className="btn" disabled={testBusy}>
+                  {testBusy ? 'Signing in\u2026' : 'Sign in'}
+                </button>
+                <button type="button" className="btn ghost" disabled={testBusy} onClick={createTestAccount}>
+                  Create the test account
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   /* ── signed in: the delegate's own registration ─────────────────── */
