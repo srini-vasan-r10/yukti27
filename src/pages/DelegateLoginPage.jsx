@@ -437,7 +437,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       />
                     </div>
                   )}
-                  {videoEventsOn(row.items).map((eventId) => (
+                  {videoEventsOn(row.items)
+                    .filter(() => !row.email || !session.email || String(row.email).toLowerCase() === String(session.email).toLowerCase())
+                    .map((eventId) => (
                     <div key={eventId} id={`video-${row.reg_id}`}>
                     <VideoUploadCard
                       regId={row.reg_id}
