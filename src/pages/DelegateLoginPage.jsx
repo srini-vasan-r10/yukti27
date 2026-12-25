@@ -23,6 +23,8 @@ import {
 } from '../utils/supabaseAuth'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import GlitchText from '../components/GlitchText'
+import VideoUploadCard from '../components/VideoUploadCard'
+import { videoEventsOn, fetchMyVideos } from '../utils/videoUploadService'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
 
 const fieldStyle = {
@@ -57,6 +59,11 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const [session, setSession] = useState(() => loadSession())
   const [pending, setPending] = useState(null)
   const [docket, setDocket] = useState(null)
+  const [videos, setVideos] = useState([])
+  // A mail from the committee lands here with the reference in the query, so the
+  // delegate arrives at the right docket instead of hunting for it.
+  const uploadTarget =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('videoupload') || '' : ''
   const [email, setEmail] = useState('')
   const [otpEmail, setOtpEmail] = useState('')
   const [code, setCode] = useState('')
@@ -101,6 +108,15 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     return () => { cancelled = true }
   }, [session, docketTick])
 
+  // Meltyrag and Riff Rumbles take a video. The delegate only ever sees size and
+  // date here: the file id and the Drive folder stay with the committee.
+  useEffect(() => {
+    let cancelled = false
+    if (!session || !session.access_token) { setVideos([]); return undefined }
+    fetchMyVideos(session.access_token).then((rows) => { if (!cancelled) setVideos(rows) })
+    return () => { cancelled = true }
+  }, [session, docketTick])
+
   // The stored session is what keeps a delegate signed in between visits; a
   // stale access token is refreshed here rather than dropped.
   useEffect(() => {
@@ -116,6 +132,15 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     })()
     return () => { cancelled = true }
   }, [])
+
+  useEffect(() => {
+    if (!uploadTarget || !session || !Array.isArray(docket) || !docket.length) return undefined
+    const timer = setTimeout(() => {
+      const node = document.getElementById(`video-${uploadTarget}`)
+      if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [uploadTarget, session, docket])
 
   useEffect(() => {
     if (cooldown <= 0) return undefined
@@ -276,6 +301,20 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
             </div>
             <button type="button" className="btn ghost" onClick={handleSignOut}>Sign out</button>
           </div>
+          {uploadTarget && Array.isArray(docket) && docket.some((r) => r.reg_id === uploadTarget) && (
+            <div
+              className="about-frosted-container"
+              style={{ marginBottom: '18px', padding: '16px 18px', borderColor: 'rgba(245,215,127,0.45)' }}
+            >
+              <span className="mono gold" style={{ fontSize: '0.62rem', letterSpacing: '0.14em' }}>
+                VIDEO UPLOAD
+              </span>
+              <p style={{ color: '#f8fafc', fontSize: '0.9rem', margin: '6px 0 0' }}>
+                Reference {uploadTarget}. The video box is just below, on that reference.
+                You can replace the video until 20 January.
+              </p>
+            </div>
+          )}
           {Array.isArray(docket) && docket.length > 0 && (
             <div id="my-docket" className="about-frosted-container" style={{ marginBottom: '26px', padding: '26px 28px' }}>
               <span className="mono gold">Your reference</span>
@@ -373,6 +412,22 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       />
                     </div>
                   )}
+                  {videoEventsOn(row.items).map((eventId) => (
+                    <div key={eventId} id={`video-${row.reg_id}`}>
+                    <VideoUploadCard
+                      regId={row.reg_id}
+                      eventId={eventId}
+                      token={session.access_token}
+                      existing={videos.find((v) => v.reg_id === row.reg_id && v.event_id === eventId) || null}
+                      lockedReason={
+                        String(row.status || '').toLowerCase().includes('verified')
+                          ? ''
+                          : 'The video box opens once the committee approves this payment. Pay, send the proof, then come back here.'
+                      }
+                      onUploaded={() => setDocketTick((n) => n + 1)}
+                    />
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>

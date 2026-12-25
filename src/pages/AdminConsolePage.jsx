@@ -2,6 +2,7 @@ import ConsoleSettings from '../components/ConsoleSettings'
 import ConsoleEventList from '../components/ConsoleEventList'
 import ConsoleBell from '../components/ConsoleBell'
 import ConsoleSponsors from '../components/ConsoleSponsors'
+import ConsoleVideoUploads from '../components/ConsoleVideoUploads'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -23,6 +24,8 @@ import { auditSummary, financeSummary, accountActivity } from '../utils/reportsS
 import { entriesCsv, financeCsv, downloadCsv, isVoided } from '../utils/consoleExport'
 import { voidDocket, logExport, fetchConsoleAudit } from '../utils/consoleAuditService'
 import { EVENTS } from '../utils/eventsStore'
+import { sendVideoUploadMail } from '../utils/videoMailService'
+import { videoEventsOn } from '../utils/videoUploadService'
 
 /**
  * YUKTI '27 — hidden committee console.
@@ -76,6 +79,7 @@ const TAB_TITLES = {
   eventlist: 'Event list',
   bell: 'Bell',
   sponsors: 'Sponsors',
+  videos: 'Video uploads',
 }
 
 
@@ -675,7 +679,25 @@ export default function AdminConsolePage() {
         }
         setDriveLink(moved.url || '')
       }
+      const wasVerified = String(row.status || '') === 'Payment Verified & Confirmed'
       await verifyPaymentRpc(row.reg_id, fresh.access_token)
+
+      // Meltyrag and Riff Rumbles take a round 1 video, and approval is what
+      // opens the box. The delegate hears about it the moment the payment is
+      // approved, with a link back to their own profile.
+      const videoIds = videoEventsOn(itemsByDocket[row.reg_id] || [])
+      if (videoIds.length && !wasVerified) {
+        const mail = await sendVideoUploadMail({
+          row,
+          items: itemsByDocket[row.reg_id] || [],
+          token: fresh.access_token,
+        }).catch(() => ({ sent: false, reason: 'network_error' }))
+        setActionNotice(
+          mail.sent
+            ? `Verified. The upload link is on its way to ${mail.to}.`
+            : 'Verified. The upload mail did not go out; open the Video uploads tab and send it again.'
+        )
+      }
       return true
     } catch (err) {
       setActionError(err.message || 'Could not verify the payment.')
@@ -897,6 +919,7 @@ export default function AdminConsolePage() {
     { id: 'eventlist', show: rolesWith(CAN_EVENTS) },
     { id: 'bell', show: rolesWith(CAN_EVENTS) },
     { id: 'sponsors', show: rolesWith(CAN_EVENTS) },
+    { id: 'videos', show: rolesWith(CAN_EVENTS) },
   ].filter((t) => t.show)
 
   // A tab this role cannot see must never stay open: signing out of one account
@@ -1898,6 +1921,7 @@ export default function AdminConsolePage() {
       {activeTab === 'eventlist' && <ConsoleEventList session={session} />}
       {activeTab === 'bell' && <ConsoleBell session={session} />}
       {activeTab === 'sponsors' && <ConsoleSponsors session={session} />}
+      {activeTab === 'videos' && <ConsoleVideoUploads session={session} />}
 
       {drawer}
 
