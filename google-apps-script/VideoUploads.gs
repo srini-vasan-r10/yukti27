@@ -71,6 +71,13 @@ function doPost(e) {
     if (body.kind === 'begin') return beginUpload(body)
     if (body.kind === 'done') return finishUpload(body)
     if (body.kind === 'recover') return recoverUpload(body)
+    if (body.kind === 'cleanup') {
+      // Only the tester account can empty the TEST folder, and it only ever
+      // touches that folder. Nothing a delegate can reach comes near this.
+      var who = supabaseUser(body.token)
+      if (!isTester(who.email)) return asJson({ ok: false, error: 'not_allowed' })
+      return asJson({ ok: true, trashed: cleanupTestFiles() })
+    }
     return asJson({ ok: false, error: 'Unknown request.' })
   } catch (err) {
     return asJson({ ok: false, error: String((err && err.message) || err) })
@@ -317,4 +324,20 @@ function finishUpload(body) {
     size: file.getSize(),
     team: reg.team_name || reg.lead_name || '',
   })
+}
+
+
+/**
+ * Housekeeping, run by hand from the editor: empties the TEST folder so the
+ * committee's test uploads never pile up. Nothing else calls this.
+ */
+function cleanupTestFiles() {
+  var folder = testFolder()
+  var files = folder.getFiles()
+  var n = 0
+  while (files.hasNext()) {
+    files.next().setTrashed(true)
+    n++
+  }
+  return n
 }
