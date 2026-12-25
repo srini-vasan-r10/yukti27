@@ -6,6 +6,7 @@ import {
   formatBytes,
   formatWhen,
   uploadVideo,
+  uploadTestVideo,
   videoWindowOpen,
 } from '../utils/videoUploadService'
 
@@ -20,7 +21,7 @@ import {
  * Nothing here ever shows a Drive link or a file id. The delegate gets a line
  * that says the committee has it.
  */
-export default function VideoUploadCard({ regId, eventId, token, existing, lockedReason, onUploaded }) {
+export default function VideoUploadCard({ regId, eventId, token, existing, lockedReason, onUploaded, tester = false }) {
   const event = VIDEO_EVENTS[eventId]
   const inputRef = useRef(null)
   const abortRef = useRef(null)
@@ -30,8 +31,8 @@ export default function VideoUploadCard({ regId, eventId, token, existing, locke
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [replace, setReplace] = useState(false)
-  const open = videoWindowOpen()
-  const locked = Boolean(lockedReason)
+  const open = tester ? true : videoWindowOpen()
+  const locked = tester ? false : Boolean(lockedReason)
 
   useEffect(() => {
     return () => {
@@ -72,15 +73,28 @@ export default function VideoUploadCard({ regId, eventId, token, existing, locke
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
     abortRef.current = controller
     try {
-      const row = await uploadVideo({
-        regId,
-        eventId,
-        file: picked,
-        token,
-        signal: controller ? controller.signal : undefined,
-        onProgress: (sent, total) => setProgress({ sent, total }),
-      })
-      setNotice('Sent. The committee can see it now.')
+      const row = tester
+        ? await uploadTestVideo({
+            eventId,
+            file: picked,
+            token,
+            label: event.title,
+            signal: controller ? controller.signal : undefined,
+            onProgress: (sent, total) => setProgress({ sent, total }),
+          })
+        : await uploadVideo({
+            regId,
+            eventId,
+            file: picked,
+            token,
+            signal: controller ? controller.signal : undefined,
+            onProgress: (sent, total) => setProgress({ sent, total }),
+          })
+      setNotice(
+        tester
+          ? 'Sent to the TEST folder in the committee Drive. Nothing was recorded against a docket.'
+          : 'Sent. The committee can see it now.'
+      )
       setPicked(null)
       setReplace(false)
       if (inputRef.current) inputRef.current.value = ''
@@ -145,7 +159,7 @@ export default function VideoUploadCard({ regId, eventId, token, existing, locke
             {event.title}
           </div>
         </div>
-        {locked ? tag('Waiting for verification', 'locked') : uploaded ? tag('Received', 'done') : tag('Open', 'open')}
+        {tester ? tag('Tester', 'open') : locked ? tag('Waiting for verification', 'locked') : uploaded ? tag('Received', 'done') : tag('Open', 'open')}
       </div>
 
       {locked && (
@@ -157,6 +171,13 @@ export default function VideoUploadCard({ regId, eventId, token, existing, locke
       {!locked && !open && !uploaded && (
         <p style={{ color: '#cbb9a0', fontSize: '0.82rem', margin: '10px 0 0' }}>
           The video window closed on {VIDEO_DEADLINE_LABEL}.
+        </p>
+      )}
+
+      {tester && (
+        <p style={{ color: '#cbb9a0', fontSize: '0.82rem', margin: '10px 0 0' }}>
+          Tester account: this box is always open, ignores the deadline, and files go to the
+          TEST folder in the committee&apos;s Drive. No docket is touched.
         </p>
       )}
 

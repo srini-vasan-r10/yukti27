@@ -24,7 +24,7 @@ import {
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import GlitchText from '../components/GlitchText'
 import VideoUploadCard from '../components/VideoUploadCard'
-import { videoEventsOn, fetchMyVideos } from '../utils/videoUploadService'
+import { videoEventsOn, fetchMyVideos, whoAmI, VIDEO_EVENTS } from '../utils/videoUploadService'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
 
 const fieldStyle = {
@@ -60,6 +60,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const [pending, setPending] = useState(null)
   const [docket, setDocket] = useState(null)
   const [videos, setVideos] = useState([])
+  // One tester account, named in the Apps Script, may open an upload whenever it
+  // likes. The answer comes from the endpoint; the site cannot grant it.
+  const [tester, setTester] = useState(false)
   // A mail from the committee lands here with the reference in the query, so the
   // delegate arrives at the right docket instead of hunting for it.
   const uploadTarget =
@@ -112,8 +115,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   // date here: the file id and the Drive folder stay with the committee.
   useEffect(() => {
     let cancelled = false
-    if (!session || !session.access_token) { setVideos([]); return undefined }
+    if (!session || !session.access_token) { setVideos([]); setTester(false); return undefined }
     fetchMyVideos(session.access_token).then((rows) => { if (!cancelled) setVideos(rows) })
+    whoAmI(session.access_token).then((who) => { if (!cancelled) setTester(who.tester === true) })
     return () => { cancelled = true }
   }, [session, docketTick])
 
@@ -313,6 +317,27 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                 Reference {uploadTarget}. The video box is just below, on that reference.
                 You can replace the video until 20 January.
               </p>
+            </div>
+          )}
+          {tester && (
+            <div className="about-frosted-container" style={{ marginBottom: '18px', padding: '22px 24px' }}>
+              <span className="mono gold" style={{ fontSize: '0.62rem', letterSpacing: '0.14em' }}>
+                TESTER ACCOUNT
+              </span>
+              <p style={{ color: '#cbd5e1', fontSize: '0.82rem', margin: '6px 0 0' }}>
+                This account can send a test video at any time, whatever the payment state or the date.
+                Test files go to the TEST folder in the committee&apos;s Drive, never into the Meltyrag or
+                Riff Rumbles folders, and nothing is recorded against a docket.
+              </p>
+              {Object.keys(VIDEO_EVENTS).map((id) => (
+                <VideoUploadCard
+                  key={`tester-${id}`}
+                  regId="TEST"
+                  eventId={id}
+                  token={session.access_token}
+                  tester
+                />
+              ))}
             </div>
           )}
           {Array.isArray(docket) && docket.length > 0 && (

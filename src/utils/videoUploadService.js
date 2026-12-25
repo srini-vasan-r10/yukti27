@@ -203,6 +203,49 @@ export async function uploadToDrive(uploadUrl, file, onProgress, signal) {
   throw new Error('The upload finished without Drive confirming the file.')
 }
 
+/**
+ * The single tester account the committee uses to try an upload whenever it
+ * likes. The answer comes from the endpoint, not from the bundle: the script
+ * holds the one address and decides.
+ */
+export async function whoAmI(token) {
+  if (!token) return { tester: false, email: '' }
+  try {
+    const body = await callEndpoint({ kind: 'whoami', token })
+    return { tester: body.tester === true, email: body.email || '' }
+  } catch {
+    return { tester: false, email: '' }
+  }
+}
+
+/** A tester upload: no docket, no payment check, no deadline, TEST folder only. */
+export async function uploadTestVideo({ eventId, file, token, label, onProgress, signal }) {
+  if (!file) throw new Error('Choose a video first.')
+  if (!token) throw new Error('Sign in again before uploading.')
+  if (file.size > VIDEO_MAX_BYTES) {
+    throw new Error(`That file is ${formatBytes(file.size)}. The limit is 1 GB.`)
+  }
+  if (!file.size) throw new Error('That file looks empty.')
+  const mime = file.type || 'video/mp4'
+  if (!/^video\//i.test(mime)) throw new Error('Send a video file (mp4, mov or webm).')
+
+  const begun = await callEndpoint({
+    kind: 'begin',
+    token,
+    regId: 'TEST',
+    eventId,
+    label: label || (VIDEO_EVENTS[eventId] ? VIDEO_EVENTS[eventId].title : eventId),
+    fileName: file.name,
+    size: file.size,
+    mime,
+  })
+  const finished = await uploadToDrive(begun.uploadUrl, file, onProgress, signal)
+  const fileId = (finished && finished.id) || ''
+  if (!fileId) throw new Error('Drive did not return the finished file.')
+  const done = await callEndpoint({ kind: 'done', token, regId: 'TEST', eventId, fileId })
+  return { fileName: done.fileName || file.name, size: Number(done.size) || file.size }
+}
+
 /* ── the whole flow ───────────────────────────────────────────── */
 
 /**

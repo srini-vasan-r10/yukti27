@@ -43,6 +43,13 @@ var EVENT_FOLDERS = {
 }
 
 var MAX_BYTES = 1024 * 1024 * 1024 // 1 GB
+
+// One tester account, named by us and given to the committee. It may open an
+// upload at any time, whatever the payment state or the deadline, and its files
+// land in the TEST subfolder so real submissions stay clean. Nothing in the site
+// can add an address here: the list lives only in this script.
+var TESTER_EMAILS = ['sv100204@gmail.com']
+var TEST_FOLDER = 'TEST'
 var DEADLINE_ISO = '2027-01-20T23:59:59+05:30'
 var VERIFIED_STATUS = 'Payment Verified & Confirmed'
 var VERSION = 'video-1'
@@ -60,6 +67,7 @@ function doPost(e) {
   }
   try {
     if (body.kind === 'ping') return asJson({ ok: true, version: VERSION, deadline: DEADLINE_ISO })
+    if (body.kind === 'whoami') return whoAmI(body)
     if (body.kind === 'begin') return beginUpload(body)
     if (body.kind === 'done') return finishUpload(body)
     return asJson({ ok: false, error: 'Unknown request.' })
@@ -70,6 +78,32 @@ function doPost(e) {
 
 function asJson(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON)
+}
+
+/* ── who is asking ────────────────────────────────────────────── */
+
+function supabaseUser(token) {
+  var res = UrlFetchApp.fetch(SUPABASE_URL + '/auth/v1/user', {
+    method: 'get',
+    headers: { apikey: SUPABASE_ANON, Authorization: 'Bearer ' + token },
+    muteHttpExceptions: true,
+  })
+  if (res.getResponseCode() !== 200) throw new Error('Sign in to the site again, then retry.')
+  return JSON.parse(res.getContentText() || '{}')
+}
+
+function isTester(email) {
+  var needle = String(email || '').toLowerCase()
+  for (var i = 0; i < TESTER_EMAILS.length; i++) {
+    if (String(TESTER_EMAILS[i]).toLowerCase() === needle) return true
+  }
+  return false
+}
+
+function whoAmI(body) {
+  if (!body.token) return asJson({ ok: false, error: 'Sign in first.' })
+  var user = supabaseUser(body.token)
+  return asJson({ ok: true, email: user.email || '', tester: isTester(user.email) })
 }
 
 /* ── the gate ─────────────────────────────────────────────────── */
@@ -124,6 +158,13 @@ function checkDocket(token, regId, eventId) {
 
 /* ── Drive ────────────────────────────────────────────────────── */
 
+function testFolder() {
+  var root = DriveApp.getFolderById(ROOT_FOLDER_ID)
+  var found = root.getFoldersByName(TEST_FOLDER)
+  if (found.hasNext()) return found.next()
+  return root.createFolder(TEST_FOLDER)
+}
+
 function folderFor(eventId) {
   var root = DriveApp.getFolderById(ROOT_FOLDER_ID)
   var name = EVENT_FOLDERS[eventId]
@@ -155,15 +196,19 @@ function extensionOf(fileName) {
  * in 8 MB pieces, which is what keeps a 1 GB file off this script's shoulders.
  */
 function beginUpload(body) {
-  var reg = checkDocket(body.token, body.regId, body.eventId)
+  var user = supabaseUser(body.token)
+  var tester = isTester(user.email)
+  var reg = tester ? { team_name: '', lead_name: 'tester' } : checkDocket(body.token, body.regId, body.eventId)
   var size = Number(body.size || 0)
   if (!(size > 0)) throw new Error('That file looks empty.')
   if (size > MAX_BYTES) throw new Error('The file is larger than 1 GB.')
 
-  var team = clean(reg.team_name || reg.lead_name || 'Team') || 'Team'
-  var ref = clean(body.regId)
+  var team = tester
+    ? 'TEST ' + clean(body.label || body.eventId || 'video')
+    : clean(reg.team_name || reg.lead_name || 'Team') || 'Team'
+  var ref = tester ? String(new Date().getTime()) : clean(body.regId)
   var name = team + '_' + ref + extensionOf(body.fileName)
-  var folder = folderFor(body.eventId)
+  var folder = tester ? testFolder() : folderFor(body.eventId)
   var mime = String(body.mime || 'video/mp4')
 
   var res = UrlFetchApp.fetch(
@@ -204,7 +249,9 @@ function beginUpload(body) {
  * a replacement leaves one file, not two.
  */
 function finishUpload(body) {
-  var reg = checkDocket(body.token, body.regId, body.eventId)
+  var user = supabaseUser(body.token)
+  var tester = isTester(user.email)
+  var reg = tester ? { team_name: '', lead_name: 'tester' } : checkDocket(body.token, body.regId, body.eventId)
   var fileId = String(body.fileId || '')
   if (!fileId) throw new Error('Drive did not return the finished file.')
 
@@ -215,7 +262,7 @@ function finishUpload(body) {
     throw new Error('That upload did not land in Drive. Try again.')
   }
 
-  var folder = folderFor(body.eventId)
+  var folder = tester ? testFolder() : folderFor(body.eventId)
   var inFolder = false
   var parents = file.getParents()
   while (parents.hasNext()) {
