@@ -48,7 +48,7 @@ var MAX_BYTES = 1024 * 1024 * 1024 // 1 GB
 // upload at any time, whatever the payment state or the deadline, and its files
 // land in the TEST subfolder so real submissions stay clean. Nothing in the site
 // can add an address here: the list lives only in this script.
-var TESTER_EMAILS = ['tester@yuktitsm.com']
+var TESTER_EMAILS = ['test@test.com']
 var TEST_FOLDER = 'TEST'
 var DEADLINE_ISO = '2027-01-20T23:59:59+05:30'
 var VERIFIED_STATUS = 'Payment Verified & Confirmed'

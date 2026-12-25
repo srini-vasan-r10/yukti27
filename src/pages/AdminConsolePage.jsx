@@ -24,6 +24,7 @@ import { auditSummary, financeSummary, accountActivity } from '../utils/reportsS
 import { entriesCsv, financeCsv, downloadCsv, isVoided } from '../utils/consoleExport'
 import { voidDocket, logExport, fetchConsoleAudit } from '../utils/consoleAuditService'
 import { EVENTS } from '../utils/eventsStore'
+import { isTestAccount } from '../utils/testAccount'
 import { sendVideoUploadMail } from '../utils/videoMailService'
 import { videoEventsOn } from '../utils/videoUploadService'
 
@@ -204,6 +205,16 @@ export default function AdminConsolePage() {
   const [notice, setNotice] = useState('')
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('registrations')
+
+  // The test delegate has no business here: a session for it is dropped on
+  // sight, whatever path it arrived by.
+  useEffect(() => {
+    if (session && isTestAccount(session.email)) {
+      signOut(session).catch(() => {})
+      setSession(null)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session])
   const [detail, setDetail] = useState(null)
   const [proofUrl, setProofUrl] = useState('')
   const [passPreview, setPassPreview] = useState(null)
