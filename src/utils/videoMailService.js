@@ -8,6 +8,7 @@
  * The button opens the delegate's own profile, and the page asks them to sign
  * in, so a forwarded mail gets the next person nowhere.
  */
+import { jsPDF } from 'jspdf'
 import { readSiteValue } from './paymentProofService'
 import { VIDEO_EVENTS, VIDEO_DEADLINE_LABEL, VIDEO_MAX_BYTES, videoEventsOn } from './videoUploadService'
 
@@ -97,6 +98,49 @@ Button not working? Paste this into your browser: <span style="color:${GOLD};wor
 </td></tr></table></body></html>`
 }
 
+/**
+ * The committee's mail script attaches a PDF on every mail it sends, so the
+ * instructions travel as a one-page sheet the delegate can keep: reference,
+ * event, last day and the same link as the button.
+ */
+function videoPdf({ name, regId, ids }) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' })
+  doc.setFillColor(11, 5, 20)
+  doc.rect(0, 0, 210, 297, 'F')
+  doc.setTextColor(245, 215, 127)
+  doc.setFontSize(20)
+  doc.text("YUKTI '27", 20, 30)
+  doc.setFontSize(9)
+  doc.setTextColor(169, 156, 192)
+  doc.text('INTANGIBLES  ·  TSM MADURAI', 20, 37)
+  doc.setDrawColor(197, 155, 60)
+  doc.line(20, 43, 190, 43)
+  doc.setTextColor(244, 239, 255)
+  doc.setFontSize(15)
+  doc.text('Round 1 video upload', 20, 58)
+  doc.setFontSize(12)
+  doc.text(String(name || 'Delegate'), 20, 68)
+  doc.setFontSize(10)
+  doc.setTextColor(203, 213, 225)
+  doc.text(`Reference: ${regId || ''}`, 20, 82)
+  doc.text(`Event: ${eventTitles(ids).join(' · ')}`, 20, 89)
+  doc.text(`Last day: ${VIDEO_DEADLINE_LABEL}`, 20, 96)
+  doc.text('Limit: 1 GB, mp4 / mov / webm', 20, 103)
+  doc.text('Open your profile, sign in with the email you registered with,', 20, 118)
+  doc.text('then open this reference and send the video:', 20, 125)
+  doc.setTextColor(245, 215, 127)
+  doc.text(videoUploadUrl(regId), 20, 134)
+  doc.setTextColor(169, 156, 192)
+  doc.setFontSize(9)
+  doc.text('You do not need a Drive account, and no folder link is sent.', 20, 150)
+  doc.text('The video goes straight from your profile to the committee.', 20, 156)
+  const dataUrl = doc.output('datauristring')
+  return {
+    base64: String(dataUrl).split(',')[1] || '',
+    filename: `YUKTI-27-video-upload-${regId || 'reference'}.pdf`,
+  }
+}
+
 /* ── sending ─────────────────────────────────────────────────── */
 
 async function mailProvider(token) {
@@ -124,10 +168,19 @@ export async function sendVideoUploadMail({ row, items, token }) {
   const provider = await mailProvider(token)
   if (!provider) return { sent: false, reason: 'no_mail_provider' }
 
+  let pdf
+  try {
+    pdf = videoPdf({ name: row.lead_name || row.name, regId: row.reg_id, ids })
+  } catch {
+    return { sent: false, reason: 'pdf_failed' }
+  }
+
   const payload = {
     secret: provider.key,
     kind: 'mail',
     to,
+    pdfBase64: pdf.base64,
+    filename: pdf.filename,
     subject: videoMailSubject(ids),
     body: videoMailText({ name: row.lead_name || row.name, regId: row.reg_id, ids }),
     html: videoMailHtml({ name: row.lead_name || row.name, regId: row.reg_id, ids, team: row.team_name }),
