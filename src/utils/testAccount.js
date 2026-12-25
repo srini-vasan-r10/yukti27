@@ -12,7 +12,7 @@
  */
 export const TEST_ACCOUNT_EMAIL = 'test@test.com'
 export const TEST_ACCOUNT_CODE = '11111111'
-export const TEST_ACCOUNT_PASSWORD = 'vrTtrVMsxvE3ojVVC05DaMHpwjJ7u4Vsr0IwbTWv'
+export const TEST_ACCOUNT_PASSWORD = 'mD3eZjwAgiLmLJHN1WTXrRpRoVlTMZBCTC5kuidB'
 
 export function isTestAccount(email) {
   return String(email || '').trim().toLowerCase() === TEST_ACCOUNT_EMAIL
