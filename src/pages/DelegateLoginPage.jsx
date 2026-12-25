@@ -20,9 +20,13 @@ import {
   updateProfile,
   hydrateProfile,
   cancelDocket,
+  signIn,
 } from '../utils/supabaseAuth'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import GlitchText from '../components/GlitchText'
+import VideoUploadCard from '../components/VideoUploadCard'
+import { videoEventsOn, fetchMyVideos, whoAmI, VIDEO_EVENTS } from '../utils/videoUploadService'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
 
 const fieldStyle = {
@@ -57,6 +61,24 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const [session, setSession] = useState(() => loadSession())
   const [pending, setPending] = useState(null)
   const [docket, setDocket] = useState(null)
+  const [videos, setVideos] = useState([])
+  // One tester account, named in the Apps Script, may open an upload whenever it
+  // likes. The answer comes from the endpoint; the site cannot grant it.
+  const [tester, setTester] = useState(false)
+  // A mail from the committee lands here with the reference in the query, so the
+  // delegate arrives at the right docket instead of hunting for it.
+  // The test delegate signs in with a password instead of a mailed code. Only
+  // this one route shows a password box, and the account it opens is the tester
+  // the video box recognises. A real delegate has no password at all.
+  const testLogin =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('testlogin') === '1'
+  const [testEmail, setTestEmail] = useState('tester@yuktitsm.com')
+  const [testPassword, setTestPassword] = useState('')
+  const [testBusy, setTestBusy] = useState(false)
+  const [testError, setTestError] = useState('')
+
+  const uploadTarget =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('videoupload') || '' : ''
   const [email, setEmail] = useState('')
   const [otpEmail, setOtpEmail] = useState('')
   const [code, setCode] = useState('')
@@ -101,6 +123,16 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     return () => { cancelled = true }
   }, [session, docketTick])
 
+  // Meltyrag and Riff Rumbles take a video. The delegate only ever sees size and
+  // date here: the file id and the Drive folder stay with the committee.
+  useEffect(() => {
+    let cancelled = false
+    if (!session || !session.access_token) { setVideos([]); setTester(false); return undefined }
+    fetchMyVideos(session.access_token).then((rows) => { if (!cancelled) setVideos(rows) })
+    whoAmI(session.access_token).then((who) => { if (!cancelled) setTester(who.tester === true) })
+    return () => { cancelled = true }
+  }, [session, docketTick])
+
   // The stored session is what keeps a delegate signed in between visits; a
   // stale access token is refreshed here rather than dropped.
   useEffect(() => {
@@ -116,6 +148,15 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     })()
     return () => { cancelled = true }
   }, [])
+
+  useEffect(() => {
+    if (!uploadTarget || !session || !Array.isArray(docket) || !docket.length) return undefined
+    const timer = setTimeout(() => {
+      const node = document.getElementById(`video-${uploadTarget}`)
+      if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [uploadTarget, session, docket])
 
   useEffect(() => {
     if (cooldown <= 0) return undefined
@@ -264,6 +305,95 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     reset()
   }
 
+  const runTestSignIn = async (event) => {
+    if (event) event.preventDefault()
+    setTestError('')
+    setTestBusy(true)
+    try {
+      const next = await signIn(testEmail, testPassword)
+      const who = await whoAmI(next.access_token)
+      if (!who.tester) {
+        await signOut(next)
+        throw new Error('This password route is only for the test account.')
+      }
+      setSession(next)
+    } catch (err) {
+      setTestError(err.message || 'Could not sign in.')
+    } finally {
+      setTestBusy(false)
+    }
+  }
+
+  const createTestAccount = async () => {
+    setTestError('')
+    setTestBusy(true)
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: testEmail.trim().toLowerCase(), password: testPassword }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok && !/already/i.test(body.msg || body.error_description || body.message || '')) {
+        throw new Error(body.msg || body.error_description || body.message || `Signup failed (HTTP ${res.status})`)
+      }
+      await runTestSignIn()
+    } catch (err) {
+      setTestError(err.message || 'Could not create the test account.')
+      setTestBusy(false)
+    }
+  }
+
+  /* ── the test delegate's password door ──────────────────────────── */
+  if (!session && testLogin) {
+    return (
+      <div className="page-container reveal in" style={{ position: 'relative', zIndex: 10, paddingTop: '130px', paddingBottom: '140px' }}>
+        <div style={{ maxWidth: '520px', margin: '0 auto', padding: '0 5vw' }}>
+          <div className="about-frosted-container" style={{ padding: '28px 26px' }}>
+            <span className="mono gold">TEST DELEGATE</span>
+            <h2 style={{ fontFamily: 'Georgia, serif', color: '#f8fafc', fontSize: '1.5rem', margin: '8px 0 6px' }}>
+              Sign in with a password
+            </h2>
+            <p style={{ color: '#cbd5e1', fontSize: '0.84rem', marginBottom: '18px' }}>
+              This page is for the committee&apos;s test account only. Real delegates sign in with the code mailed to
+              their address, on the normal registration page.
+            </p>
+            <form onSubmit={runTestSignIn}>
+              <label style={labelStyle} htmlFor="test-email">Email</label>
+              <input
+                id="test-email"
+                type="email"
+                autoComplete="username"
+                value={testEmail}
+                onChange={(e) => setTestEmail(e.target.value)}
+                style={fieldStyle}
+              />
+              <div style={{ height: '12px' }} />
+              <label style={labelStyle} htmlFor="test-password">Password</label>
+              <input
+                id="test-password"
+                type="password"
+                autoComplete="current-password"
+                value={testPassword}
+                onChange={(e) => setTestPassword(e.target.value)}
+                style={fieldStyle}
+              />
+              {testError && <p style={{ color: '#ff9b9b', fontSize: '0.84rem', marginTop: '12px' }}>{testError}</p>}
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '18px' }}>
+                <button type="submit" className="btn" disabled={testBusy}>
+                  {testBusy ? 'Signing in\u2026' : 'Sign in'}
+                </button>
+                <button type="button" className="btn ghost" disabled={testBusy} onClick={createTestAccount}>
+                  Create the test account
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   /* ── signed in: the delegate's own registration ─────────────────── */
   if (session) {
     return (
@@ -276,6 +406,41 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
             </div>
             <button type="button" className="btn ghost" onClick={handleSignOut}>Sign out</button>
           </div>
+          {uploadTarget && Array.isArray(docket) && docket.some((r) => r.reg_id === uploadTarget) && (
+            <div
+              className="about-frosted-container"
+              style={{ marginBottom: '18px', padding: '16px 18px', borderColor: 'rgba(245,215,127,0.45)' }}
+            >
+              <span className="mono gold" style={{ fontSize: '0.62rem', letterSpacing: '0.14em' }}>
+                VIDEO UPLOAD
+              </span>
+              <p style={{ color: '#f8fafc', fontSize: '0.9rem', margin: '6px 0 0' }}>
+                Reference {uploadTarget}. The video box is just below, on that reference.
+                You can replace the video until 20 January.
+              </p>
+            </div>
+          )}
+          {tester && (
+            <div className="about-frosted-container" style={{ marginBottom: '18px', padding: '22px 24px' }}>
+              <span className="mono gold" style={{ fontSize: '0.62rem', letterSpacing: '0.14em' }}>
+                TESTER ACCOUNT
+              </span>
+              <p style={{ color: '#cbd5e1', fontSize: '0.82rem', margin: '6px 0 0' }}>
+                This account can send a test video at any time, whatever the payment state or the date.
+                Test files go to the TEST folder in the committee&apos;s Drive, never into the Meltyrag or
+                Riff Rumbles folders, and nothing is recorded against a docket.
+              </p>
+              {Object.keys(VIDEO_EVENTS).map((id) => (
+                <VideoUploadCard
+                  key={`tester-${id}`}
+                  regId="TEST"
+                  eventId={id}
+                  token={session.access_token}
+                  tester
+                />
+              ))}
+            </div>
+          )}
           {Array.isArray(docket) && docket.length > 0 && (
             <div id="my-docket" className="about-frosted-container" style={{ marginBottom: '26px', padding: '26px 28px' }}>
               <span className="mono gold">Your reference</span>
@@ -373,6 +538,24 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       />
                     </div>
                   )}
+                  {videoEventsOn(row.items)
+                    .filter(() => !row.email || !session.email || String(row.email).toLowerCase() === String(session.email).toLowerCase())
+                    .map((eventId) => (
+                    <div key={eventId} id={`video-${row.reg_id}`}>
+                    <VideoUploadCard
+                      regId={row.reg_id}
+                      eventId={eventId}
+                      token={session.access_token}
+                      existing={videos.find((v) => v.reg_id === row.reg_id && v.event_id === eventId) || null}
+                      lockedReason={
+                        String(row.status || '').toLowerCase().includes('verified')
+                          ? ''
+                          : 'The video box opens once the committee approves this payment. Pay, send the proof, then come back here.'
+                      }
+                      onUploaded={() => setDocketTick((n) => n + 1)}
+                    />
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
