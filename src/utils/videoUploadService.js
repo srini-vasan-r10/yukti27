@@ -239,11 +239,48 @@ export async function uploadTestVideo({ eventId, file, token, label, onProgress,
     size: file.size,
     mime,
   })
-  const finished = await uploadToDrive(begun.uploadUrl, file, onProgress, signal)
-  const fileId = (finished && finished.id) || ''
-  if (!fileId) throw new Error('Drive did not return the finished file.')
+  const finished = await settleUpload({
+    begun,
+    file,
+    token,
+    regId: 'TEST',
+    eventId,
+    onProgress,
+    signal,
+  })
+  const fileId = finished.id
   const done = await callEndpoint({ kind: 'done', token, regId: 'TEST', eventId, fileId })
   return { fileName: done.fileName || file.name, size: Number(done.size) || file.size }
+}
+
+/**
+ * Finishes a session even when the last answer was lost. If the chunk loop
+ * cannot confirm the file, the endpoint is asked whether a file of exactly this
+ * size is already sitting in the folder under the session's name; a phone that
+ * dropped its last response should not have to send 1 GB twice.
+ */
+async function settleUpload({ begun, file, token, regId, eventId, onProgress, signal }) {
+  let finished = null
+  let failure = null
+  try {
+    finished = await uploadToDrive(begun.uploadUrl, file, onProgress, signal)
+  } catch (err) {
+    failure = err
+  }
+  if (finished && finished.id) return finished
+  const recovered = await callEndpoint({
+    kind: 'recover',
+    token,
+    regId,
+    eventId,
+    fileName: begun.fileName,
+    size: file.size,
+  }).catch(() => null)
+  if (recovered && recovered.fileId) {
+    if (onProgress) onProgress(file.size, file.size)
+    return { id: recovered.fileId, name: recovered.fileName, size: recovered.size }
+  }
+  throw failure || new Error('Drive did not return the finished file.')
 }
 
 /* ── the whole flow ───────────────────────────────────────────── */
@@ -275,11 +312,9 @@ export async function uploadVideo({ regId, eventId, file, token, onProgress, sig
     mime,
   })
 
-  const finished = await uploadToDrive(begun.uploadUrl, file, onProgress, signal)
+  const finished = await settleUpload({ begun, file, token, regId, eventId, onProgress, signal })
 
-  const fileId = (finished && finished.id) || ''
-  if (!fileId) throw new Error('Drive did not return the finished file.')
-
+  const fileId = finished.id
   const done = await callEndpoint({
     kind: 'done',
     token,

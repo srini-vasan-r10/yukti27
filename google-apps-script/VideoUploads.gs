@@ -70,6 +70,7 @@ function doPost(e) {
     if (body.kind === 'whoami') return whoAmI(body)
     if (body.kind === 'begin') return beginUpload(body)
     if (body.kind === 'done') return finishUpload(body)
+    if (body.kind === 'recover') return recoverUpload(body)
     return asJson({ ok: false, error: 'Unknown request.' })
   } catch (err) {
     return asJson({ ok: false, error: String((err && err.message) || err) })
@@ -241,6 +242,29 @@ function beginUpload(body) {
     fileName: name,
     folder: EVENT_FOLDERS[body.eventId],
   })
+}
+
+/**
+ * The browser lost track of a session that may have finished anyway (a dropped
+ * final response, a phone that slept). This looks for the finished file by the
+ * name the session was opened with, and only accepts it when the size matches.
+ */
+function recoverUpload(body) {
+  var user = supabaseUser(body.token)
+  var tester = isTester(user.email)
+  if (!tester) checkDocket(body.token, body.regId, body.eventId)
+  var folder = tester ? testFolder() : folderFor(body.eventId)
+  var name = String(body.fileName || '')
+  var size = Number(body.size || 0)
+  if (!name) return asJson({ ok: false, error: 'no_file' })
+  var files = folder.getFilesByName(name)
+  var found = null
+  while (files.hasNext()) {
+    var candidate = files.next()
+    if (!size || candidate.getSize() === size) found = candidate
+  }
+  if (!found) return asJson({ ok: false, error: 'no_file' })
+  return asJson({ ok: true, fileId: found.getId(), fileName: found.getName(), size: found.getSize() })
 }
 
 /**
