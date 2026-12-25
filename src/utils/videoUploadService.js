@@ -123,7 +123,9 @@ function putChunk(url, blob, start, end, total, onLoaded, signal) {
       }
       resolve({ status: xhr.status, body, range: xhr.getResponseHeader('Range') })
     }
-    xhr.timeout = 45000
+    // The last chunk's answer can be lost even though Google has the bytes, so
+    // it gets a short leash: ten seconds, then the recovery lookup takes over.
+    xhr.timeout = end >= total ? 10000 : 45000
     xhr.ontimeout = () => reject(new Error('The upload stalled.'))
     xhr.onerror = () => reject(new Error('The connection dropped during the upload.'))
     xhr.onabort = () => reject(new Error('Upload cancelled.'))
