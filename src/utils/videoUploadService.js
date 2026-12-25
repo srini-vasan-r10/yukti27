@@ -123,6 +123,8 @@ function putChunk(url, blob, start, end, total, onLoaded, signal) {
       }
       resolve({ status: xhr.status, body, range: xhr.getResponseHeader('Range') })
     }
+    xhr.timeout = 45000
+    xhr.ontimeout = () => reject(new Error('The upload stalled.'))
     xhr.onerror = () => reject(new Error('The connection dropped during the upload.'))
     xhr.onabort = () => reject(new Error('Upload cancelled.'))
     if (signal) {
