@@ -175,7 +175,7 @@ export default function ResultsCardsPage() {
     <div className="rc-page">
       <header className="rc-head">
         <div className="rc-head-top">
-          <a className="rc-back" href="/">← YUKTI ’27</a>
+          <a className="rc-back" href="https://www.yuktitsm.com/">← YUKTI ’27</a>
           {data?.sample && <span className="rc-sample">Sample data · preview only</span>}
         </div>
         <h1 className="rc-title">Results</h1>
