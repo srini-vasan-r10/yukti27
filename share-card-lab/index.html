@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YUKTI '27 — Share Card Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="lab-shell">
+    <section class="lab-controls" aria-label="Share Card Controls">
+      <div class="control-field">
+        <label for="teamNameInput">Team Name</label>
+        <input
+          id="teamNameInput"
+          type="text"
+          value="Team Phoenix"
+          placeholder="Enter team name"
+          maxlength="48"
+        />
+      </div>
+
+      <div class="control-field">
+        <label for="arenaSelect">Arena</label>
+        <select id="arenaSelect"></select>
+      </div>
+
+      <button id="downloadBtn" type="button" class="download-btn">
+        Download card
+      </button>
+    </section>
+
+    <section class="lab-preview" aria-label="Share Card Preview">
+      <canvas id="shareCardCanvas" width="1080" height="1920"></canvas>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
