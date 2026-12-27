@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
 import ChristmasSnow from './components/ChristmasSnow'
+import AnnouncementToast from './components/AnnouncementToast'
 import SponsorshipPage from './pages/SponsorshipPage'
 import { CHRISTMAS_EDITION } from './utils/edition'
 import initThreeScene from './hero/threeScene'
@@ -486,6 +487,7 @@ export default function App() {
         </div>
       )}
       <PageGlitch />
+      <AnnouncementToast />
       <div className="progress" id="progress-bar"></div>
 
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}

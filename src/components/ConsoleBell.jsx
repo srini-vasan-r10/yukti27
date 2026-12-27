@@ -5,8 +5,9 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
  * YUKTI — the bell, as a composer.
  *
  * A notification is a row: title, message, date line, type, optional link,
- * order and whether it is highlighted. Posting it here puts it on the site on
- * the next page load. Nothing to deploy.
+ * order and whether it is highlighted. Posting it here puts it on the site
+ * within a minute, on tabs that are already open, and one action mails the
+ * same words to every delegate. Nothing to deploy.
  */
 
 const GOLD = '#F5D77F'
@@ -120,11 +121,37 @@ export default function ConsoleBell({ session }) {
     }
   }
 
+  /** Mail the same words to every delegate who holds a docket. One press, one mail each. */
+  const blast = async (row) => {
+    if (!window.confirm(`Mail "${row.title}" to every delegate? Each address gets it once.`)) return
+    setBusy(row.id)
+    setError('')
+    setNotice('')
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/announce`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ notification_id: row.id }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(body.error === 'committee_only' ? 'Only committee accounts can mail a blast.' : `Could not mail it (HTTP ${res.status})`)
+      setNotice(`Mailed ${row.title}: ${body.sent} sent, ${body.skipped || 0} already had it${body.failed ? `, ${body.failed} failed` : ''}.`)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
   return (
     <div>
       <p style={{ color: DIM, fontSize: '0.86rem', marginBottom: '14px' }}>
-        What the bell shows, newest first by order number. A notification posted here is on the site
-        on the next page load.
+        What the bell shows, newest first by order number. A notification posted here is on open tabs
+        within a minute, and "Mail to all" sends the same words to every delegate who holds a docket.
       </p>
 
       <div style={{ ...card, display: 'flex', gap: '10px', alignItems: 'center' }}>
@@ -184,6 +211,9 @@ export default function ConsoleBell({ session }) {
               })}
             >
               Edit
+            </button>
+            <button type="button" style={ghost} disabled={busy === row.id} onClick={() => blast(row)}>
+              {busy === row.id ? 'Mailing\u2026' : 'Mail to all'}
             </button>
             <button type="button" style={ghost} disabled={busy === row.id} onClick={() => remove(row)}>Remove</button>
           </div>
