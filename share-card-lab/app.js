@@ -1,27 +1,3 @@
-const FALLBACK_EVENTS = [
-  { id: 'the-apex-manager', title: 'THE APEX MANAGER', prizes: '₹30,000' },
-  { id: 'fintorum', title: 'FINTORUM', prizes: '₹20,000' },
-  { id: 'datavista', title: 'DATAVISTA', prizes: '₹15,000' },
-  { id: 'emporia', title: 'EMPORIA', prizes: '₹15,000' },
-  { id: 'roster-edge', title: 'ROSTER EDGE', prizes: '₹15,000' },
-  { id: 'optimize', title: 'OPTIMIZE', prizes: '₹15,000' },
-  { id: 'quorum-quest', title: 'QUORUM QUEST', prizes: '₹15,000' },
-  { id: 'founder-sandbox', title: 'FOUNDER SANDBOX', prizes: '₹20,000' },
-  { id: 'mindjack', title: 'MINDJACK', prizes: '₹15,000' },
-  { id: 'ipl-auction', title: 'IPL AUCTION', prizes: '₹15,000' },
-  { id: 'pivot-or-perish-reboot', title: 'PIVOT OR PERISH: REBOOT', prizes: '₹15,000' },
-  { id: 'meltyrag', title: 'MELTYRAG', prizes: '₹10,000' },
-  { id: 'riff-rumbles', title: 'RIFF RUMBLES', prizes: '₹25,000' },
-  { id: 'floor-faceoff', title: 'FLOOR FACEOFF', prizes: '₹10,000' },
-  { id: 'groove-gala', title: 'GROOVE GALA', prizes: '₹25,000' },
-  { id: 'rampherit', title: 'RAMPHERIT', prizes: '₹20,000' },
-  { id: 'adgenix', title: 'ADGENIX', prizes: '₹12,000' },
-  { id: 'cineverse', title: 'CINEVERSE', prizes: '₹12,000' },
-  { id: 'frame-x', title: 'FRAME X', prizes: '₹10,000' },
-  { id: 'rolling-shutter', title: 'ROLLING SHUTTER', prizes: '₹10,000' },
-  { id: 'operation-z', title: 'OPERATION Z', prizes: '₹12,000' },
-  { id: 'hackathon-nexus', title: 'YUKTI HACKATHON: AI NEXUS', prizes: '₹24,000' }
-]
 
 const W = 1080
 const H = 1920
@@ -33,6 +9,7 @@ const canvas = document.getElementById('shareCardCanvas')
 const ctx = canvas.getContext('2d')
 
 let eventsList = []
+let arenaDataFailed = false
 let logoImg = null
 
 function slugifyTeam(name) {
@@ -147,10 +124,10 @@ function drawGlassPane(x, y, w, h, radius) {
 function drawCard() {
   const teamName = (teamInput.value || 'Team Phoenix').trim()
   const selectedId = arenaSelect.value
-  const arena = eventsList.find((e) => e.id === selectedId) || eventsList[0] || FALLBACK_EVENTS[0]
-  const arenaTitle = (arena.title || 'THE APEX MANAGER').toUpperCase()
-  const arenaPrize = arena.prizes || '₹30,000'
-  const totalCount = eventsList.length || 22
+  const arena = eventsList.find((e) => e.id === selectedId) || eventsList[0] || null
+  const arenaTitle = arena ? (arena.title || '').toUpperCase() : 'ARENA DATA COULD NOT LOAD'
+  const arenaPrize = arena ? (arena.prizes || '') : ''
+  const totalCount = eventsList.length
 
   // 1. Base deep indigo-charcoal surface
   ctx.fillStyle = '#090412'
@@ -244,21 +221,23 @@ function drawCard() {
   ctx.fillStyle = '#A69CB4'
   ctx.fillText('TOTAL PRIZE POOL', colX, prizeTop + 28)
 
-  // Right chip: 22 ARENAS
-  const chipW = 192
-  const chipH = 48
-  const chipX = colX + colW - chipW
-  const chipY = prizeTop - 4
-  drawRoundedRect(chipX, chipY, chipW, chipH, 24)
-  ctx.fillStyle = 'rgba(245, 215, 127, 0.14)'
-  ctx.fill()
-  ctx.strokeStyle = 'rgba(245, 215, 127, 0.5)'
-  ctx.lineWidth = 1.5
-  ctx.stroke()
-  ctx.textAlign = 'center'
-  ctx.font = '700 21px "JetBrains Mono", monospace'
-  ctx.fillStyle = '#FFF2A6'
-  ctx.fillText(`${totalCount} ARENAS`, chipX + chipW / 2, chipY + 31)
+  // Right chip: the real arena count, or nothing at all
+  if (totalCount > 0) {
+    const chipW = 192
+    const chipH = 48
+    const chipX = colX + colW - chipW
+    const chipY = prizeTop - 4
+    drawRoundedRect(chipX, chipY, chipW, chipH, 24)
+    ctx.fillStyle = 'rgba(245, 215, 127, 0.14)'
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(245, 215, 127, 0.5)'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+    ctx.textAlign = 'center'
+    ctx.font = '700 21px "JetBrains Mono", monospace'
+    ctx.fillStyle = '#FFF2A6'
+    ctx.fillText(`${totalCount} ARENAS`, chipX + chipW / 2, chipY + 31)
+  }
 
   // Large metallic gold display type
   ctx.textAlign = 'left'
@@ -338,6 +317,7 @@ function drawCard() {
   ctx.fillText(arenaTitle, innerX, partY + 328)
 
   // Arena prize pill (phrased as part of total pool)
+  if (arenaPrize) {
   const prizePillText = `PART OF ₹3.5L POOL  ·  ARENA PRIZE: ${arenaPrize}`
   ctx.font = '700 21px "JetBrains Mono", monospace'
   const pillTextW = ctx.measureText(prizePillText).width
@@ -353,55 +333,49 @@ function drawCard() {
 
   ctx.fillStyle = '#FFF2A6'
   ctx.fillText(prizePillText, innerX + 24, apY + 35)
+  } else {
+    ctx.font = '700 21px "JetBrains Mono", monospace'
+    ctx.fillStyle = '#A69CB4'
+    ctx.fillText('Arena list could not load. Refresh the page to try again.', innerX, partY + 400)
+  }
 
-  // 6. Pass footer: perforated ticket seam + status + reference code
-  const seamY = 1448
-  ctx.save()
-  ctx.setLineDash([12, 12])
+  // 6. The close: three facts a share card should carry, then the brand line.
+  // No pass furniture, no perforation. Values are the site's own strings: the
+  // address is the footer's line, the dates are the edition's.
+  const ruleY = 1478
+  ctx.textAlign = 'center'
   ctx.beginPath()
-  ctx.moveTo(frameX + 24, seamY)
-  ctx.lineTo(frameX + frameW - 24, seamY)
+  ctx.moveTo(W / 2 - 80, ruleY)
+  ctx.lineTo(W / 2 + 80, ruleY)
   ctx.strokeStyle = 'rgba(197, 155, 60, 0.45)'
-  ctx.lineWidth = 3
+  ctx.lineWidth = 2
   ctx.stroke()
-  ctx.restore()
 
-  // Left & right seam notches
-  ;[frameX, frameX + frameW].forEach((nx) => {
-    ctx.beginPath()
-    ctx.arc(nx, seamY, 20, 0, Math.PI * 2)
-    ctx.fillStyle = '#08040f'
-    ctx.fill()
-    ctx.strokeStyle = '#C59B3C'
-    ctx.lineWidth = 3
-    ctx.stroke()
+  // Three stacked pairs, label above value, every row on the same left grid
+  // line, 88px apart. One pattern for all three, and the address gets the full
+  // column width instead of being squeezed into a value column.
+  const facts = [
+    ['WEBSITE', 'YUKTITSM.COM', '#F5D77F'],
+    ['VENUE', 'Thiagarajar School of Management (TSM), Madurai \u2013 625005', '#F8FAFC'],
+    ['DATES', 'JAN 28 \u2013 30, 2027', '#F8FAFC']
+  ]
+  let factY = 1512
+  facts.forEach(([label, value, colour]) => {
+    ctx.textAlign = 'left'
+    ctx.font = '700 18px "JetBrains Mono", monospace'
+    ctx.fillStyle = '#A69CB4'
+    ctx.fillText(label, colX, factY)
+    const size = fitText(value, colW, 26, 18, '700 {size} "JetBrains Mono", monospace')
+    ctx.font = `700 ${size}px "JetBrains Mono", monospace`
+    ctx.fillStyle = colour
+    ctx.fillText(value, colX, factY + 40)
+    factY += 88
   })
 
-  // Footer status & ref code
-  const footY = 1560
-  ctx.textAlign = 'left'
-  ctx.font = '700 22px "JetBrains Mono", monospace'
-  ctx.fillStyle = '#A69CB4'
-  ctx.fillText('PASS STATUS', colX, footY)
-
-  ctx.font = '700 38px "Space Grotesk", sans-serif'
-  ctx.fillStyle = '#6EE7B7'
-  ctx.fillText('CONFIRMED PASS', colX, footY + 56)
-
-  ctx.textAlign = 'right'
-  ctx.font = '700 22px "JetBrains Mono", monospace'
-  ctx.fillStyle = '#A69CB4'
-  ctx.fillText('REFERENCE CODE', colX + colW, footY)
-
-  ctx.font = '700 38px "JetBrains Mono", monospace'
-  ctx.fillStyle = '#FFF2A6'
-  ctx.fillText('Y27-LAB-0001', colX + colW, footY + 56)
-
-  // Subtle bottom brand line
   ctx.textAlign = 'center'
   ctx.font = '700 22px "JetBrains Mono", monospace'
   ctx.fillStyle = 'rgba(166, 156, 180, 0.75)'
-  ctx.fillText('YUKTI ’27  ·  OFFICIAL DELEGATE SHARE PASS', W / 2, 1800)
+  ctx.fillText('YUKTI \u2019 27  \u00B7  INTANGIBLES  \u00B7  TSM MADURAI', W / 2, 1832)
 }
 
 function populateSelect(events) {
@@ -417,19 +391,18 @@ function populateSelect(events) {
 
 async function init() {
   try {
-    const res = await fetch('../public/events.json')
-    if (res.ok) {
-      const data = await res.json()
-      if (Array.isArray(data) && data.length > 0) {
-        populateSelect(data)
-      } else {
-        populateSelect(FALLBACK_EVENTS)
-      }
-    } else {
-      populateSelect(FALLBACK_EVENTS)
-    }
-  } catch {
-    populateSelect(FALLBACK_EVENTS)
+    const res = await fetch('/events.json')
+    if (!res.ok) throw new Error(`events.json ${res.status}`)
+    const data = await res.json()
+    if (!Array.isArray(data) || data.length === 0) throw new Error('events.json empty')
+    populateSelect(data)
+  } catch (err) {
+    // No invented prizes: if the arena list cannot be read, the card says so.
+    arenaDataFailed = true
+    populateSelect([])
+    downloadBtn.disabled = true
+    downloadBtn.textContent = 'Arena data could not load'
+    console.warn('Share card lab: could not load /events.json', err)
   }
 
   const img = new Image()
@@ -441,7 +414,7 @@ async function init() {
   img.onerror = () => {
     drawCard()
   }
-  img.src = '../public/yukti-logo.webp'
+  img.src = '/yukti-logo.webp'
 
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => drawCard())

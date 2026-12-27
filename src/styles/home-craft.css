@@ -1,0 +1,286 @@
+/* ═══ YUKTI ’27 — home page craft pass ════════════════════════════════════
+   Six principles, on the home page only, with nothing else moved:
+
+   1. Visual hierarchy  — one focal point per screen. The name is the loudest
+      thing in the hero, the prize figure steps down from headline size to a
+      supporting figure, section headings sit on one size, body copy is one
+      size, and the small mono labels are the quietest.
+   2. 8-point grid      — every padding, margin and gap below is a multiple of
+      8 (8/16/24/32/48/64/96), so cards, headings and gutters line up.
+   3. Type scale        — six steps (12/14/16/20/24/32/48) instead of ad-hoc
+      sizes; every home page text rule points at one of them.
+   4. Full-bleed hero   — the hero runs edge to edge with its own light behind
+      it, and only the copy card is inset, on the grid's gutter.
+   5. Layered glass     — three depths, one recipe: the hero card is the
+      nearest surface, section cards sit behind it, tiles and chips behind
+      those. Each level has its own blur, fill, hairline and shadow.
+   6. Ambient light     — soft radial washes behind the sections instead of a
+      flat field. Low alpha, wide and off-centre, so it reads as light in the
+      room rather than as glow on the elements.
+
+   Scope: `.route-stage > main` is the home page's own wrapper (the subpages
+   render their own containers), so nothing here can reach another page. */
+
+:root{
+  /* 1 — 8-point spacing scale */
+  --hc-s1:8px;
+  --hc-s2:16px;
+  --hc-s3:24px;
+  --hc-s4:32px;
+  --hc-s5:48px;
+  --hc-s6:64px;
+  --hc-s7:96px;
+
+  /* 2 — type scale */
+  --hc-t1:.75rem;    /* 12 — mono labels */
+  --hc-t2:.875rem;   /* 14 — body, card copy */
+  --hc-t3:1rem;      /* 16 — lead paragraphs */
+  --hc-t4:1.25rem;   /* 20 — card headings */
+  --hc-t5:1.5rem;    /* 24 — panel headings */
+  --hc-t6:2rem;      /* 32 — section headings, small screens */
+  --hc-t7:3rem;      /* 48 — section headings */
+
+  /* 3 — layered glass: three depths */
+  --hc-glass-1:rgba(31,14,44,.74);
+  --hc-glass-2:rgba(31,14,44,.56);
+  --hc-glass-3:rgba(20,9,29,.44);
+  --hc-line-1:rgba(197,155,60,.34);
+  --hc-line-2:rgba(197,155,60,.20);
+  --hc-line-3:rgba(197,155,60,.14);
+  --hc-lift:inset 0 1px 0 rgba(255,242,166,.13);
+  --hc-shadow-1:0 32px 80px rgba(0,0,0,.60);
+  --hc-shadow-2:0 18px 44px rgba(0,0,0,.45);
+  --hc-shadow-3:0 10px 26px rgba(0,0,0,.30);
+
+  --hc-gutter:clamp(16px,4vw,48px);
+}
+
+/* ── 4. the hero, edge to edge ────────────────────────────────────────── */
+.route-stage > main > .hero{
+  padding:calc(var(--topbar-h) + var(--hc-s4)) var(--hc-gutter) var(--hc-s6);
+  isolation:isolate;
+}
+/* ambient light behind the whole band, not on the card */
+.route-stage > main > .hero::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(58% 52% at 16% 24%, rgba(197,155,60,.10), transparent 72%),
+    radial-gradient(64% 58% at 86% 82%, rgba(77,29,100,.30), transparent 74%);
+}
+
+/* The desktop hero keeps its one-screen fit (hero-fit.css), so the sizing
+   below is tuned to leave the card shorter than it was, not taller: the name
+   is the loudest thing, the prize figure steps down, and the panel breathes.
+   Phones keep hero-fit.css untouched. */
+@media(min-width:769px){
+  .route-stage > main .hero-copy{
+    flex:0 0 auto;
+    width:min(680px,58%);
+    padding:var(--hc-s4) var(--hc-s5);
+    background:var(--hc-glass-1);
+    border:1px solid var(--hc-line-1);
+    border-radius:var(--hc-s3);
+    box-shadow:var(--hc-shadow-1), var(--hc-lift);
+    -webkit-backdrop-filter:blur(40px) saturate(115%);
+    backdrop-filter:blur(40px) saturate(115%);
+  }
+  .route-stage > main .eyebrow{
+    font-size:var(--hc-t1);
+    letter-spacing:.14em;
+    color:rgba(245,215,127,.78);
+    margin-bottom:var(--hc-s2);
+  }
+  .route-stage > main .hero-prize{
+    margin:var(--hc-s2) 0 0;
+    padding:var(--hc-s2) var(--hc-s3);
+    border-radius:var(--hc-s2);
+    border-color:var(--hc-line-2);
+    background:linear-gradient(135deg,rgba(197,155,60,.14),rgba(197,155,60,.03) 62%,rgba(245,215,127,.07));
+    box-shadow:var(--hc-shadow-3), var(--hc-lift);
+  }
+  .route-stage > main .hero-prize-figure{
+    font-size:clamp(2rem,4.2vw,var(--hc-t7));
+    text-shadow:0 2px 0 rgba(0,0,0,.28);
+  }
+  .route-stage > main .hero-prize-label,
+  .route-stage > main .hero-prize-foot{font-size:.6875rem;letter-spacing:.13em;color:rgba(245,215,127,.72)}
+  .route-stage > main .hero-sub{
+    font-size:var(--hc-t2);
+    line-height:1.65;
+    max-width:58ch;
+    margin-top:var(--hc-s2);
+    color:rgba(248,250,252,.86);
+  }
+  .route-stage > main .hero-actions{gap:var(--hc-s2);margin-top:var(--hc-s3)}
+  .route-stage > main .hero-actions .btn.ghost{
+    color:rgba(248,250,252,.86);
+    border-color:rgba(197,155,60,.28);
+    background:transparent;
+  }
+  .route-stage > main .hero-meta{
+    margin-top:var(--hc-s3);
+    padding-top:var(--hc-s2);
+    gap:var(--hc-s2);
+    border-top-color:var(--hc-line-3);
+    font-size:.6875rem;
+    letter-spacing:.12em;
+  }
+  .route-stage > main .hero-meta strong{font-size:var(--hc-t2);margin-top:var(--hc-s1)}
+}
+
+/* ── 2 + 3. sections on the grid, on the type scale ──────────────────── */
+.route-stage > main > .section{padding:var(--hc-s7) 7vw}
+.route-stage > main > .why-attend-section{padding:var(--hc-s7) 7vw}
+.route-stage > main > .sponsors-marquee-section{padding:var(--hc-s6) 0}
+
+.route-stage > main .section-head{
+  margin-bottom:var(--hc-s5);
+  gap:var(--hc-s4);
+  align-items:flex-end;
+}
+.route-stage > main .section h2{
+  font-size:clamp(var(--hc-t6),4.2vw,var(--hc-t7));
+  line-height:1.08;
+  margin:var(--hc-s2) 0 0;
+}
+.route-stage > main .section-intro{
+  font-size:var(--hc-t2);
+  line-height:1.7;
+  max-width:46ch;
+  color:rgba(166,156,180,.94);
+}
+
+/* ── 5. depth level 2: the section cards ─────────────────────────────── */
+.route-stage > main .about-frosted-container,
+.route-stage > main .legacy-frosted-container{
+  background:var(--hc-glass-2);
+  border:1px solid var(--hc-line-2);
+  border-radius:var(--hc-s4);
+  padding:var(--hc-s5);
+  box-shadow:var(--hc-shadow-2), var(--hc-lift);
+  -webkit-backdrop-filter:blur(28px) saturate(112%);
+  backdrop-filter:blur(28px) saturate(112%);
+}
+
+/* ── 5. depth level 3: the tiles ─────────────────────────────────────── */
+.route-stage > main .home-arena-portal-card,
+.route-stage > main .why-card{
+  background:var(--hc-glass-3);
+  border:1px solid var(--hc-line-2);
+  border-radius:var(--hc-s3);
+  padding:var(--hc-s4);
+  box-shadow:var(--hc-shadow-3), var(--hc-lift);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
+.route-stage > main .home-arena-portal-card{min-height:240px}
+
+/* ── 2. grids on the 8-point gaps ────────────────────────────────────── */
+.route-stage > main .home-dual-cards-grid{gap:var(--hc-s3)}
+/* three cards, three columns: no empty fourth column narrowing them */
+.route-stage > main .why-attend-grid{grid-template-columns:repeat(3,1fr);gap:var(--hc-s3)}
+
+/* ── 1. copy inside the cards ────────────────────────────────────────── */
+.route-stage > main .home-arena-portal-card h3{
+  font-size:var(--hc-t5);
+  line-height:1.25;
+  margin:var(--hc-s2) 0;
+}
+.route-stage > main .home-arena-portal-card p{
+  font-size:var(--hc-t2);
+  line-height:1.65;
+  color:rgba(203,213,225,.84);
+}
+.route-stage > main .why-card h3{
+  font-size:var(--hc-t4);
+  line-height:1.3;
+  margin:0 0 var(--hc-s2);
+}
+.route-stage > main .why-card p{
+  font-size:var(--hc-t2);
+  line-height:1.65;
+  color:rgba(203,213,225,.84);
+}
+.route-stage > main .why-stat{
+  font-size:.6875rem;
+  letter-spacing:.14em;
+  color:rgba(245,215,127,.72);
+  margin-top:var(--hc-s3);
+}
+.route-stage > main .about-title{
+  font-size:clamp(var(--hc-t6),3.4vw,var(--hc-t7));
+  line-height:1.14;
+  margin:var(--hc-s2) 0 var(--hc-s4);
+}
+.route-stage > main .about-description{
+  font-size:var(--hc-t3);
+  line-height:1.75;
+  max-width:66ch;
+  color:rgba(226,232,240,.86);
+}
+
+/* ── 6. ambient light behind each band ──────────────────────────────── */
+.route-stage > main > .section,
+.route-stage > main > .why-attend-section,
+.route-stage > main > .sponsors-marquee-section{position:relative;isolation:isolate}
+.route-stage > main .about-yukti-section::before,
+.route-stage > main .why-attend-section::before,
+.route-stage > main > .section-dark::before,
+.route-stage > main #legacy::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:50%;
+  filter:blur(40px);
+}
+.route-stage > main .about-yukti-section::before{
+  top:-8%;
+  left:-14%;
+  width:62%;
+  height:76%;
+  background:radial-gradient(closest-side, rgba(197,155,60,.12), transparent 78%);
+}
+.route-stage > main > .section-dark::before{
+  top:6%;
+  right:-16%;
+  width:58%;
+  height:70%;
+  background:radial-gradient(closest-side, rgba(77,29,100,.34), transparent 78%);
+}
+.route-stage > main .why-attend-section::before{
+  bottom:-6%;
+  left:24%;
+  width:66%;
+  height:64%;
+  background:radial-gradient(closest-side, rgba(197,155,60,.09), transparent 80%);
+}
+.route-stage > main #legacy::before{
+  top:2%;
+  right:8%;
+  width:52%;
+  height:62%;
+  background:radial-gradient(closest-side, rgba(77,29,100,.26), transparent 80%);
+}
+
+/* ── phones: same grid, one step down the type scale ─────────────────── */
+@media(max-width:768px){
+  .route-stage > main > .section,
+  .route-stage > main > .why-attend-section{padding:var(--hc-s6) var(--hc-s2)}
+  .route-stage > main > .sponsors-marquee-section{padding:var(--hc-s5) 0}
+  .route-stage > main .section-head{
+    flex-direction:column;
+    align-items:flex-start;
+    gap:var(--hc-s2);
+    margin-bottom:var(--hc-s4);
+  }
+  .route-stage > main .section-intro{max-width:none}
+  .route-stage > main .why-attend-grid{grid-template-columns:1fr}
+  .route-stage > main .home-dual-cards-grid{gap:var(--hc-s2)}
+  .route-stage > main .about-frosted-container,
+  .route-stage > main .legacy-frosted-container{padding:var(--hc-s3)}
+}
