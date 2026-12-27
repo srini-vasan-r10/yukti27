@@ -141,8 +141,8 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           const heroRect = heroEl ? heroEl.getBoundingClientRect() : null
           // Feet on the hero's own bottom edge, sized to fill the column without
           // cropping the head, so nothing sits cramped under him.
-          const floorPx = heroRect ? heroRect.bottom : vhPx
-          const headroomPx = Math.max(240, floorPx - (heroRect ? heroRect.top : 0) - 18)
+          const floorPx = (heroRect ? heroRect.bottom : vhPx) - 18
+          const headroomPx = Math.max(240, floorPx - (heroRect ? heroRect.top : 0) - 12)
           const targetWorldH = Math.min(0.86 * viewHeight, (headroomPx * viewHeight) / vhPx)
           robotScale = Math.min(robotScale, targetWorldH / modelH)
           const modelWorldH = modelH * robotScale
