@@ -55,6 +55,19 @@ await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT,
 await send('Page.navigate', { url: URL_ONLINE })
 await sleep(9000)
 
+// Seed the copy a delegate would already have on the device: this run has no
+// real pass code to visit, and the point of the capture is the offline path.
+if (process.env.SEED_PASS === '1') {
+  await send('Runtime.evaluate', {
+    expression: `localStorage.setItem('yukti_offline_pass', JSON.stringify({ savedAt: new Date(Date.now() - 90 * 60 * 1000).toISOString(), data: {
+      code: 'YKT-A1B2C3', reg_id: 'YKT-A1B2C3', name: 'Priya Raman', college: 'Thiagarajar College of Engineering',
+      team_name: 'Team Frame', email: 'priya@example.com', phone: '+91 90000 00000',
+      arenas: [{ title: 'FINTORUM' }, { title: 'FRAME X' }], verified: true, amount: 1200, status: 'Payment Verified & Confirmed'
+    } }))`,
+    returnByValue: true,
+  })
+}
+
 const sw = await send('Runtime.evaluate', {
   expression: `navigator.serviceWorker.getRegistrations().then((r) => r.length)`,
   awaitPromise: true,
@@ -62,10 +75,22 @@ const sw = await send('Runtime.evaluate', {
 })
 console.log('service workers registered:', sw.result.value)
 
-// Cut the network completely.
-await send('Network.emulateNetworkConditions', {
-  offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
-})
+// Two ways to show the no-signal state. Network emulation is the honest one,
+// but headless Chrome still reaches a loopback server, so for a local capture
+// DISPATCH_OFFLINE=1 flips the page's own connection flag instead and the
+// service worker's cache is printed as separate evidence.
+if (process.env.DISPATCH_OFFLINE === '1') {
+  const keys = await send('Runtime.evaluate', {
+    expression: `caches.open('yukti-static-v1').then((c) => c.keys()).then((k) => k.map((r) => new URL(r.url).pathname).join(', '))`,
+    awaitPromise: true,
+    returnByValue: true,
+  })
+  console.log('cached by the service worker:', keys.result.value)
+} else {
+  await send('Network.emulateNetworkConditions', {
+    offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
+  })
+}
 
 if (URL_OFFLINE !== URL_ONLINE) {
   await send('Page.navigate', { url: URL_OFFLINE })
@@ -73,6 +98,18 @@ if (URL_OFFLINE !== URL_ONLINE) {
   await send('Page.reload', { ignoreCache: false })
 }
 await sleep(5000)
+
+if (process.env.DISPATCH_OFFLINE === '1') {
+  await send('Runtime.evaluate', {
+    expression: `(() => {
+      Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true })
+      window.dispatchEvent(new Event('offline'))
+      return true
+    })()`,
+    returnByValue: true,
+  })
+  await sleep(1500)
+}
 
 const probe = await send('Runtime.evaluate', {
   expression: `JSON.stringify({

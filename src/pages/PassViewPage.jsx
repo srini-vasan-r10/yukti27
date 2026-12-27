@@ -14,6 +14,16 @@ import '../styles/pass.css'
  * code and shows nothing else: no list, no search, no other delegate. The code
  * is the only key, so a pass link is not a way into the registrations.
  */
+/** The QR still points at the pass even when the page was drawn from the copy
+ *  on the device: the code is the key, and the desk reads it live. */
+const savedPassUrl = (code) => {
+  try {
+    return `${window.location.origin}/p/${encodeURIComponent(code)}`
+  } catch {
+    return ''
+  }
+}
+
 export default function PassViewPage() {
   const [state, setState] = useState({ loading: true, pass: null, url: '' })
   // The copy kept on this device: it is what opens in a hall with no signal.
@@ -52,7 +62,7 @@ export default function PassViewPage() {
         const snapshot = readPassSnapshot(code)
         if (snapshot) {
           setSaved(snapshot)
-          setState({ loading: false, pass: snapshot.data, url: '' })
+          setState({ loading: false, pass: snapshot.data, url: savedPassUrl(code) })
           return
         }
         setState({ loading: false, pass: null, url: '' })
@@ -64,7 +74,7 @@ export default function PassViewPage() {
         const snapshot = readPassSnapshot(code)
         if (snapshot) {
           setSaved(snapshot)
-          setState({ loading: false, pass: snapshot.data, url: '' })
+          setState({ loading: false, pass: snapshot.data, url: savedPassUrl(code) })
           return
         }
         setState({ loading: false, pass: null, url: '' })
