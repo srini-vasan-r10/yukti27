@@ -802,6 +802,14 @@ export default function RegistrationSection({
                 <span className="reg-pill mono">{selectedEvents.length} selected</span>
               </div>
 
+              {editRegId && (
+                <div style={{ border: '1px solid rgba(245,215,127,0.45)', borderRadius: '12px', padding: '12px 14px', margin: '0 0 14px', background: 'rgba(197,155,60,0.08)' }}>
+                  <p style={{ color: '#F5D77F', fontSize: '0.84rem', margin: 0 }}>
+                    Continuing docket {editRegId}. Your arenas and team rosters are as you left them; change what you need and save.
+                  </p>
+                </div>
+              )}
+
               {rootRegId && !editRegId && (
                 <div style={{ border: '1px solid rgba(245,215,127,0.45)', borderRadius: '12px', padding: '12px 14px', margin: '0 0 14px', background: 'rgba(197,155,60,0.08)' }}>
                   <p style={{ color: '#F5D77F', fontSize: '0.84rem', margin: 0 }}>
