@@ -139,11 +139,16 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           // feet are not swallowed by the dissolve that closes the hero.
           const heroEl = document.querySelector('.hero')
           const heroRect = heroEl ? heroEl.getBoundingClientRect() : null
-          // Feet on the hero's own bottom edge, sized to fill the column without
-          // cropping the head, so nothing sits cramped under him.
-          const floorPx = (heroRect ? heroRect.bottom : vhPx) - 18
-          const headroomPx = Math.max(240, floorPx - (heroRect ? heroRect.top : 0) - 12)
-          const targetWorldH = Math.min(0.86 * viewHeight, (headroomPx * viewHeight) / vhPx)
+          // He stands on the hero's floor but clear of the scroll cue: the floor
+          // is the top of that line, so no text runs across his legs and his feet
+          // stay inside the frame with air under them. The height is capped by the
+          // room above the floor, so the head is never cropped either.
+          const cueEl = document.querySelector('.scroll-cue')
+          const cueRect = cueEl ? cueEl.getBoundingClientRect() : null
+          const heroBottom = heroRect ? heroRect.bottom : vhPx
+          const floorPx = cueRect ? Math.min(cueRect.top - 16, heroBottom) : heroBottom - 64
+          const headroomPx = Math.max(200, floorPx - (heroRect ? heroRect.top : 0) - 24)
+          const targetWorldH = Math.min(0.7 * viewHeight, (headroomPx * viewHeight) / vhPx)
           robotScale = Math.min(robotScale, targetWorldH / modelH)
           const modelWorldH = modelH * robotScale
           wrapper.position.y = (0.5 - floorPx / vhPx) * viewHeight + modelWorldH / 2
