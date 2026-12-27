@@ -3780,8 +3780,10 @@ body.yconsole-open .topbar{display:none}
   padding:clamp(12px,1.8vh,20px) clamp(16px,2vw,26px);
 }
 .cd-band-hero .cd-eyebrow{margin:0 0 clamp(6px,1vh,10px);font-size:.62rem;letter-spacing:.26em}
-.cd-band-hero .cd-clock{justify-content:space-between;gap:clamp(6px,1vw,14px)}
-.cd-band-hero .cd-tile{font-size:clamp(1.5rem,2.3vw,2.2rem)}
+.cd-band-hero .cd-clock{justify-content:space-between;gap:clamp(4px,0.7vw,10px)}
+.cd-band-hero .cd-tiles{gap:4px}
+.cd-band-hero .cd-unit{gap:6px}
+.cd-band-hero .cd-tile{font-size:clamp(1.1rem,1.75vw,1.7rem);min-width:1.02em;padding:.1em .06em .13em;border-radius:8px}
 .cd-band-hero .cd-label{font-size:.54rem;letter-spacing:.16em}
 .cd-band-hero .cd-date{margin:clamp(6px,1vh,10px) 0 0;font-size:.6rem}
 @media(max-width:900px){
