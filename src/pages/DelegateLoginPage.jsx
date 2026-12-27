@@ -24,6 +24,9 @@ import {
   signIn,
 } from '../utils/supabaseAuth'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
+import { downloadArenaIcs } from '../utils/festIcs'
+import { eventById, REGISTRATION_EVENTS } from '../utils/registrationEvents'
+import { EDITION_DEFAULTS } from '../utils/editionStore'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import GlitchText from '../components/GlitchText'
 import VideoUploadCard from '../components/VideoUploadCard'
@@ -461,11 +464,41 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       {row.status || 'Pending Payment'}
                     </span>
                   </div>
-                  <div style={{ color: '#f8fafc', fontSize: '0.9rem', marginTop: '6px' }}>
-                    {(row.items && row.items.length ? row.items : [{ event_title: row.event_title, quantity: 1 }])
-                      .map((i) => (i.quantity > 1 ? `${i.event_title} x${i.quantity}` : i.event_title))
-                      .filter(Boolean)
-                      .join(' · ') || 'No arena recorded'}
+                  <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {(() => {
+                      const items = (row.items && row.items.length ? row.items : [{ event_title: row.event_title, quantity: 1 }])
+                        .filter((i) => i && i.event_title)
+                      if (!items.length) {
+                        return <span style={{ color: '#f8fafc', fontSize: '0.9rem' }}>No arena recorded</span>
+                      }
+                      return items.map((i, idx) => {
+                        const ev = eventById(i.event_id) || REGISTRATION_EVENTS.find((e) => e.title === i.event_title)
+                        const arena = {
+                          id: (ev && ev.id) || i.event_id || i.event_title,
+                          title: i.event_title,
+                          date: ev && ev.scheduleMeta ? ev.scheduleMeta.date : null,
+                          reportingTime: ev && ev.scheduleMeta ? ev.scheduleMeta.reportingTime : null,
+                        }
+                        return (
+                          <div
+                            key={`${arena.id}-${idx}`}
+                            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '6px 18px' }}
+                          >
+                            <span style={{ color: '#f8fafc', fontSize: '0.9rem' }}>
+                              {i.quantity > 1 ? `${i.event_title} x${i.quantity}` : i.event_title}
+                            </span>
+                            <button
+                              type="button"
+                              className="delegate-link"
+                              style={{ fontSize: '0.72rem', whiteSpace: 'nowrap' }}
+                              onClick={() => downloadArenaIcs(arena, { start: EDITION_DEFAULTS.start_date, end: EDITION_DEFAULTS.end_date })}
+                            >
+                              Add to calendar
+                            </button>
+                          </div>
+                        )
+                      })
+                    })()}
                   </div>
                   <div style={{ color: '#cbd5e1', fontSize: '0.78rem', marginTop: '4px' }}>
                     {row.team_name ? `${row.team_name} · ` : ''}
