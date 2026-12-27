@@ -750,6 +750,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
                 placeholder={'0'.repeat(CODE_LENGTH)}
               />
+              <p style={{ color: '#94a3b8', fontSize: '0.78rem', lineHeight: 1.55, margin: '10px 0 0' }}>
+                If the code has not arrived in a minute or two, check your spam or junk folder.
+              </p>
               <button
                 type="button"
                 className="btn"
@@ -761,7 +764,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
               </button>
             </div>
             <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, margin: '0 0 16px' }}>
-              Nothing in the inbox? Look in spam, or send a new code below. A code works once and expires within the hour.
+              A code works once and expires within the hour. Still nothing? Send a new code below.
             </p>
             <button
               type="button"

@@ -178,6 +178,9 @@ export default function PassViewPage() {
                 {busy === 'mail' ? 'Sending…' : 'Email me the pass'}
               </button>
             </div>
+            <p style={{ color: '#94a3b8', fontSize: '0.78rem', lineHeight: 1.55, margin: '10px 0 0' }}>
+              If the pass has not arrived in a minute or two, check your spam or junk folder.
+            </p>
             {note && <p className="pass-note">{note}</p>}
           </>
         )}
