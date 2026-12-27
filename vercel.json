@@ -87,11 +87,11 @@
     },
     {
       "source": "/join/(.*)",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/join",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/p/(.*)",
