@@ -3370,72 +3370,41 @@ body.yconsole-open .topbar{display:none}
   border:0;
 }
 
-/* ═══ YUKTI ’27 assistant: the edge dock and its panel ═══
-   Sumukha is not a disc floating over the page. He lives on the right wall:
-   a narrow tab flush against the edge, which covers nothing because nothing
-   sits at the very edge. One click slides him out of the wall, a second opens
-   the chat. Nothing is over the page until he has been summoned. */
-.yassist{position:fixed;inset:0;z-index:320;pointer-events:none}
+/* ═══ YUKTI ’27 assistant: floating mascot and its panel ═══ */
+.yassist{
+  position:fixed;right:clamp(14px,2.4vw,28px);bottom:clamp(14px,2.4vw,28px);
+  z-index:320;display:flex;flex-direction:column;align-items:flex-end;gap:12px;
+  pointer-events:none;
+}
 .yassist > *{pointer-events:auto}
-
-/* ── the handle ─────────────────────────────────────────────────────── */
-.yassist-handle{
-  position:absolute;right:0;top:50%;transform:translateY(-50%);
-  width:26px;height:104px;padding:0;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  border:1px solid rgba(245,215,127,0.42);border-right:0;
-  border-radius:12px 0 0 12px;
-  background:linear-gradient(200deg,#2b1440,#180c26 70%);
-  color:var(--gold-figure);
-  box-shadow:-6px 0 20px rgba(0,0,0,0.45), inset 1px 0 0 rgba(245,215,127,0.16);
-  transition:transform .18s ease, border-color .18s ease, background .18s ease;
-}
-.yassist-handle:hover,.yassist-handle:focus-visible{
-  transform:translateY(-50%) translateX(-2px);
-  border-color:rgba(245,215,127,0.8);
-  background:linear-gradient(200deg,#361a50,#1d0e2e 70%);
-}
-.yassist-handle:focus-visible{outline:2px solid rgba(245,215,127,0.55);outline-offset:2px}
-.yassist-handle-text{
-  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
-  font-size:.56rem;letter-spacing:.22em;text-transform:uppercase;
-  writing-mode:vertical-rl;text-orientation:mixed;user-select:none;
-}
-
-/* ── the mascot, out of the wall ────────────────────────────────────── */
-.yassist-summon{
-  position:absolute;right:26px;top:50%;transform:translateY(-50%);
-  display:flex;flex-direction:column;align-items:center;gap:8px;
-  padding:0;border:0;background:none;cursor:pointer;
-  animation:yassist-out .26s cubic-bezier(.22,.8,.3,1) both;
-}
-@keyframes yassist-out{
-  from{opacity:0;transform:translateY(-50%) translateX(26px)}
-  to{opacity:1;transform:translateY(-50%) translateX(0)}
-}
-.yassist-summon-disc{
+.yassist-launch{
   position:relative;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;overflow:hidden;
-  color:var(--gold-figure);
+  cursor:pointer;color:var(--gold-figure);
   border:1.5px solid rgba(245,215,127,0.55);
   background:radial-gradient(circle at 32% 22%, #3a1d55 0%, #1d0f2e 58%, #12081a 100%);
   box-shadow:0 16px 38px rgba(0,0,0,0.6), 0 0 26px rgba(197,155,60,0.18),
     inset 0 1px 0 rgba(245,215,127,0.22);
-  transition:transform .18s ease, border-color .18s ease;
+  transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
-.yassist-summon:hover .yassist-summon-disc,
-.yassist-summon:focus-visible .yassist-summon-disc{
-  transform:translateY(-2px);border-color:rgba(245,215,127,0.85);
-}
-.yassist-summon:focus-visible{outline:none}
-.yassist-summon-label{
+.yassist-fab{display:flex;flex-direction:column;align-items:center;gap:8px}
+/* Says what the mascot is for, in the site's own small-caps label voice. */
+.yassist-label{
   font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
-  font-size:.56rem;letter-spacing:.18em;text-transform:uppercase;
+  font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;
   color:var(--gold);text-align:center;line-height:1;
-  text-shadow:0 0 14px rgba(197,155,60,0.35);user-select:none;
+  pointer-events:none;user-select:none;
+  text-shadow:0 0 14px rgba(197,155,60,0.35);
+}
+.yassist-launch:hover,.yassist-launch:focus-visible{
+  transform:translateY(-2px);border-color:rgba(245,215,127,0.85);
+  box-shadow:0 18px 40px rgba(0,0,0,0.6), 0 0 0 4px rgba(197,155,60,0.12);
 }
 .yassist-face-video{
   width:100%;height:100%;object-fit:cover;object-position:50% 18%;
   border-radius:50%;display:block;pointer-events:none;
+}
+@media(max-width:640px){
+  .yassist-launch{width:84px;height:84px}
 }
 .yassist-halo{
   position:absolute;inset:-6px;border-radius:50%;
@@ -3447,41 +3416,15 @@ body.yconsole-open .topbar{display:none}
   70%{transform:scale(1.16);opacity:0}
   100%{opacity:0}
 }
-@media(prefers-reduced-motion:reduce){
-  .yassist-summon{animation:none}
-  .yassist-halo{animation:none}
-}
-
-/* ── phones: same handle, a smaller mascot, a full-width panel ─────── */
-@media(max-width:640px){
-  .yassist-handle{width:24px;height:92px}
-  .yassist-summon{right:24px}
-  .yassist-summon-disc{width:76px;height:76px}
-  .yassist-summon-label{font-size:.5rem;letter-spacing:.14em}
-}
+.yassist.is-open .yassist-halo{display:none}
 
 .yassist-panel{
-  position:absolute;right:clamp(14px,2.4vw,28px);bottom:clamp(14px,2.4vw,28px);
   width:min(372px, calc(100vw - 28px));
   height:min(520px, calc(100dvh - 130px));
   display:flex;flex-direction:column;overflow:hidden;border-radius:18px;
   border:1px solid rgba(197,155,60,0.42);
   background:linear-gradient(168deg, #22102f 0%, #150a22 52%, #0d0616 100%);
   box-shadow:0 34px 80px rgba(0,0,0,0.78), inset 0 1px 0 rgba(245,215,127,0.16);
-  animation:yassist-panel-in .22s ease both;
-}
-@keyframes yassist-panel-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-/* On a phone the panel takes the width it needs and sits on the bottom edge,
-   so it cannot land across a heading or a tab row with the page showing
-   through at the side. */
-@media(max-width:640px){
-  .yassist-panel{
-    left:0;right:0;bottom:0;
-    width:100%;max-width:none;
-    height:min(88dvh, 720px);
-    border-radius:18px 18px 0 0;
-    border-bottom:0;
-  }
 }
 .yassist-head{
   display:flex;align-items:center;gap:10px;padding:12px 14px;
@@ -3572,13 +3515,17 @@ body.yconsole-open .topbar{display:none}
 .yassist-send:disabled{opacity:.42;cursor:default;box-shadow:none}
 
 @media(max-width:640px){
-  /* 16px keeps iOS from zooming the page when the field is focused. */
+  .yassist{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}
+  /* Big enough that the mascot's face reads: the button carries a video now,
+     and at 56 the figure was a dark smudge. */
+  .yassist-launch{width:84px;height:84px}
+  .yassist-panel{width:calc(100vw - 24px);height:min(66dvh, 470px);border-radius:16px}
   .yassist-input{font-size:16px}
-  .yassist-panel{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
 }
 
 @media (prefers-reduced-motion: reduce){
   .yassist-halo,.yassist-typing span{animation:none}
+  .yassist-launch:hover,.yassist-launch:focus-visible{transform:none}
 }
 
 /* The mark that says which edition the strip's partners are from. It sits with

@@ -46,7 +46,6 @@ export default defineConfig({
     open: true,
   },
   optimizeDeps: {
-    include: ['gsap'],
-    exclude: ['canvg'],
+    include: ['three', '@react-three/fiber', '@react-three/drei', 'gsap'],
   },
 })

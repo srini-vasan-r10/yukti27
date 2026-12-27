@@ -15,6 +15,9 @@
     "test:assistant": "node --experimental-strip-types --test supabase/functions/ai-chat/guard_test.ts supabase/functions/ai-chat/holiday_test.ts"
   },
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.1",
     "gsap": "^3.15.0",
     "html2canvas": "^1.4.1",
     "jsbarcode": "^3.12.3",
@@ -24,7 +27,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-helmet-async": "^3.1.0",
-    "tesseract.js": "^6.0.1"
+    "tesseract.js": "^6.0.1",
+    "three": "^0.186.1"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
