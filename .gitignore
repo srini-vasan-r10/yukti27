@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# The results site is built by its own command; Vercel builds it too.
+dist-results
