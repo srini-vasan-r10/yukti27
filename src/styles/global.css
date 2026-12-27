@@ -3775,7 +3775,9 @@ body.yconsole-open .topbar{display:none}
   position:absolute;
   left:6vw;
   bottom:clamp(64px,10vh,112px);
-  width:min(520px,40vw);
+  /* Never wider than the column the hero card leaves free, so the two can never
+     touch at a narrow desktop width. */
+  width:min(520px,calc(88vw - min(680px,58vw) - 28px));
   z-index:2;
 }
 .hero-countdown .cd-band{padding:0;display:block}
