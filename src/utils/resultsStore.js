@@ -83,7 +83,18 @@ function foldRows(events, rows) {
  *
  * sample: read the invented preview file instead of the real source.
  */
-export async function loadResults({ sample = RESULTS_SAMPLE } = {}) {
+/**
+ * Which source a page should read. ?sample=1 asks for the invented preview
+ * file, which the page labels as such; otherwise the site-wide flag decides.
+ */
+function resolveSample(asked) {
+  if (asked !== undefined) return asked
+  const param = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('sample') === '1'
+  return RESULTS_SAMPLE || param
+}
+
+export async function loadResults({ sample } = {}) {
+  sample = resolveSample(sample)
   const base = await readJson(sample ? '/results-sample.json' : '/results.json')
   const events = (Array.isArray(base?.events) ? base.events : []).map(normaliseEvent)
   if (!sample) foldRows(events, await readRows())
@@ -154,7 +165,8 @@ export function sameResults(a, b) {
  * leaves the page alone or, on the very first read, hands back the last good
  * answer this browser held.
  */
-export function subscribeResults({ sample = RESULTS_SAMPLE, intervalMs = 25000, onData } = {}) {
+export function subscribeResults({ sample, intervalMs = 25000, onData } = {}) {
+  sample = resolveSample(sample)
   let stopped = false
   let inFlight = false
 

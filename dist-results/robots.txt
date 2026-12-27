@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://results.yuktitsm.com/sitemap.xml

@@ -251,7 +251,9 @@ body.rc-open .topbar { display: none; }
 }
 
 @media (min-width: 820px) {
-  .rc-head { padding: 22px 24px 14px; }
+  /* The head sits over the same column the cards do. Without this the title
+     and the filters hug the far left of a wide screen while the cards centre. */
+  .rc-head { padding: 22px max(24px, calc((100% - 760px) / 2 + 24px)) 14px; }
   .rc-title { font-size: 38px; }
   .rc-list { max-width: 760px; margin: 0 auto; padding: 6px 24px 0; }
   .rc-card { padding: 22px 22px 18px; }

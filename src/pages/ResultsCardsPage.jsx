@@ -97,7 +97,8 @@ export default function ResultsCardsPage() {
     let stopped = false
     let received = false
     const off = subscribeResults({
-      sample: RESULTS_SAMPLE,
+      // No sample argument: the store decides, so ?sample=1 can ask for the
+      // invented preview file on the results site without a rebuild.
       onData: (next) => {
         if (stopped) return
         received = true
