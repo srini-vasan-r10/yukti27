@@ -42,7 +42,7 @@ function Tiles({ value }) {
   )
 }
 
-export default function FestCountdown({ edition }) {
+export default function FestCountdown({ edition, compact = false, threeUnits = false }) {
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -76,6 +76,30 @@ export default function FestCountdown({ edition }) {
       ? `YUKTI ran ${dates}.`
       : `${units[0].value} days, ${units[1].value} hours, ${units[2].value} minutes to YUKTI, ${dates}.`
 
+  // Phone: the same live numbers as one small pill that floats over the page
+  // instead of a card that takes a row of the hero.
+  if (compact) {
+    return (
+      <section className="cd-pill" aria-label="Countdown to the fest">
+        {over ? (
+          <span className="cd-pill-row">YUKTI ran {dates}</span>
+        ) : running ? (
+          <span className="cd-pill-row">Day {dayNo} of {dayCount}</span>
+        ) : (
+          <span className="cd-pill-row">
+            {units.filter((unit) => unit.key !== 'seconds').map((unit) => (
+              <span key={unit.key}>
+                <b>{pad(unit.value)}</b>
+                <i>{unit.key === 'days' ? 'd' : unit.key === 'hours' ? 'h' : unit.key === 'minutes' ? 'm' : 's'}</i>
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="sr-only" aria-live="off">{spoken}</span>
+      </section>
+    )
+  }
+
   return (
     <section className="cd-band" aria-label="Countdown to the fest">
       <div className="cd-card-wrap">
@@ -91,7 +115,7 @@ export default function FestCountdown({ edition }) {
           </p>
         ) : (
           <div className="cd-clock">
-            {units.map((unit) => (
+            {(threeUnits ? units.filter((unit) => unit.key !== 'seconds') : units).map((unit) => (
               <div className="cd-unit" key={unit.key}>
                 <Tiles value={unit.value} />
                 <span className="cd-label mono">{unit.label}</span>

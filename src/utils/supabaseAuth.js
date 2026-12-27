@@ -106,6 +106,8 @@ export async function hydrateProfile(session) {
       fullName: profile.full_name || session.fullName || '',
       phone: profile.phone || session.phone || '',
       college: profile.college || session.college || '',
+      contactConsent: profile.marketing_consent === true,
+      contactConsentAt: profile.marketing_consent_at || null,
     }
     saveSession(next)
     return next
@@ -172,16 +174,59 @@ export async function verifyEmailCode(email, code) {
   return hydrateProfile(session)
 }
 
-export async function updateProfile(session, { fullName, phone, college }) {
+export async function updateProfile(session, { fullName, phone, college, contactConsent = false }) {
+  // Contact consent is optional and never blocks the save: the account is
+  // written either way, and the timestamp only exists when he ticked the box.
+  const givenAt = contactConsent ? new Date().toISOString() : null
   const res = await fetch(`${AUTH}/user`, {
     method: 'PUT',
     headers: authHeaders(session.access_token),
-    body: JSON.stringify({ data: { full_name: fullName || '', phone: phone || '', college: college || '' } }),
+    body: JSON.stringify({
+      data: {
+        full_name: fullName || '',
+        phone: phone || '',
+        college: college || '',
+        marketing_consent: !!contactConsent,
+        marketing_consent_at: givenAt,
+      },
+    }),
   })
   if (!res.ok) throw await authError(res, 'Could not save your details')
-  const next = { ...session, fullName: fullName || '', phone: phone || '', college: college || '' }
+  const next = {
+    ...session,
+    fullName: fullName || '',
+    phone: phone || '',
+    college: college || '',
+    contactConsent: !!contactConsent,
+    contactConsentAt: givenAt,
+  }
   saveSession(next)
   return next
+}
+
+/**
+ * Copies the account's contact consent onto the dockets that carry its email,
+ * so the console CSV can show who opted in. Best effort on purpose: the signup
+ * has already succeeded by the time this runs, so a failure here never blocks
+ * account creation.
+ */
+export async function saveContactConsent(session, contactConsent) {
+  const email = String((session && session.email) || '').trim().toLowerCase()
+  if (!email) return false
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/set_contact_consent`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${(session && session.access_token) || SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ p_email: email, p_consent: !!contactConsent }),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
 }
 
 /* ── auth ────────────────────────────────────────────────────── */

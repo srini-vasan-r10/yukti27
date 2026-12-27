@@ -437,7 +437,7 @@ export default function RegistrationSection({
     const pending = {
       ...dossier,
       status: 'Pending Payment',
-      paymentMethod: razorpayReady ? 'Razorpay' : 'Pay at the campus desk',
+      paymentMethod: razorpayReady ? 'Razorpay' : 'UPI QR',
     }
 
     const saved = await submitToPostgres(pending)
@@ -712,7 +712,7 @@ export default function RegistrationSection({
                 ? 'Your seats are confirmed. Your delegate pass is on its way to the address you registered with.'
                 : submitted
                   ? 'Your screenshot and UTR are with the committee. Nothing confirms automatically: a committee member opens your proof and marks it verified, and your delegate pass is mailed the moment they do. Keep this reference number.'
-                  : 'We have your details. The fee is still pending, so the seats are held for you at the campus desk.'}
+                  : 'We have your details. Payment is pending verification: pay by UPI QR with your payment code, then upload the screenshot with the UTR. Your pass is mailed once a committee member verifies it.'}
             </p>
 
             <ul className="reg-done-list">

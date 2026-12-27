@@ -3372,8 +3372,8 @@ body.yconsole-open .topbar{display:none}
 
 /* ═══ YUKTI ’27 assistant: floating mascot and its panel ═══ */
 .yassist{
-  position:fixed;right:clamp(14px,2.4vw,28px);bottom:clamp(14px,2.4vw,28px);
-  z-index:320;display:flex;flex-direction:column;align-items:flex-end;gap:12px;
+  position:fixed;inset:0;
+  z-index:320;
   pointer-events:none;
 }
 .yassist > *{pointer-events:auto}
@@ -3419,6 +3419,7 @@ body.yconsole-open .topbar{display:none}
 .yassist.is-open .yassist-halo{display:none}
 
 .yassist-panel{
+  position:absolute;right:clamp(14px,2.4vw,28px);bottom:clamp(14px,2.4vw,28px);
   width:min(372px, calc(100vw - 28px));
   height:min(520px, calc(100dvh - 130px));
   display:flex;flex-direction:column;overflow:hidden;border-radius:18px;
@@ -3652,4 +3653,265 @@ body.yconsole-open .topbar{display:none}
 }
 @media(prefers-reduced-motion:reduce){
   .cd-digit{animation:none}
+}
+
+/* ═══ Sumukha's edge dock ═══
+   Not a disc floating over the page. A narrow tab flush against the right
+   wall, which covers nothing because nothing sits at the very edge. One click
+   slides him out of the wall, a second opens the chat. */
+.yassist-handle{
+  position:absolute;right:0;top:50%;transform:translateY(-50%);
+  width:26px;height:104px;padding:0;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(245,215,127,0.42);border-right:0;
+  border-radius:12px 0 0 12px;
+  background:linear-gradient(200deg,#2b1440,#180c26 70%);
+  color:var(--gold-figure);
+  box-shadow:-6px 0 20px rgba(0,0,0,0.45), inset 1px 0 0 rgba(245,215,127,0.16);
+  transition:transform .18s ease, border-color .18s ease, background .18s ease;
+}
+.yassist-handle:hover,.yassist-handle:focus-visible{
+  transform:translateY(-50%) translateX(-2px);
+  border-color:rgba(245,215,127,0.8);
+  background:linear-gradient(200deg,#361a50,#1d0e2e 70%);
+}
+.yassist-handle:focus-visible{outline:2px solid rgba(245,215,127,0.55);outline-offset:2px}
+.yassist-handle-text{
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
+  font-size:.56rem;letter-spacing:.22em;text-transform:uppercase;
+  writing-mode:vertical-rl;text-orientation:mixed;user-select:none;
+}
+.yassist-summon{
+  position:absolute;right:26px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:0;border:0;background:none;cursor:pointer;
+  animation:yassist-out .26s cubic-bezier(.22,.8,.3,1) both;
+}
+@keyframes yassist-out{
+  from{opacity:0;transform:translateY(-50%) translateX(26px)}
+  to{opacity:1;transform:translateY(-50%) translateX(0)}
+}
+.yassist-summon-disc{
+  position:relative;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;overflow:hidden;
+  color:var(--gold-figure);
+  border:1.5px solid rgba(245,215,127,0.55);
+  background:radial-gradient(circle at 32% 22%, #3a1d55 0%, #1d0f2e 58%, #12081a 100%);
+  box-shadow:0 16px 38px rgba(0,0,0,0.6), 0 0 26px rgba(197,155,60,0.18),
+    inset 0 1px 0 rgba(245,215,127,0.22);
+  transition:transform .18s ease, border-color .18s ease;
+}
+.yassist-summon:hover .yassist-summon-disc,
+.yassist-summon:focus-visible .yassist-summon-disc{
+  transform:translateY(-2px);border-color:rgba(245,215,127,0.85);
+}
+.yassist-summon:focus-visible{outline:none}
+.yassist-summon-label{
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
+  font-size:.56rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--gold);text-align:center;line-height:1;user-select:none;
+}
+@media(max-width:640px){
+  .yassist-handle{width:24px;height:92px}
+  .yassist-summon{right:24px}
+  .yassist-summon-disc{width:76px;height:76px}
+  .yassist-summon-label{font-size:.5rem;letter-spacing:.14em}
+}
+@media(prefers-reduced-motion:reduce){
+  .yassist-summon{animation:none}
+}
+
+/* ═══ Home v4: the flagship names inside the two confluence cards ═══
+   The cards, their gold rules and their type are the live ones. These rows
+   only add the top purses, so the home page never carries the full list. */
+.portal-card-flags{
+  list-style:none;margin:14px 0 0;padding:0;
+  border-top:1px solid rgba(197,155,60,0.20);
+}
+.portal-card-flags li{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  padding:9px 0;border-bottom:1px solid rgba(197,155,60,0.14);
+  font-size:.88rem;line-height:1.35;
+}
+.portal-card-flags li span{color:var(--ink);letter-spacing:.02em;overflow-wrap:anywhere}
+.portal-card-flags li em{
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
+  font-style:normal;font-size:.8rem;color:var(--gold-figure);white-space:nowrap;
+}
+
+/* The hackathon's own status, inside its own strip. Plain text, no dot. */
+.home-hack-status{
+  display:block;margin-top:12px;
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
+  font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--gold-figure);
+}
+@media(max-width:640px){
+  .portal-card-flags li{font-size:.84rem}
+  .home-hack-status{font-size:.6rem;letter-spacing:.1em}
+}
+
+/* ═══ COSMOS BACKDROP ════════════════════════════════════════════════
+   One looping animated WebP of the star field, the nebula blooms and the
+   drifting neural constellation, fixed behind every page. A layer only:
+   no script, no canvas, nothing in the layout, and no clicks. The asset is
+   lazy and low priority, so it is not in the critical path. Under reduced
+   motion the still frame is used instead of the loop.
+   ═══════════════════════════════════════════════════════════════════ */
+.cosmos{
+  position:fixed;
+  inset:0;
+  /* Above the body's own gradient, below the 3D hero layer (1) and main (10),
+     which is the order this page already uses. */
+  z-index:0;
+  overflow:hidden;
+  pointer-events:none;
+  background:#0b0514 url('/cosmos-still.webp') center/cover no-repeat;
+}
+.cosmos img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  opacity:.92;
+}
+@media(prefers-reduced-motion:reduce){
+  .cosmos img{display:none}
+}
+
+/* ═══ HERO COUNTDOWN ═════════════════════════════════════════════════
+   The flip clock moves into the hero's left column, the space the robot hand
+   works in on desktop. The hero stays one screen: the clock is absolutely
+   placed in that column, so it takes no height from the card. On a phone the
+   hero stacks and the clock sits above the card, with no 3D there anyway.
+   ═══════════════════════════════════════════════════════════════════ */
+/* The hero's ambient field ends in a soft dissolve into the page colour
+   instead of a hard edge where the hero stops. Painted under the hero's own
+   content, so the clock, the card and the scroll cue stay untouched. */
+.hero::after{
+  content:"";
+  position:absolute;
+  left:0;right:0;bottom:0;
+  height:clamp(170px,28vh,300px);
+  /* Ends on the page's own colour under the hero (the body radial), not on the
+     cosmos colour, so the hero and the section under it meet without a line. */
+  background:linear-gradient(180deg, rgba(16,7,32,0) 0%, rgba(16,7,32,0.62) 52%, #100720 100%);
+  pointer-events:none;
+  z-index:1;
+}
+.scroll-cue{z-index:3}
+.hero-countdown-pill{display:none}
+.cd-band-phone{display:none}
+.hero-countdown{
+  position:absolute;
+  left:6vw;
+  bottom:clamp(48px,7vh,84px);
+  width:min(540px,40vw);
+  z-index:2;
+}
+.hero-countdown .cd-band{padding:0;display:block}
+.hero-countdown .cd-card-wrap{width:100%;padding:26px 22px 22px}
+.hero-countdown .cd-clock{gap:clamp(8px,1vw,16px)}
+.hero-countdown .cd-tile{font-size:clamp(2rem,3.2vw,3.2rem)}
+
+@media(max-width:900px){
+  /* Phones: the hero stacks. The clock goes full width above the card, four
+     digits on one row, and the card takes the full width below it. */
+  .hero{
+    flex-direction:column;
+    justify-content:center;
+    align-items:stretch;
+    padding:clamp(72px,9.4vh,104px) 6vw clamp(26px,3.4vh,50px);
+    gap:clamp(10px,1.6vh,18px);
+  }
+  .hero-countdown{
+    position:static;
+    transform:none;
+    width:100%;
+    margin:0;
+    order:-1;
+  }
+  .hero-copy{width:100%;max-width:100%;margin:0}
+  /* Phone: the same card, tightened. Less air above the eyebrow, between the
+     digits and their labels, and between the labels and the date line. */
+  .hero-countdown .cd-card-wrap{padding:10px 8px 8px}
+  .hero-countdown .cd-eyebrow{margin:0 0 5px;font-size:.6rem;letter-spacing:.22em}
+  .hero-countdown .cd-unit{gap:3px}
+  .hero-countdown .cd-date{margin:5px 0 0;font-size:.6rem;letter-spacing:.18em}
+  .hero-countdown .cd-clock{
+    display:flex;flex-wrap:nowrap;
+    justify-content:space-between;align-items:flex-start;
+    gap:4px;
+  }
+  .hero-countdown .cd-unit{flex:0 0 auto;gap:5px}
+  .hero-countdown .cd-tiles{gap:3px}
+  .hero-countdown .cd-tile{
+    font-size:clamp(1.3rem,6.2vw,1.95rem);
+    min-width:1.02em;padding:.1em .07em .13em;border-radius:8px;
+  }
+  .hero-countdown .cd-label{font-size:.5rem;letter-spacing:.14em}
+  /* Phone: the countdown card leaves the stack. The card is the hero on its
+     own, and the clock becomes one small pill floating over the page. */
+  .hero-countdown{display:none}
+  /* Floating overlay, not part of the stack: it stays pinned to the bottom
+     right of the screen and never takes width from the card. */
+  .hero-countdown-pill{
+    display:block;
+    position:fixed;
+    right:14px;
+    bottom:12px;
+    z-index:20;
+    max-width:calc(100% - 28px);
+  }
+  .cd-pill{
+    display:inline-flex;
+    align-items:center;
+    padding:11px 17px;
+    border-radius:999px;
+    border:1px solid rgba(197,155,60,0.62);
+    background:rgba(20,9,29,0.96);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    color:var(--gold-figure);
+    font-family:'Cinzel',serif;
+    font-size:.98rem;
+    letter-spacing:.02em;
+    box-shadow:0 10px 26px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,242,166,0.14);
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+    box-sizing:border-box;
+    max-width:100%;
+  }
+  .cd-pill-row{white-space:nowrap}
+  .cd-pill b{font-weight:700;font-size:1.02rem;text-shadow:0 0 18px rgba(245,215,127,0.35)}
+  .cd-pill i{font-style:normal;font-size:.72rem;color:#cfc3e4;margin:0 9px 0 1px;letter-spacing:.06em}
+  .cd-pill span:last-child i{margin-right:0}
+  .hero::after{
+    height:clamp(140px,22vh,230px);
+    background:linear-gradient(180deg, rgba(12,5,25,0) 0%, rgba(12,5,25,0.62) 52%, #0c0519 100%);
+  }
+}
+
+/* Narrow phones: the card gives back a little height so the floating pill sits
+   clear of its bottom edge. */
+@media(max-width:380px){
+  /* Narrow phones: the card starts a little higher and the pill is a touch
+     smaller, so the pill floats clear of the card's bottom edge. */
+  .hero{padding-top:44px !important;padding-bottom:16px !important}
+  .hero-copy{padding:1.1rem 1rem !important}
+  .hero-countdown-pill{bottom:10px}
+}
+
+/* Phone: the countdown is its own band under the hero, in normal flow. Days,
+   hours and minutes only, with the card's own surfaces and gold accents. */
+@media(max-width:900px){
+  .cd-band-phone{display:block}
+  .cd-band-phone .cd-band{padding:0 6vw 26px;display:block}
+  .cd-band-phone .cd-card-wrap{width:100%;padding:22px 18px 20px}
+  .cd-band-phone .cd-eyebrow{margin:0 0 14px;font-size:.66rem;letter-spacing:.26em}
+  .cd-band-phone .cd-clock{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .cd-band-phone .cd-unit{gap:8px}
+  .cd-band-phone .cd-tiles{gap:5px}
+  .cd-band-phone .cd-tile{font-size:clamp(2.1rem,10vw,2.9rem);border-radius:10px}
+  .cd-band-phone .cd-label{font-size:.6rem;letter-spacing:.18em}
+  .cd-band-phone .cd-date{margin:14px 0 0;font-size:.66rem;letter-spacing:.18em}
 }

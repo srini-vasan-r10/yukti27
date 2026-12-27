@@ -28,7 +28,6 @@ import GlitchZone from './components/GlitchZone'
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import FestCountdown from './components/FestCountdown'
-import HomeV3 from './home-v3/HomeV3'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides, loadEvents, EVENTS } from './utils/eventsStore'
@@ -55,6 +54,11 @@ const AI_CHAT_PATH = '/yk27-chat-9c4d7e12'
 // committee sign-in before it shows a result. Change this line (plus the
 // robots.txt line and the Vercel header rule) to move it.
 const WINNERS_PATH = '/yk27-results-5f3a91c7'
+
+/** ₹20,000 -> 20000, for ranking the purses. */
+function purseValue(text) {
+  return Number(String(text || '').replace(/[^0-9]/g, '')) || 0
+}
 
 function pageFromLocation() {
   const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
@@ -92,6 +96,9 @@ function HomeHackStrip({ onEnter, onBrief }) {
           <GlitchText as="strong" className="home-hack-title" text="HACKATHON" />
           <span className="home-hack-sub">
             AI for Business Reinvention · teams of 2&ndash;3 · open to engineering students
+          </span>
+          <span className="home-hack-status">
+            {REGISTRATION_OPEN ? 'Registration open' : 'Registration closed'} &middot; 12 hours &middot; 29 January 2027
           </span>
         </div>
         <div className="home-hack-strip-side">
@@ -422,6 +429,15 @@ export default function App() {
       const natural = copy.offsetHeight
       if (!avail || !natural) return
       if (natural > avail) copy.style.zoom = String(Math.max(0.62, Math.round((avail / natural) * 1000) / 1000))
+      // The countdown sits at the foot of the left column, on the same baseline
+      // as the card's bottom edge, so the two blocks close on one line.
+      const clock = document.querySelector('.hero-countdown')
+      if (clock) {
+        const heroBox = hero.getBoundingClientRect()
+        const copyBox = copy.getBoundingClientRect()
+        const gap = Math.round(heroBox.bottom - copyBox.bottom)
+        if (gap > 0) clock.style.bottom = `${gap}px`
+      }
     }
     fitHero()
     const settle = setTimeout(fitHero, 500)
@@ -434,15 +450,19 @@ export default function App() {
 
   return (
     <>
+      {/* The ambient field: one looping image, fixed under everything, no
+          script and nothing in the layout. It takes no clicks. */}
+      {currentPage !== 'console' && currentPage !== 'volunteerverify' && (
+        <div className="cosmos" aria-hidden="true">
+          <img src="/cosmos-loop.webp" alt="" loading="lazy" decoding="async" fetchPriority="low" />
+        </div>
+      )}
       <PageGlitch />
       <div className="progress" id="progress-bar"></div>
 
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
-      {/* The Christmas atmosphere: snow and the odd sleigh, both behind the
-          page content. Never on the hidden rooms or the console. */}
-      {CHRISTMAS_EDITION && !['pass', 'passview', 'aichat', 'stage', 'console', 'volunteerverify', 'sponsorship'].includes(currentPage) && (
-        <ChristmasSnow />
-      )}
+      {/* The Christmas snow layer is off: he asked for no falling particles
+          during the redesign. The component stays for a season that wants it. */}
 
       {currentPage !== 'pass' && currentPage !== 'aichat' && (
         <div id="webgl-container">
@@ -907,20 +927,188 @@ export default function App() {
         </div>
       )}
 
+      {/* ── HOMEPAGE: Dedicated Hero Banner, Prizes worth ₹3,50,000 & Infinite Marquee ── */}
       {currentPage === 'home' && (
         <main>
-          <HomeV3
-            edition={edition}
-            counts={counts}
-            managementEvents={MANAGEMENT_EVENTS}
-            culturalEvents={CULTURAL_EVENTS}
-            registrationOpen={REGISTRATION_OPEN}
-            onRegister={() => navigateTo('portal')}
-            onHackathon={enterHackathon}
-            onHackathonBrief={openHackathonBrief}
-            onNavigate={navigateTo}
-          />
-        </main>
+          {/* ═══ SCENE 01: HERO BANNER ═══ */}
+          <section className="hero" id="home">
+            {/* The countdown lives in the hero's left column, in the space the
+                robot hand works in on desktop. The band that used to sit under
+                the hero is gone. */}
+            <div className="hero-countdown">
+              <FestCountdown edition={edition} />
+            </div>
+
+            <div className="hero-copy">
+              <div className="eyebrow mono">
+                Thiagarajar School of Management (TSM) · Madurai
+              </div>
+
+              <div className="hero-titles-wrap">
+                <RobotHandWriter />
+                <div className="hero-theme-clean-subtitle">
+                  <div className="theme-super-title">{edition.theme}</div>
+                  <div className="theme-tagline-text mono">{edition.tagline}</div>
+                </div>
+              </div>
+
+              <div className="theme-headline-badge mono">
+                {editionBadge(edition)}
+              </div>
+
+              <div className="hero-prize" role="note" aria-label={`Total prize pool: ${rupees(edition.prize_pool)}`}>
+                <div className="hero-prize-label mono">Total prize pool</div>
+                <div className="hero-prize-figure"><span className="hero-prize-currency">₹</span>{rupees(edition.prize_pool).slice(1)}</div>
+                <div className="hero-prize-foot mono">Across {counts.total} arenas · {counts.man} management · {counts.cul} cultural</div>
+              </div>
+
+              <p className="hero-sub">{edition.hero_sub}</p>
+
+              {/* Primary Call-to-Action Buttons */}
+              <div className="hero-actions">
+                <button className="btn" onClick={() => navigateTo('portal')}>
+                  {edition.cta_primary}
+                </button>
+                <button className="btn ghost" onClick={() => navigateTo('management')}>
+                  Management Events (11)
+                </button>
+                <button className="btn ghost" onClick={() => navigateTo('cultural')}>
+                  Cultural Tracks (10)
+                </button>
+              </div>
+
+              <div className="hero-meta">
+                <div><span className="mono">Theme</span><strong>{edition.theme}</strong></div>                <div><span className="mono">Dates</span><strong>{datesLong(edition)}</strong></div>
+                <div><span className="mono">Campus</span><strong>TSM · Madurai</strong></div>
+              </div>
+
+            </div>
+
+            <div className="scroll-cue"><span></span>Scroll to explore the summit</div>
+            <div className="side-note">INNOVATION · CULTURE · LEADERSHIP</div>
+          </section>
+          {/* Phone only: the countdown as its own band directly under the hero. */}
+          <div className="cd-band-phone">
+            <FestCountdown edition={edition} threeUnits />
+          </div>
+
+
+          {/* ═══ LOGGED-IN PARTICIPANT EVENT REGISTRATION CARD ═══ */}
+          {userSession && (
+            <section className="section" style={{ paddingTop: '20px', paddingBottom: '20px' }}>
+              <div className="about-frosted-container" style={{ maxWidth: '920px', margin: '0 auto', padding: '28px 32px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+                  <div>
+                    <span className="mono gold">WELCOME, {userSession.fullName || userSession.email}</span>
+                    <h2 style={{ margin: '4px 0 0', fontSize: '1.5rem' }}>Quick Event Registration</h2>
+                  </div>
+                  <button
+                    className="btn ghost"
+                    style={{ padding: '6px 14px', fontSize: '0.75rem' }}
+                    onClick={() => {
+                      localStorage.removeItem('yukti_user_session')
+                      setUserSession(null)
+                    }}
+                  >
+                    Sign Out
+                  </button>
+                </div>
+                <p style={{ color: '#cbd5e1', fontSize: '0.88rem', marginBottom: '18px' }}>
+                  Select any Management, Cultural, or Hackathon arena below to join and add it to your Digital Pass.
+                </p>
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <select
+                    className="portal-input"
+                    style={{ flex: 1, minWidth: '240px', background: '#14091d', color: '#fff' }}
+                    value={quickJoinEvent}
+                    onChange={(e) => setQuickJoinEvent(e.target.value)}
+                  >
+                    <option value="">-- Select an Event to Join --</option>
+                    {[...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS].map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.title} ({ev.domain || ev.category}) · {ev.teamSize}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      if (!REGISTRATION_OPEN) return
+                      if (!quickJoinEvent) {
+                        navigateTo('portal')
+                        return
+                      }
+                      localStorage.setItem('yukti_preselected_event', quickJoinEvent)
+                      navigateTo('portal')
+                    }}
+                  >
+                    Join Selected Event →
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+                    <section className="section section-dark">
+            <div className="section-head reveal in">
+              <div>
+                <div className="mono">The Two Confluences</div>
+                <h2>
+                  Command or <span className="gold">Spectacle.</span>
+                </h2>
+              </div>
+              <p className="section-intro">
+                Choose your battleground. YUKTI ’27 separates its rigorous management arenas from its electrifying cultural spectacles into two dedicated confluences.
+              </p>
+            </div>
+
+            <div className="home-dual-cards-grid">
+              <div className="home-arena-portal-card" onClick={() => navigateTo('management')}>
+                <div className="portal-card-top">
+                  <span className="mono gold">TRACK DOMAIN 01</span>
+                  <h3>Management Arenas</h3>
+                  <p>Eleven arenas testing operational stress, quant valuation, brand resurgence, human systems and best-manager leadership.</p>
+                  <ul className="portal-card-flags">
+                    {[...MANAGEMENT_EVENTS].sort((a, b) => purseValue(b.prizes) - purseValue(a.prizes)).slice(0, 3).map((ev) => (
+                      <li key={ev.id}>
+                        <span>{ev.title}</span>
+                        <em>{ev.prizes}</em>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="portal-card-foot">
+                  <span>Explore 11 Management Events</span>
+                </div>
+              </div>
+
+              <div className="home-arena-portal-card" onClick={() => navigateTo('cultural')}>
+                <div className="portal-card-top">
+                  <span className="mono gold">TRACK DOMAIN 02</span>
+                  <h3>Cultural Confluence</h3>
+                  <p>Ten cultural tracks spanning runway haute couture, battle of the bands, photojournalism, thematic dance and street drama.</p>
+                  <ul className="portal-card-flags">
+                    {[...CULTURAL_EVENTS].sort((a, b) => purseValue(b.prizes) - purseValue(a.prizes)).slice(0, 3).map((ev) => (
+                      <li key={ev.id}>
+                        <span>{ev.title}</span>
+                        <em>{ev.prizes}</em>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="portal-card-foot">
+                  <span>Explore 10 Cultural Tracks</span>
+                </div>
+              </div>
+            </div>
+
+            {/* The hackathon gets its own band rather than a third card: it is
+                not one of the management arenas and never reads as one. */}
+            <HomeHackStrip onEnter={enterHackathon} onBrief={openHackathonBrief} />
+          </section>
+
+
+                  </main>
       )}
 
       {/* ── Creative High-Impact Global Footer (Hidden on pass page & receipt modal) ── */}

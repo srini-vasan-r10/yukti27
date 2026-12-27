@@ -18,6 +18,7 @@ import {
   requestEmailCode,
   verifyEmailCode,
   updateProfile,
+  saveContactConsent,
   hydrateProfile,
   cancelDocket,
   signIn,
@@ -84,6 +85,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const [code, setCode] = useState('')
   const [cooldown, setCooldown] = useState(0)
   const [fullName, setFullName] = useState('')
+  const [contactConsent, setContactConsent] = useState(false)
   const [phone, setPhone] = useState('')
   const [college, setCollege] = useState('')
   const [busy, setBusy] = useState(false)
@@ -235,7 +237,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     if (!fullName.trim() || !phone.trim()) { setError('Name and phone are required.'); return }
     setBusy(true)
     try {
-      const next = await updateProfile(pending, { fullName, phone, college })
+      const next = await updateProfile(pending, { fullName, phone, college, contactConsent })
+      // Never blocks: the account is saved first, this only stamps the dockets.
+      saveContactConsent(next, contactConsent).catch(() => {})
       setPending(null)
       setSession(next)
       setStep('email')
@@ -743,6 +747,28 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                 <input id="dl-college" style={fieldStyle} value={college} onChange={(e) => setCollege(e.target.value)} placeholder="Your college" />
               </div>
             </div>
+            <label
+              htmlFor="dl-consent"
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '10px',
+                margin: '0 0 18px',
+                color: '#cbd5e1',
+                fontSize: '0.82rem',
+                lineHeight: 1.55,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                id="dl-consent"
+                type="checkbox"
+                checked={contactConsent}
+                onChange={(e) => setContactConsent(e.target.checked)}
+                style={{ marginTop: '3px', width: '16px', height: '16px', accentColor: '#C59B3C', flex: '0 0 auto' }}
+              />
+              <span>I'm okay to be contacted in the future (regarding certifications, awards, marketing and event updates)</span>
+            </label>
             <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={busy}>
               {busy ? 'Saving…' : 'Save and continue'}
             </button>

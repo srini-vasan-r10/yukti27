@@ -109,6 +109,8 @@ function HologramFace() {
 
 export default function YuktiAssistant() {
   const [open, setOpen] = useState(false)
+  // Step one of the dock: the mascot is out of the wall, the chat is not open.
+  const [summoned, setSummoned] = useState(false)
 
   // The bell's Ask Sumukha row opens the panel through this event.
   useEffect(() => {
@@ -302,20 +304,33 @@ export default function YuktiAssistant() {
         </div>
       )}
 
-      <div className="yassist-fab">
+      {!open && (
         <button
           type="button"
-          className="yassist-launch"
-          onClick={() => setOpen((v) => !v)}
-          aria-label={open ? 'Close Ask Sumukha' : 'Open Ask Sumukha'}
-          aria-expanded={open}
+          className="yassist-handle"
+          onClick={() => setSummoned((v) => !v)}
+          aria-expanded={summoned}
+          aria-label={summoned ? 'Put Sumukha away' : 'Bring out Sumukha, the YUKTI assistant'}
+          title={summoned ? 'Put Sumukha away' : 'Ask Sumukha'}
+        >
+          <span className="yassist-handle-text">Sumukha</span>
+        </button>
+      )}
+
+      {!open && summoned && (
+        <button
+          type="button"
+          className="yassist-summon"
+          onClick={() => setOpen(true)}
+          aria-label="Open the Ask Sumukha chat"
           title="Ask Sumukha"
         >
-          <span className="yassist-halo" aria-hidden="true" />
-          <HologramFace />
+          <span className="yassist-summon-disc">
+            <HologramFace />
+          </span>
+          <span className="yassist-summon-label">Ask Sumukha</span>
         </button>
-        <span className="yassist-label">Ask Sumukha</span>
-      </div>
+      )}
     </div>
   )
 }

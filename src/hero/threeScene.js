@@ -110,7 +110,17 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         const modelW = (size.x * normScale) || 1
         let robotScale = (0.42 * viewHeight) / modelH
         const copyEl = document.querySelector('.hero-copy')
-        const copyLeft = copyEl ? copyEl.getBoundingClientRect().left : 0
+        const copyRect = copyEl ? copyEl.getBoundingClientRect() : null
+        const copyLeft = copyRect ? copyRect.left : 0
+        // The left column runs from the card's top edge down to the clock at the
+        // bottom. The robot takes the upper part of that band and the clock sits
+        // at its foot, so the two never overlap and neither crosses the hero.
+        const clockEl = document.querySelector('.hero-countdown')
+        const clockRect = clockEl ? clockEl.getBoundingClientRect() : null
+        const vhPx = window.innerHeight || 900
+        const bandTop = (copyRect ? copyRect.top : vhPx * 0.18) + 14
+        const bandBottom = (clockRect ? clockRect.top : vhPx * 0.72) - 34
+        const bandPx = Math.max(140, bandBottom - bandTop)
         // Any real column to the left of the card is enough to fit him into: at
         // 45% a narrower desktop-mode phone got no column and he was clipped.
         const sideBySide = copyLeft > window.innerWidth * 0.26
@@ -130,6 +140,12 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           const maxX = cardLeftWorld - halfSpan - MARGIN
           const centreX = leftWorld + freeWidth * 0.56
           wrapper.position.x = minX <= maxX ? Math.min(Math.max(centreX, minX), maxX) : (leftWorld + cardLeftWorld) / 2
+          // Smaller than the old hero figure, and centred in the free band above
+          // the clock. The band's px height is converted at the robot's own depth.
+          const targetWorldH = Math.min(0.34 * viewHeight, (bandPx * 0.92 * viewHeight) / vhPx)
+          robotScale = Math.min(robotScale, targetWorldH / modelH)
+          const centrePx = bandTop + bandPx / 2
+          wrapper.position.y = (0.5 - centrePx / vhPx) * viewHeight
         }
         wrapper.scale.setScalar(robotScale)
         wrapper.rotation.y = 0.5
