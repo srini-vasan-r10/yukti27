@@ -3915,3 +3915,20 @@ body.yconsole-open .topbar{display:none}
   .cd-band-phone .cd-label{font-size:.6rem;letter-spacing:.18em}
   .cd-band-phone .cd-date{margin:14px 0 0;font-size:.66rem;letter-spacing:.18em}
 }
+
+/* Copy this arena's own link, quietly, in the card's own head. */
+.share-arena-link{
+  margin-left:auto;
+  padding:0;
+  background:none;
+  border:0;
+  color:var(--gold-figure);
+  font:.62rem 'DM Mono',monospace;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  cursor:pointer;
+  opacity:.8;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.share-arena-link:hover{opacity:1}

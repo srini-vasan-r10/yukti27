@@ -64,6 +64,13 @@ function pageFromLocation() {
   const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
   if (path === AI_CHAT_PATH) return 'aichat'
   if (path === '/') return 'home'
+  // A shared arena link lands on the arena's own card on its events page.
+  if (path.startsWith('/arena/')) {
+    const id = path.replace('/arena/', '').replace(/\/+$/, '')
+    const ev = [...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS].find((e) => e.id === id)
+    if (ev) return ev.type === 'cul' ? 'cultural' : 'management'
+    return 'management'
+  }
   if (path.includes('management')) return 'management'
   if (path.includes('cultural')) return 'cultural'
   if (path.includes('register') || path.includes('portal') || path.includes('login')) return REGISTRATION_OPEN ? 'portal' : 'home'
@@ -253,6 +260,11 @@ export default function App() {
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
       else if (path.startsWith('/p/')) setCurrentPage('passview')
       else if (path.includes('pass')) setCurrentPage('pass')
+      else if (path.startsWith('/arena/')) {
+        const arenaId = path.replace('/arena/', '').replace(/\/+$/, '')
+        const arenaEv = [...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS].find((e) => e.id === arenaId)
+        setCurrentPage(arenaEv && arenaEv.type === 'cul' ? 'cultural' : 'management')
+      }
       else setCurrentPage('404')
     }
 
@@ -296,6 +308,19 @@ export default function App() {
     })
     return () => { cancelled = true }
   }, [])
+
+  // A shared /arena/<id> link opens the arena's own card, not the top of the page.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const path = window.location.pathname.toLowerCase()
+    if (!path.startsWith('/arena/')) return undefined
+    const id = path.replace('/arena/', '').replace(/\/+$/, '')
+    const t = setTimeout(() => {
+      const el = document.getElementById(id)
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 400)
+    return () => clearTimeout(t)
+  }, [currentPage])
 
   const navigateTo = (pageId) => {
     // Every route into registration goes through here. While the flag is off
