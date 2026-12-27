@@ -3771,14 +3771,29 @@ body.yconsole-open .topbar{display:none}
 /* The clock is its own card in the hero's left column, under the mascot, so the
    first screen carries both. It never overlaps the card on the right or the
    scroll cue under it. */
-.hero-countdown{
+/* The hero's left column: crest above, clock under it, both inside the fold and
+   never wider than the space the hero card leaves free. */
+.hero-left{
   position:absolute;
   left:6vw;
-  bottom:clamp(64px,10vh,112px);
-  /* Never wider than the column the hero card leaves free, so the two can never
-     touch at a narrow desktop width. */
+  top:50%;
+  transform:translateY(-50%);
   width:min(520px,calc(88vw - min(680px,58vw) - 28px));
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(14px,2.6vh,28px);
   z-index:2;
+}
+.hero-crest{
+  width:clamp(150px,15vw,230px);
+  height:auto;
+  display:block;
+  filter:drop-shadow(0 18px 40px rgba(0,0,0,0.55));
+}
+.hero-countdown{
+  width:100%;
 }
 .hero-countdown .cd-band{padding:0;display:block}
 .hero-countdown .cd-card-wrap{width:100%;padding:clamp(12px,1.8vh,20px) clamp(16px,2vw,26px)}
@@ -3799,9 +3814,9 @@ body.yconsole-open .topbar{display:none}
     padding:clamp(72px,9.4vh,104px) 6vw clamp(26px,3.4vh,50px);
     gap:clamp(10px,1.6vh,18px);
   }
-  /* On a phone the clock leaves the absolute column and sits in the stack
-     below the content card, three units wide. */
-  .hero-countdown{display:none}
+  /* On a phone the left column is gone; the clock sits in the stack below the
+     content card, three units wide. */
+  .hero-left{display:none}
   .hero-copy{width:100%;max-width:100%;margin:0}
   /* Floating overlay, not part of the stack: it stays pinned to the bottom
      right of the screen and never takes width from the card. */

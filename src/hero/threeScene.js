@@ -81,8 +81,11 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
     // Set once the model is in: steps the robot's walk. Declared out here so the
     // render loop can call it without knowing anything about the clips.
     let walkStep = null
+    // The mascot is out of the home hero (27 Dec 2026). The star field and the
+    // core stay as the page's backdrop, and the model is never fetched.
+    const HERO_ROBOT = false
     const gltfLoader = new GLTFLoader()
-    gltfLoader.load(
+    if (HERO_ROBOT) gltfLoader.load(
       '/animated-robot.glb',
       (gltf) => {
         const model = gltf.scene

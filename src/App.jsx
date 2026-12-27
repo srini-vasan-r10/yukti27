@@ -949,11 +949,14 @@ export default function App() {
         <main>
           {/* ═══ SCENE 01: HERO BANNER ═══ */}
           <section className="hero" id="home">
-            {/* The countdown is its own card in the hero's left column, under the
-                mascot, so it is on the first screen. On a phone it sits below the
-                content card, still inside the hero. */}
-            <div className="hero-countdown">
-              <FestCountdown edition={edition} />
+            {/* The hero's left column: the YUKTI crest, large, with the countdown
+                directly under it. No mascot there any more. On a phone this column
+                is not shown; the clock sits below the card instead. */}
+            <div className="hero-left">
+              <img className="hero-crest" src="/yukti-logo.webp" alt="YUKTI ’27 crest" width="1019" height="1019" />
+              <div className="hero-countdown">
+                <FestCountdown edition={edition} />
+              </div>
             </div>
 
             <div className="hero-copy">
