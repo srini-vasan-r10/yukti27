@@ -131,6 +131,9 @@ export default function RegistrationSection({
   // team details. They used to be one page, and the details sat below a long
   // arena list where nobody scrolled to them.
   const [screen, setScreen] = useState('arenas')
+  // Search lives here and only here: the arena list page is the one place it
+  // makes sense to look for an arena by name.
+  const [arenaQuery, setArenaQuery] = useState('')
 
   const [form, setForm] = useState({
     name: delegate?.fullName || '',
@@ -217,6 +220,18 @@ export default function RegistrationSection({
   }
   const managementList = useMemo(() => eligibleFirst(MANAGEMENT_REGISTRATION_EVENTS), [courseChosen, form.course, form.year])
   const culturalList = useMemo(() => eligibleFirst(CULTURAL_REGISTRATION_EVENTS), [courseChosen, form.course, form.year])
+  const query = arenaQuery.trim().toLowerCase()
+  const matchesArena = (event) => {
+    if (!query) return true
+    return [event.title, event.domain, event.printedDomain, event.id, event.shortDesc]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+      .includes(query)
+  }
+  const shownManagement = query ? managementList.filter(matchesArena) : managementList
+  const shownCultural = query ? culturalList.filter(matchesArena) : culturalList
+  const shownCount = shownManagement.length + shownCultural.length
 
   // isBookable is the guard: the hackathon can never sit in a docket, however
   // the id arrived - a click, a saved docket being edited, or a link elsewhere
@@ -821,11 +836,41 @@ export default function RegistrationSection({
                   </p>
                 </div>
               )}
-              <div className="reg-track mono">Management events &middot; 11</div>
-              <div className="reg-event-grid">{managementList.map(renderEventCard)}</div>
+              <div style={{ margin: '0 0 18px' }}>
+                <label className="mono" htmlFor="arena-search" style={{ display: 'block', fontSize: '0.66rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#cbb9a0', marginBottom: '8px' }}>
+                  Find an arena
+                </label>
+                <input
+                  id="arena-search"
+                  className="portal-input"
+                  type="search"
+                  value={arenaQuery}
+                  onChange={(e) => setArenaQuery(e.target.value)}
+                  placeholder="Search by name or domain, for example FINTORUM or dance"
+                  autoComplete="off"
+                />
+                {query && (
+                  <p style={{ color: '#94a3b8', fontSize: '0.76rem', margin: '8px 0 0' }}>
+                    {shownCount === 0
+                      ? 'No arena matches that. Clear the box to see all 21.'
+                      : `${shownCount} arena${shownCount === 1 ? '' : 's'} match. Clear the box to see all 21.`}
+                  </p>
+                )}
+              </div>
 
-              <div className="reg-track mono">Cultural tracks &middot; 10</div>
-              <div className="reg-event-grid">{culturalList.map(renderEventCard)}</div>
+              {shownManagement.length > 0 && (
+                <>
+                  <div className="reg-track mono">Management events &middot; {shownManagement.filter(isBookable).length}</div>
+                  <div className="reg-event-grid">{shownManagement.map(renderEventCard)}</div>
+                </>
+              )}
+
+              {shownCultural.length > 0 && (
+                <>
+                  <div className="reg-track mono">Cultural tracks &middot; {shownCultural.filter(isBookable).length}</div>
+                  <div className="reg-event-grid">{shownCultural.map(renderEventCard)}</div>
+                </>
+              )}
             </div>
             )}
 
