@@ -1,18 +1,10 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS, HACKATHON_EVENT } from './utils/confluenceData'
+import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
+import ChristmasSnow from './components/ChristmasSnow'
 import SponsorshipPage from './pages/SponsorshipPage'
-import ArenaExplorer from './components/ArenaExplorer'
-import NeuralBackdrop from './components/NeuralBackdrop'
-import CommandPalette, { paletteKeyLabel } from './components/CommandPalette'
-import AmbientLight from './components/AmbientLight'
-import VenueMap from './components/VenueMap'
-import ShareCard from './components/ShareCard'
-import EventFinder from './components/EventFinder'
-import FestBoard from './components/FestBoard'
-import { venueMapVisible } from './utils/featureFlags'
-import { festBoardVisible } from './utils/festMode'
-import useHeroScroll from './hooks/useHeroScroll'
+import { CHRISTMAS_EDITION } from './utils/edition'
+import initThreeScene from './hero/threeScene'
 import { REGISTRATION_OPEN } from './utils/featureFlags'
 const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
 const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
@@ -36,7 +28,6 @@ import GlitchZone from './components/GlitchZone'
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import FestCountdown from './components/FestCountdown'
-import HackathonPill from './components/HackathonPill'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides, loadEvents, EVENTS } from './utils/eventsStore'
@@ -120,14 +111,6 @@ function HomeHackStrip({ onEnter, onBrief }) {
   )
 }
 
-/** First word of the delegate's name, for the hero greeting. */
-function greetName(session) {
-  const raw = String(session?.fullName || session?.email || '').trim()
-  if (!raw) return 'delegate'
-  const first = raw.split(/[\s@._-]+/)[0]
-  return first.charAt(0).toUpperCase() + first.slice(1)
-}
-
 export default function App() {
   // The edition the site is pointing at: number, dates, theme, prize, copy.
   const edition = useEdition()
@@ -139,6 +122,7 @@ export default function App() {
     hack: EVENTS.filter((e) => e.id === 'hackathon-nexus' && !e.archived).length,
   }
   counts.total = counts.man + counts.cul + counts.hack
+  const canvasRef = useRef(null)
   const [currentPage, setCurrentPage] = useState(pageFromLocation) // 'home' | 'management' | 'cultural' | 'portal' | 'sponsors' | '404'
   // The hidden routes are resolved from the database after mount; the 404 page
   // waits for that answer so a console deep link never flashes it.
@@ -169,6 +153,38 @@ export default function App() {
     }
   })
   const unseenCount = notifications.filter((n) => !seenBell.includes(n.id)).length
+
+  // Development only: ?scroll=hackathon brings a section into frame, so the
+  // clean state can be captured without the effect being forced open.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const where = new URLSearchParams(window.location.search).get('scroll')
+    if (!where) return
+    document.documentElement.style.scrollBehavior = 'auto'
+    // The 3D hero canvas repaints over a scrolled page in a headless capture, so
+    // it is taken out of the frame for the shot. Capture only.
+    document.querySelectorAll('canvas.hero-canvas').forEach((el) => {
+      el.style.display = 'none'
+    })
+    // A headless capture of this page does not repaint over a scroll, so the
+    // sections above the target are taken out of the layout instead and the
+    // target lands at the top of the frame. Capture only.
+    const bring = () => {
+      const target = document.getElementById(where)
+      if (!target) return
+      let node = target
+      while (node && node.parentElement && node.parentElement !== document.body) {
+        let sibling = node.previousElementSibling
+        while (sibling) {
+          sibling.style.display = 'none'
+          sibling = sibling.previousElementSibling
+        }
+        node = node.parentElement
+      }
+      window.scrollTo(0, 0)
+    }
+    ;[300, 900, 1600, 2400, 3200].forEach((ms) => setTimeout(bring, ms))
+  }, [])
 
   // Development only: ?bell=1 opens the bell so the panel can be captured.
   useEffect(() => {
@@ -340,9 +356,53 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  // ── Scroll-driven hero (see hero-v2.css) ───────────────────
-  // Publishes --hero-p for the home hero only; subpages leave it unset.
-  useHeroScroll(currentPage === 'home')
+  // ── Three.js Persistent 3D Background Engine ────────────────
+  // Phones get no 3D engine at all, so neither the models nor the three.js
+  // chunk are ever downloaded there. On desktop the engine is imported after
+  // the page has painted, so it sits off the critical path and out of the
+  // entry bundle entirely.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return undefined
+    // The gate follows the layout, not the device: whenever the wide hero is
+    // what renders, the robot loads and animates, even on a phone browsing in
+    // desktop mode. Only the stacked phone layout, which is the card on its
+    // own, skips the engine and the model.
+    if (window.innerWidth <= 820) return undefined
+
+    let cancelled = false
+    let dispose = null
+
+    const start = () => {
+      if (cancelled) return
+      Promise.all([
+        import('three'),
+        import('three/examples/jsm/loaders/GLTFLoader.js'),
+      ])
+        .then(([THREE, gltf]) => {
+          if (cancelled) return
+          dispose = initThreeScene({ THREE, GLTFLoader: gltf.GLTFLoader, canvas })
+        })
+        .catch((err) => console.warn('3D engine not loaded:', err))
+    }
+
+    // After the hero has painted: idle time if the browser offers it.
+    const kick = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(start, { timeout: 2500 })
+      } else {
+        setTimeout(start, 800)
+      }
+    }
+    if (document.readyState === 'complete') kick()
+    else window.addEventListener('load', kick, { once: true })
+
+    return () => {
+      cancelled = true
+      window.removeEventListener('load', kick)
+      if (dispose) dispose()
+    }
+  }, [])
 
   // ── Hero fit (desktop) ─────────────────────────────────────
   // The vh-based rules in the stylesheet compact the hero card, but a laptop
@@ -373,16 +433,22 @@ export default function App() {
 
   return (
     <>
-      <CommandPalette
-        onNavigate={navigateTo}
-        arenas={[...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS, ...(HACKATHON_EVENT ? [HACKATHON_EVENT] : [])]}
-      />
-      <AmbientLight />
-      <ShareCard session={userSession} />
       <PageGlitch />
       <div className="progress" id="progress-bar"></div>
 
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
+      {/* The Christmas atmosphere: snow and the odd sleigh, both behind the
+          page content. Never on the hidden rooms or the console. */}
+      {CHRISTMAS_EDITION && !['pass', 'passview', 'aichat', 'stage', 'console', 'volunteerverify', 'sponsorship'].includes(currentPage) && (
+        <ChristmasSnow />
+      )}
+
+      {currentPage !== 'pass' && currentPage !== 'aichat' && (
+        <div id="webgl-container">
+          <canvas ref={canvasRef} className="hero-canvas" aria-label="3D Strategic Universe Canvas" />
+        </div>
+      )}
+
       {/* ── Header ───────────────────────────────────────────── */}
       <header className="topbar">
         <a className="brand" href="/" onClick={(e) => { e.preventDefault(); navigateTo('home') }}>
@@ -441,18 +507,6 @@ export default function App() {
           */}
 
           {/* Mobile-only menu CTA */}
-          {menuOpen && (
-            <button
-              className="btn ghost"
-              style={{ marginTop: '14px', width: '100%' }}
-              onClick={() => {
-                setMenuOpen(false)
-                window.dispatchEvent(new Event('yukti:open-assistant'))
-              }}
-            >
-              Ask Sumukha
-            </button>
-          )}
           {menuOpen && (
             <button
               className="btn"
@@ -617,19 +671,6 @@ export default function App() {
             )}
           </div>
 
-          <button
-            type="button"
-            className="topbar-search"
-            aria-label="Search YUKTI"
-            title={'Search events and pages (' + paletteKeyLabel() + ')'}
-            onClick={() => window.dispatchEvent(new Event('yukti:palette'))}
-          >
-            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-              <circle cx="6.6" cy="6.6" r="4.6" />
-              <line x1="10.2" y1="10.2" x2="14" y2="14" />
-            </svg>
-          </button>
-
           <button className="btn topbar-cta-btn" onClick={() => navigateTo('portal')}>
             {userSession ? 'My docket' : 'Login'}
           </button>
@@ -646,13 +687,6 @@ export default function App() {
           </button>
         </div>
       </header>
-
-      {/* The hackathon pill: it rides its own date window, so it takes itself
-          down after 31 December without a deploy. Never on the hidden rooms or
-          the console. */}
-      {!['pass', 'passview', 'aichat', 'stage', 'console', 'volunteerverify', 'sponsorship'].includes(currentPage) && (
-        <HackathonPill />
-      )}
 
       {/* ── SEPARATE PAGE ROUTING ───────────────────────────────── */}
       {/* The routed area always holds at least one viewport, so the footer below
@@ -877,26 +911,10 @@ export default function App() {
         <main>
           {/* ═══ SCENE 01: HERO BANNER ═══ */}
           <section className="hero" id="home">
-            <NeuralBackdrop />
             <div className="hero-copy">
-              {/* A delegate who is signed in gets their own line here instead of
-                  the plain school line: same height, same type, so the phone fit
-                  is untouched. It opens their docket. */}
-              {userSession ? (
-                <button
-                  type="button"
-                  className="eyebrow mono hero-welcome"
-                  onClick={() => navigateTo('portal')}
-                  title="Open your docket"
-                >
-                  TSM · Madurai · Welcome back, {greetName(userSession)}
-                  <span className="hero-welcome-go" aria-hidden="true"> →</span>
-                </button>
-              ) : (
-                <div className="eyebrow mono">
-                  Thiagarajar School of Management (TSM) · Madurai
-                </div>
-              )}
+              <div className="eyebrow mono">
+                Thiagarajar School of Management (TSM) · Madurai
+              </div>
 
               <div className="hero-titles-wrap">
                 <RobotHandWriter />
@@ -942,23 +960,6 @@ export default function App() {
             <div className="scroll-cue"><span></span>Scroll to explore the summit</div>
             <div className="side-note">INNOVATION · CULTURE · LEADERSHIP</div>
           </section>
-
-          {/* ═══ FEST MODE: what is on now, next up, results as they land ═══
-              Renders only between 28 and 30 January 2027, then takes itself off
-              the page. Everything in it comes from the results store. */}
-          {festBoardVisible() && <FestBoard />}
-
-          {/* ═══ ARENA EXPLORER: every arena, filtered by fee, team size and prize ═══ */}
-          <ArenaExplorer onRegister={() => navigateTo('portal')} />
-
-          {/* ═══ EVENT FINDER: three questions, three arenas ═══ */}
-          <EventFinder />
-
-          {/* ═══ VENUE MAP: both floors, drawn from the printed plans ═══
-              Behind VENUE_MAP_ENABLED. The arenas in it are placeholders, so it
-              stays off the page until the committee confirms the halls and he
-              says go. */}
-          {venueMapVisible() && <VenueMap />}
 
           {/* ═══ FEST COUNTDOWN: days / hours / minutes / seconds to opening ═══ */}
           <FestCountdown edition={edition} />
@@ -1159,6 +1160,7 @@ export default function App() {
                 not one of the management arenas and never reads as one. */}
             <HomeHackStrip onEnter={enterHackathon} onBrief={openHackathonBrief} />
           </section>
+
 
           {/* ═══ NEW: WHY ATTEND SECTION ═══ */}
           <section className="section why-attend-section">
