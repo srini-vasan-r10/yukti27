@@ -50,3 +50,14 @@ export const RESULTS_ENTRY_PATH = '/yk27-results-5f3a91c7/enter'
 
 /** Where the delegate page appears once RESULTS_PUBLIC is on. */
 export const RESULTS_PUBLIC_PATH = '/results'
+
+/**
+ * ENTRY_EDITOR_PATH — the entry desk: results, the bell and the fest details in
+ * one place, for the super admin. Private, always: unguessable address, linked
+ * from nowhere, out of the sitemap, disallowed in robots.txt and noindex, and
+ * entry.yuktitsm.com redirects here.
+ *
+ * Change this one line (plus the Vercel redirect and header, the rewrite, and
+ * the robots.txt line) to move it.
+ */
+export const ENTRY_EDITOR_PATH = '/yk27-entry-2f7b93d0'

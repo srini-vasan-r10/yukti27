@@ -121,6 +121,38 @@ export default function ConsoleBell({ session }) {
     }
   }
 
+  /**
+   * Take a notice off the bell, or put it back.
+   *
+   * Unpublishing keeps the row: the words stay in the list, the site stops
+   * showing them, and one press brings them back. The read policy only hands
+   * out published rows, so this is all a delegate's browser ever sees.
+   */
+  const setPublished = async (row, published) => {
+    setBusy(row.id)
+    setError('')
+    setNotice('')
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/notifications?id=eq.${encodeURIComponent(row.id)}`, {
+        method: 'PATCH',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify({ published }),
+      })
+      if (!res.ok) throw new Error(`Could not ${published ? 'publish' : 'unpublish'} it (HTTP ${res.status})`)
+      setNotice(published ? `Published: ${row.title}` : `Unpublished: ${row.title}`)
+      await load()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
   /** Mail the same words to every delegate who holds a docket. One press, one mail each. */
   const blast = async (row) => {
     if (!window.confirm(`Mail "${row.title}" to every delegate? Each address gets it once.`)) return
@@ -192,7 +224,10 @@ export default function ConsoleBell({ session }) {
         <div key={row.id} style={{ ...card, display: 'flex', gap: '12px', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <div>
             <div style={{ color: GOLD, fontWeight: 700 }}>{row.title}</div>
-            <div style={{ color: DIM, fontSize: '0.82rem', marginTop: '2px' }}>{row.date_label} {'\u00b7'} order {row.sort_order}</div>
+            <div style={{ color: DIM, fontSize: '0.82rem', marginTop: '2px' }}>
+              {row.date_label} {'\u00b7'} order {row.sort_order}
+              {row.published === false ? ' \u00b7 draft, not on the site' : ''}
+            </div>
             <p style={{ fontSize: '0.86rem', marginTop: '6px', maxWidth: '60ch' }}>{row.message}</p>
             {Array.isArray(row.links) && row.links.length > 0 && (
               <div style={{ color: DIM, fontSize: '0.78rem', marginTop: '4px' }}>
@@ -214,6 +249,14 @@ export default function ConsoleBell({ session }) {
             </button>
             <button type="button" style={ghost} disabled={busy === row.id} onClick={() => blast(row)}>
               {busy === row.id ? 'Mailing\u2026' : 'Mail to all'}
+            </button>
+            <button
+              type="button"
+              style={ghost}
+              disabled={busy === row.id}
+              onClick={() => setPublished(row, row.published === false)}
+            >
+              {row.published === false ? 'Publish' : 'Unpublish'}
             </button>
             <button type="button" style={ghost} disabled={busy === row.id} onClick={() => remove(row)}>Remove</button>
           </div>

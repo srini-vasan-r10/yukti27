@@ -201,7 +201,7 @@ function Row({ event, places, token, onSaved }) {
   )
 }
 
-export default function ResultsEntryPage() {
+export default function ResultsEntryPage({ embedded = false }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [tick, setTick] = useState(0)
@@ -230,15 +230,17 @@ export default function ResultsEntryPage() {
   const events = useMemo(() => data?.events || [], [data])
 
   return (
-    <div className="re-page">
-      <header className="re-page-head">
-        <span className="re-kicker">YUKTI ’27 · Results desk</span>
-        <h1 className="re-page-title">Post a result</h1>
-        <p className="re-page-sub">
-          What you save here appears on the wall screen and on the delegate page on the next load.
-          Leave a place empty and the page leaves it out.
-        </p>
-      </header>
+    <div className={embedded ? 're-page re-page-embedded' : 're-page'}>
+      {!embedded && (
+        <header className="re-page-head">
+          <span className="re-kicker">YUKTI ’27 · Results desk</span>
+          <h1 className="re-page-title">Post a result</h1>
+          <p className="re-page-sub">
+            What you save here appears on the wall screen and on the delegate page on the next load.
+            Leave a place empty and the page leaves it out.
+          </p>
+        </header>
+      )}
       {error && <p className="re-note">{error}</p>}
       {!data && !error && <p className="re-note">Loading the arenas…</p>}
       <div className="re-list">

@@ -67,6 +67,39 @@ async function readRows() {
   }
 }
 
+/**
+ * The schedule the entry desk has written: day, time and venue per arena.
+ * Public read; the super admin writes it. An empty answer just means nobody has
+ * moved anything yet, and the file's own schedule stands.
+ */
+async function readSchedule() {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/event_schedule?select=event_id,day,start_time,venue&edition_number=eq.${EDITION}`,
+      { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }, cache: 'no-store' },
+    )
+    if (!res.ok) return []
+    const rows = await res.json()
+    return Array.isArray(rows) ? rows : []
+  } catch {
+    return []
+  }
+}
+
+/** A written row wins over the file, field by field, so an edited venue never
+ *  gets overwritten by the shipped one. */
+function foldSchedule(events, rows) {
+  const byId = new Map(events.map((event) => [event.id, event]))
+  rows.forEach((row) => {
+    const event = byId.get(String(row.event_id || ''))
+    if (!event) return
+    if (row.day) event.date = String(row.day).slice(0, 10)
+    if (row.start_time !== null && row.start_time !== undefined) event.time = String(row.start_time)
+    if (row.venue !== null && row.venue !== undefined) event.venue = String(row.venue)
+  })
+  return events
+}
+
 function foldRows(events, rows) {
   const byId = new Map(events.map((event) => [event.id, event]))
   rows.forEach((row) => {
@@ -97,7 +130,11 @@ export async function loadResults({ sample } = {}) {
   sample = resolveSample(sample)
   const base = await readJson(sample ? '/results-sample.json' : '/results.json')
   const events = (Array.isArray(base?.events) ? base.events : []).map(normaliseEvent)
-  if (!sample) foldRows(events, await readRows())
+  if (!sample) {
+    const [rows, schedule] = await Promise.all([readRows(), readSchedule()])
+    foldRows(events, rows)
+    foldSchedule(events, schedule)
+  }
   return {
     edition: String(base?.edition || ''),
     days: Array.isArray(base?.days) ? base.days : [],

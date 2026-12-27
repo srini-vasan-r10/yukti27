@@ -1,0 +1,98 @@
+/* ═══ YUKTI ’27 — the entry desk ══════════════════════════════════════════
+   entry.yuktitsm.com. Three editors behind one super-admin sign-in: results,
+   the bell, and the day/time/venue of every arena. Same dark purple and gold
+   as the console, because the same people use both. */
+
+.ee-open .topbar { display: none; }
+.ee-open .site-footer { display: none; }
+
+.ee-page {
+  min-height: 100vh;
+  padding: 22px 14px 72px;
+  background: var(--bg, #0d0714);
+  color: #fff;
+  font-family: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
+}
+
+.ee-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-start;
+  justify-content: space-between;
+  max-width: 900px;
+  margin: 0 auto 18px;
+}
+
+.ee-kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-figure, #f5d77f);
+}
+
+.ee-title { margin: 8px 0 6px; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+
+.ee-sub { margin: 0; font-size: 13px; line-height: 1.5; color: #b3a7cb; max-width: 58ch; }
+
+.ee-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #b3a7cb;
+}
+
+.ee-who-mail { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ee-signout {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(197, 155, 60, 0.4);
+  background: transparent;
+  color: #f5d77f;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ee-tabs {
+  display: flex;
+  gap: 6px;
+  max-width: 900px;
+  margin: 0 auto 10px;
+  border-bottom: 1px solid rgba(197, 155, 60, 0.22);
+  overflow-x: auto;
+}
+
+.ee-tab {
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #b3a7cb;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ee-tab.is-on { color: #f5d77f; border-bottom-color: #f5d77f; }
+
+.ee-blurb {
+  max-width: 900px;
+  margin: 0 auto 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #9c8fb5;
+}
+
+.ee-body { max-width: 900px; margin: 0 auto; }
+
+/* The results desk is a page of its own elsewhere; inside the desk it is one
+   tab, so it drops its own background, padding and heading. */
+.re-page-embedded { min-height: 0; padding: 0; background: none; }
+.re-page-embedded .re-list { max-width: none; }

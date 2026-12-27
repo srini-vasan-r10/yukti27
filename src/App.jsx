@@ -16,12 +16,13 @@ const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
 const PassViewPage = lazy(() => import('./pages/PassViewPage'))
 const PassLookupPage = lazy(() => import('./pages/PassLookupPage'))
 const AiChatPage = lazy(() => import('./pages/AiChatPage'))
+const EntryEditorPage = lazy(() => import('./pages/EntryEditorPage'))
 import SponsorsThisYearPage from './pages/SponsorsThisYearPage'
 import WinnersPage from './pages/WinnersPage'
 import ResultsCardsPage from './pages/ResultsCardsPage'
 import ResultsEntryPage from './pages/ResultsEntryPage'
 import ResultsGate from './components/ResultsGate'
-import { RESULTS_PUBLIC, RESULTS_CARDS_PATH, RESULTS_PUBLIC_PATH, RESULTS_ENTRY_PATH } from './utils/featureFlags'
+import { RESULTS_PUBLIC, RESULTS_CARDS_PATH, RESULTS_PUBLIC_PATH, RESULTS_ENTRY_PATH, ENTRY_EDITOR_PATH } from './utils/featureFlags'
 import GlitchText, { Glitchify, GlitchLink } from './components/GlitchText'
 import PageGlitch from './components/PageGlitch'
 import GlitchZone from './components/GlitchZone'
@@ -89,6 +90,7 @@ function pageFromLocation() {
   const volunteerHere = cachedVolunteerPath()
   if (volunteerHere && path === volunteerHere.toLowerCase()) return 'volunteerverify'
   if (path === WINNERS_PATH) return 'winners'
+  if (path === ENTRY_EDITOR_PATH) return 'entryeditor'
   if (path === RESULTS_ENTRY_PATH) return 'resultsentry'
   if (path === RESULTS_CARDS_PATH) return 'resultscards'
   if (RESULTS_PUBLIC && path === RESULTS_PUBLIC_PATH) return 'resultspublic'
@@ -256,6 +258,7 @@ export default function App() {
       else if (path.replace(/\/+$/, '') === '/sponsorship') setCurrentPage('sponsorship')
       else if (path.replace(/\/+$/, '') === '/sponsors-2027') setCurrentPage('sponsors2027')
       else if (path.replace(/\/+$/, '') === WINNERS_PATH) setCurrentPage('winners')
+      else if (path.replace(/\/+$/, '') === ENTRY_EDITOR_PATH) setCurrentPage('entryeditor')
       else if (path.replace(/\/+$/, '') === RESULTS_ENTRY_PATH) setCurrentPage('resultsentry')
       else if (path.replace(/\/+$/, '') === RESULTS_CARDS_PATH) setCurrentPage('resultscards')
       else if (RESULTS_PUBLIC && path.replace(/\/+$/, '') === RESULTS_PUBLIC_PATH) setCurrentPage('resultspublic')
@@ -470,7 +473,9 @@ export default function App() {
   return (
     <>
       <PageGlitch />
-      <AnnouncementToast />
+      {/* The public notice card stays off the private desks: the entry desk is
+          where those notices are written, not where they are read. */}
+      {currentPage !== 'entryeditor' && <AnnouncementToast />}
       <div className="progress" id="progress-bar"></div>
 
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
@@ -792,6 +797,18 @@ export default function App() {
       )}
 
       {currentPage === 'console' && <AdminConsolePage />}
+      {currentPage === 'entryeditor' && (
+        <>
+          <SEOHead
+            title="Entry desk | YUKTI"
+            description="Update the results, the bell and the fest details."
+            path={ENTRY_EDITOR_PATH}
+            noindex
+            nofollow
+          />
+          <EntryEditorPage />
+        </>
+      )}
       {currentPage === 'aichat' && <AiChatPage />}
       {currentPage === 'volunteerverify' && <VolunteerVerifyPage />}
 
@@ -1139,7 +1156,7 @@ export default function App() {
       {/* The footer waits for the page above it. Rendered during the Suspense
           fallback it sat at the bottom of the viewport and then jumped down
           when the page content arrived, which is what shifted the layout. */}
-      {currentPage !== 'pass' && currentPage !== 'aichat' && !hideGlobalFooter && (
+      {currentPage !== 'pass' && currentPage !== 'aichat' && currentPage !== 'entryeditor' && !hideGlobalFooter && (
         <footer className="site-footer creative-footer">
           <div className="footer-top-row">
             <div className="footer-brand-col">

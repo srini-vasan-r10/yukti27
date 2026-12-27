@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { loadSession, fetchMyRole, signIn, requestEmailCode, verifyEmailCode } from '../utils/supabaseAuth'
+import { loadSession, fetchMyRole, signIn, signOut, requestEmailCode, verifyEmailCode } from '../utils/supabaseAuth'
 
 /**
  * The way in to the results pages.
@@ -10,7 +10,14 @@ import { loadSession, fetchMyRole, signIn, requestEmailCode, verifyEmailCode } f
  * account with a row in public.roles, the super admin included, goes straight
  * through, and everyone else sees a sign-in form and nothing else.
  */
-export default function ResultsGate({ children }) {
+export default function ResultsGate({
+  children,
+  requireSuperAdmin = false,
+  kicker = 'YUKTI ’27 · Results',
+  title = 'Committee sign-in',
+  note = 'This page is private. Sign in with a committee account to open it.',
+  onSession,
+}) {
   const [session, setSession] = useState(() => loadSession())
   const [role, setRole] = useState(null)
   const [checking, setChecking] = useState(() => Boolean(loadSession()))
@@ -22,6 +29,13 @@ export default function ResultsGate({ children }) {
   const [mode, setMode] = useState('password')
   const [code, setCode] = useState('')
   const [codeSent, setCodeSent] = useState(false)
+
+  // The page around the gate needs the session the gate found, so it can hand
+  // it to the editors inside instead of each one reading the browser again.
+  useEffect(() => {
+    onSession?.(session)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session])
 
   useEffect(() => {
     if (!session) {
@@ -54,7 +68,35 @@ export default function ResultsGate({ children }) {
     )
   }
 
-  if (role) return children
+  if (role && (!requireSuperAdmin || role.role === 'super_admin')) return children
+
+  // A committee account that is not the super admin gets the door, not the
+  // desk: the entry page is the one account's alone.
+  if (role) {
+    return (
+      <div className="wk-gate">
+        <div className="wk-gate-card">
+          <span className="wk-gate-kicker">{kicker}</span>
+          <h1 className="wk-gate-title">Not your desk</h1>
+          <p className="wk-gate-note">
+            This page belongs to the super admin. {role.display_name || session?.email || 'This account'} is
+            signed in as {role.role ? role.role.replace(/_/g, ' ') : 'a committee member'}.
+          </p>
+          <button
+            className="wk-gate-btn"
+            type="button"
+            onClick={async () => {
+              await signOut(session)
+              setSession(null)
+              setRole(null)
+            }}
+          >
+            Sign out
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   const mailCode = async () => {
     if (busy) return
@@ -127,8 +169,8 @@ export default function ResultsGate({ children }) {
     return (
       <div className="wk-gate">
         <form className="wk-gate-card" onSubmit={submitCode}>
-          <span className="wk-gate-kicker">YUKTI ’27 · Results</span>
-          <h1 className="wk-gate-title">Committee sign-in</h1>
+          <span className="wk-gate-kicker">{kicker}</span>
+          <h1 className="wk-gate-title">{title}</h1>
           <p className="wk-gate-note">We will mail a six-digit code to the address your committee account uses.</p>
           {field('wk-gate-code-email', 'Email', {
             type: 'email',
@@ -175,9 +217,9 @@ export default function ResultsGate({ children }) {
   return (
     <div className="wk-gate">
       <form className="wk-gate-card" onSubmit={submit}>
-        <span className="wk-gate-kicker">YUKTI ’27 · Results</span>
-        <h1 className="wk-gate-title">Committee sign-in</h1>
-        <p className="wk-gate-note">This page is private. Sign in with a committee account to open it.</p>
+        <span className="wk-gate-kicker">{kicker}</span>
+        <h1 className="wk-gate-title">{title}</h1>
+        <p className="wk-gate-note">{note}</p>
         <label className="wk-gate-label" htmlFor="wk-gate-email">Email</label>
         <input
           id="wk-gate-email"
