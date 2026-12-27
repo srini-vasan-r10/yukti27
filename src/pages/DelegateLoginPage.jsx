@@ -25,7 +25,8 @@ import {
 } from '../utils/supabaseAuth'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
 import { downloadArenaIcs } from '../utils/festIcs'
-import { eventById, REGISTRATION_EVENTS } from '../utils/registrationEvents'
+import { createTeamInvite, inviteUrl } from '../utils/teamJoinService'
+import { eventById, REGISTRATION_EVENTS, teamRange } from '../utils/registrationEvents'
 import { EDITION_DEFAULTS } from '../utils/editionStore'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import GlitchText from '../components/GlitchText'
@@ -487,14 +488,36 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                             <span style={{ color: '#f8fafc', fontSize: '0.9rem' }}>
                               {i.quantity > 1 ? `${i.event_title} x${i.quantity}` : i.event_title}
                             </span>
-                            <button
-                              type="button"
-                              className="delegate-link"
-                              style={{ fontSize: '0.72rem', whiteSpace: 'nowrap' }}
-                              onClick={() => downloadArenaIcs(arena, { start: EDITION_DEFAULTS.start_date, end: EDITION_DEFAULTS.end_date })}
-                            >
-                              Add to calendar
-                            </button>
+                            <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: '16px', marginLeft: 'auto' }}>
+                              {teamRange(ev || { teamSize: '' }).isTeam && (
+                                <button
+                                  type="button"
+                                  className="delegate-link"
+                                  style={{ fontSize: '0.72rem', whiteSpace: 'nowrap' }}
+                                  onClick={async () => {
+                                    try {
+                                      const token = await createTeamInvite(session, row.reg_id, arena.id)
+                                      if (token) {
+                                        await navigator.clipboard.writeText(inviteUrl(token)).catch(() => {})
+                                        setNotice('Team link copied. Send it to your members; each one fills only their own row.')
+                                      }
+                                    } catch {
+                                      setError('Could not make a team link right now.')
+                                    }
+                                  }}
+                                >
+                                  Invite your team
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="delegate-link"
+                                style={{ fontSize: '0.72rem', whiteSpace: 'nowrap' }}
+                                onClick={() => downloadArenaIcs(arena, { start: EDITION_DEFAULTS.start_date, end: EDITION_DEFAULTS.end_date })}
+                              >
+                                Add to calendar
+                              </button>
+                            </span>
                           </div>
                         )
                       })

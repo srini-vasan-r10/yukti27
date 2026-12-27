@@ -34,6 +34,7 @@ import { loadEventOverrides, loadEvents, EVENTS } from './utils/eventsStore'
 import { useEdition, editionBadge, datesLong, rupees } from './utils/editionStore'
 import { loadNotifications, isPlainNotification, isAnnouncementNotification } from './utils/notificationsStore'
 import { loadSponsors } from './utils/sponsorsStore'
+import TeamJoinPage from './pages/TeamJoinPage'
 
 /**
  * The page a deep link asks for, worked out before the first render.
@@ -71,6 +72,7 @@ function pageFromLocation() {
     if (ev) return ev.type === 'cul' ? 'cultural' : 'management'
     return 'management'
   }
+  if (path.startsWith('/join/')) return 'teamjoin'
   if (path.includes('management')) return 'management'
   if (path.includes('cultural')) return 'cultural'
   if (path.includes('register') || path.includes('portal') || path.includes('login')) return REGISTRATION_OPEN ? 'portal' : 'home'
@@ -260,6 +262,7 @@ export default function App() {
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
       else if (path.startsWith('/p/')) setCurrentPage('passview')
       else if (path.includes('pass')) setCurrentPage('pass')
+      else if (path.startsWith('/join/')) setCurrentPage('teamjoin')
       else if (path.startsWith('/arena/')) {
         const arenaId = path.replace('/arena/', '').replace(/\/+$/, '')
         const arenaEv = [...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS].find((e) => e.id === arenaId)
@@ -893,6 +896,10 @@ export default function App() {
           />
           <ResultsCardsPage />
         </>
+      )}
+
+      {currentPage === 'teamjoin' && (
+        <TeamJoinPage token={window.location.pathname.toLowerCase().replace('/join/', '').replace(/\/+$/, '')} />
       )}
 
       {/* ── 404 UNIVERSAL NOT FOUND PAGE ── */}
