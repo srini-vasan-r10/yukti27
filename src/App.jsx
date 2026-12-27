@@ -1,7 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
-import ChristmasSnow from './components/ChristmasSnow'
 import AnnouncementToast from './components/AnnouncementToast'
 import SponsorshipPage from './pages/SponsorshipPage'
 import { CHRISTMAS_EDITION } from './utils/edition'
@@ -458,15 +457,6 @@ export default function App() {
       const natural = copy.offsetHeight
       if (!avail || !natural) return
       if (natural > avail) copy.style.zoom = String(Math.max(0.62, Math.round((avail / natural) * 1000) / 1000))
-      // The countdown sits at the foot of the left column, on the same baseline
-      // as the card's bottom edge, so the two blocks close on one line.
-      const clock = document.querySelector('.hero-countdown')
-      if (clock) {
-        const heroBox = hero.getBoundingClientRect()
-        const copyBox = copy.getBoundingClientRect()
-        const gap = Math.round(heroBox.bottom - copyBox.bottom)
-        if (gap > 0) clock.style.bottom = `${gap}px`
-      }
     }
     fitHero()
     const settle = setTimeout(fitHero, 500)
@@ -966,13 +956,6 @@ export default function App() {
         <main>
           {/* ═══ SCENE 01: HERO BANNER ═══ */}
           <section className="hero" id="home">
-            {/* The countdown lives in the hero's left column, in the space the
-                robot hand works in on desktop. The band that used to sit under
-                the hero is gone. */}
-            <div className="hero-countdown">
-              <FestCountdown edition={edition} />
-            </div>
-
             <div className="hero-copy">
               <div className="eyebrow mono">
                 Thiagarajar School of Management (TSM) · Madurai
@@ -1014,6 +997,12 @@ export default function App() {
               <div className="hero-meta">
                 <div><span className="mono">Theme</span><strong>{edition.theme}</strong></div>                <div><span className="mono">Dates</span><strong>{datesLong(edition)}</strong></div>
                 <div><span className="mono">Campus</span><strong>TSM · Madurai</strong></div>
+              </div>
+
+              {/* The clock is a normal element inside the card on desktop. On a
+                  phone it steps out into its own band under the hero. */}
+              <div className="hero-clock">
+                <FestCountdown edition={edition} />
               </div>
 
             </div>

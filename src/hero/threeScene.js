@@ -108,19 +108,11 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
         const viewWidth = viewHeight * camera.aspect
         const modelH = (size.y * normScale) || 1
         const modelW = (size.x * normScale) || 1
-        let robotScale = (0.42 * viewHeight) / modelH
+        let robotScale = (0.6 * viewHeight) / modelH
         const copyEl = document.querySelector('.hero-copy')
         const copyRect = copyEl ? copyEl.getBoundingClientRect() : null
         const copyLeft = copyRect ? copyRect.left : 0
-        // The left column runs from the card's top edge down to the clock at the
-        // bottom. The robot takes the upper part of that band and the clock sits
-        // at its foot, so the two never overlap and neither crosses the hero.
-        const clockEl = document.querySelector('.hero-countdown')
-        const clockRect = clockEl ? clockEl.getBoundingClientRect() : null
         const vhPx = window.innerHeight || 900
-        const bandTop = (copyRect ? copyRect.top : vhPx * 0.18) + 14
-        const bandBottom = (clockRect ? clockRect.top : vhPx * 0.72) - 34
-        const bandPx = Math.max(140, bandBottom - bandTop)
         // Any real column to the left of the card is enough to fit him into: at
         // 45% a narrower desktop-mode phone got no column and he was clipped.
         const sideBySide = copyLeft > window.innerWidth * 0.26
@@ -140,12 +132,19 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           const maxX = cardLeftWorld - halfSpan - MARGIN
           const centreX = leftWorld + freeWidth * 0.56
           wrapper.position.x = minX <= maxX ? Math.min(Math.max(centreX, minX), maxX) : (leftWorld + cardLeftWorld) / 2
-          // Smaller than the old hero figure, and centred in the free band above
-          // the clock. The band's px height is converted at the robot's own depth.
-          const targetWorldH = Math.min(0.34 * viewHeight, (bandPx * 0.92 * viewHeight) / vhPx)
+          // He wants the mascot standing at the foot of the hero, across the
+          // bottom area: as large as the column allows, with his feet on the
+          // hero's bottom edge, instead of a small figure squeezed into the space
+          // above the clock. The floor sits a little above the hero's edge so the
+          // feet are not swallowed by the dissolve that closes the hero.
+          const heroEl = document.querySelector('.hero')
+          const heroRect = heroEl ? heroEl.getBoundingClientRect() : null
+          const floorPx = (heroRect ? heroRect.bottom : vhPx) - Math.min(96, vhPx * 0.1)
+          const headroomPx = Math.max(240, floorPx - (heroRect ? heroRect.top : 0))
+          const targetWorldH = Math.min(0.62 * viewHeight, (headroomPx * viewHeight) / vhPx)
           robotScale = Math.min(robotScale, targetWorldH / modelH)
-          const centrePx = bandTop + bandPx / 2
-          wrapper.position.y = (0.5 - centrePx / vhPx) * viewHeight
+          const modelWorldH = modelH * robotScale
+          wrapper.position.y = (0.5 - floorPx / vhPx) * viewHeight + modelWorldH / 2
         }
         wrapper.scale.setScalar(robotScale)
         wrapper.rotation.y = 0.5

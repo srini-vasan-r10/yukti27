@@ -3779,10 +3779,9 @@ body.yconsole-open .topbar{display:none}
 }
 
 /* ═══ HERO COUNTDOWN ═════════════════════════════════════════════════
-   The flip clock moves into the hero's left column, the space the robot hand
-   works in on desktop. The hero stays one screen: the clock is absolutely
-   placed in that column, so it takes no height from the card. On a phone the
-   hero stacks and the clock sits above the card, with no 3D there anyway.
+   On desktop the flip clock is a normal element at the foot of the hero card,
+   in the card's own flow. On a phone it steps out of the card and becomes its
+   own band under the hero (see .cd-band-phone below).
    ═══════════════════════════════════════════════════════════════════ */
 /* The hero's ambient field ends in a soft dissolve into the page colour
    instead of a hard edge where the hero stops. Painted under the hero's own
@@ -3801,17 +3800,22 @@ body.yconsole-open .topbar{display:none}
 .scroll-cue{z-index:3}
 .hero-countdown-pill{display:none}
 .cd-band-phone{display:none}
-.hero-countdown{
-  position:absolute;
-  left:6vw;
-  bottom:clamp(48px,7vh,84px);
-  width:min(540px,40vw);
-  z-index:2;
+.hero-clock{
+  margin-top:clamp(18px,3vh,30px);
+  padding-top:clamp(14px,2.2vh,22px);
+  border-top:1px solid var(--line);
 }
-.hero-countdown .cd-band{padding:0;display:block}
-.hero-countdown .cd-card-wrap{width:100%;padding:26px 22px 22px}
-.hero-countdown .cd-clock{gap:clamp(8px,1vw,16px)}
-.hero-countdown .cd-tile{font-size:clamp(2rem,3.2vw,3.2rem)}
+.hero-clock .cd-band{padding:0;display:block}
+.hero-clock .cd-card-wrap{
+  width:100%;padding:0;text-align:left;
+  border:0;border-radius:0;background:none;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.hero-clock .cd-eyebrow{margin:0 0 clamp(8px,1.4vh,14px);font-size:.64rem;letter-spacing:.26em;text-align:left}
+.hero-clock .cd-clock{justify-content:space-between;gap:clamp(6px,1vw,14px)}
+.hero-clock .cd-tile{font-size:clamp(1.7rem,2.6vw,2.6rem)}
+.hero-clock .cd-label{font-size:.56rem;letter-spacing:.16em}
+.hero-clock .cd-date{margin:clamp(8px,1.4vh,14px) 0 0;font-size:.64rem;text-align:left}
 
 @media(max-width:900px){
   /* Phones: the hero stacks. The clock goes full width above the card, four
@@ -3823,35 +3827,9 @@ body.yconsole-open .topbar{display:none}
     padding:clamp(72px,9.4vh,104px) 6vw clamp(26px,3.4vh,50px);
     gap:clamp(10px,1.6vh,18px);
   }
-  .hero-countdown{
-    position:static;
-    transform:none;
-    width:100%;
-    margin:0;
-    order:-1;
-  }
+  /* The clock leaves the card on a phone; it is its own band under the hero. */
+  .hero-clock{display:none}
   .hero-copy{width:100%;max-width:100%;margin:0}
-  /* Phone: the same card, tightened. Less air above the eyebrow, between the
-     digits and their labels, and between the labels and the date line. */
-  .hero-countdown .cd-card-wrap{padding:10px 8px 8px}
-  .hero-countdown .cd-eyebrow{margin:0 0 5px;font-size:.6rem;letter-spacing:.22em}
-  .hero-countdown .cd-unit{gap:3px}
-  .hero-countdown .cd-date{margin:5px 0 0;font-size:.6rem;letter-spacing:.18em}
-  .hero-countdown .cd-clock{
-    display:flex;flex-wrap:nowrap;
-    justify-content:space-between;align-items:flex-start;
-    gap:4px;
-  }
-  .hero-countdown .cd-unit{flex:0 0 auto;gap:5px}
-  .hero-countdown .cd-tiles{gap:3px}
-  .hero-countdown .cd-tile{
-    font-size:clamp(1.3rem,6.2vw,1.95rem);
-    min-width:1.02em;padding:.1em .07em .13em;border-radius:8px;
-  }
-  .hero-countdown .cd-label{font-size:.5rem;letter-spacing:.14em}
-  /* Phone: the countdown card leaves the stack. The card is the hero on its
-     own, and the clock becomes one small pill floating over the page. */
-  .hero-countdown{display:none}
   /* Floating overlay, not part of the stack: it stays pinned to the bottom
      right of the screen and never takes width from the card. */
   .hero-countdown-pill{
