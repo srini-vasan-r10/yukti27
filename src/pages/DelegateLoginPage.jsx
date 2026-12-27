@@ -18,11 +18,16 @@ import {
   requestEmailCode,
   verifyEmailCode,
   updateProfile,
+  saveContactConsent,
   hydrateProfile,
   cancelDocket,
   signIn,
 } from '../utils/supabaseAuth'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
+import { downloadArenaIcs } from '../utils/festIcs'
+import { createTeamInvite, inviteUrl } from '../utils/teamJoinService'
+import { eventById, REGISTRATION_EVENTS, teamRange } from '../utils/registrationEvents'
+import { EDITION_DEFAULTS } from '../utils/editionStore'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import GlitchText from '../components/GlitchText'
 import VideoUploadCard from '../components/VideoUploadCard'
@@ -84,6 +89,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const [code, setCode] = useState('')
   const [cooldown, setCooldown] = useState(0)
   const [fullName, setFullName] = useState('')
+  const [contactConsent, setContactConsent] = useState(false)
   const [phone, setPhone] = useState('')
   const [college, setCollege] = useState('')
   const [busy, setBusy] = useState(false)
@@ -235,7 +241,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     if (!fullName.trim() || !phone.trim()) { setError('Name and phone are required.'); return }
     setBusy(true)
     try {
-      const next = await updateProfile(pending, { fullName, phone, college })
+      const next = await updateProfile(pending, { fullName, phone, college, contactConsent })
+      // Never blocks: the account is saved first, this only stamps the dockets.
+      saveContactConsent(next, contactConsent).catch(() => {})
       setPending(null)
       setSession(next)
       setStep('email')
@@ -457,11 +465,63 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       {row.status || 'Pending Payment'}
                     </span>
                   </div>
-                  <div style={{ color: '#f8fafc', fontSize: '0.9rem', marginTop: '6px' }}>
-                    {(row.items && row.items.length ? row.items : [{ event_title: row.event_title, quantity: 1 }])
-                      .map((i) => (i.quantity > 1 ? `${i.event_title} x${i.quantity}` : i.event_title))
-                      .filter(Boolean)
-                      .join(' · ') || 'No arena recorded'}
+                  <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {(() => {
+                      const items = (row.items && row.items.length ? row.items : [{ event_title: row.event_title, quantity: 1 }])
+                        .filter((i) => i && i.event_title)
+                      if (!items.length) {
+                        return <span style={{ color: '#f8fafc', fontSize: '0.9rem' }}>No arena recorded</span>
+                      }
+                      return items.map((i, idx) => {
+                        const ev = eventById(i.event_id) || REGISTRATION_EVENTS.find((e) => e.title === i.event_title)
+                        const arena = {
+                          id: (ev && ev.id) || i.event_id || i.event_title,
+                          title: i.event_title,
+                          date: ev && ev.scheduleMeta ? ev.scheduleMeta.date : null,
+                          reportingTime: ev && ev.scheduleMeta ? ev.scheduleMeta.reportingTime : null,
+                        }
+                        return (
+                          <div
+                            key={`${arena.id}-${idx}`}
+                            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '6px 18px' }}
+                          >
+                            <span style={{ color: '#f8fafc', fontSize: '0.9rem' }}>
+                              {i.quantity > 1 ? `${i.event_title} x${i.quantity}` : i.event_title}
+                            </span>
+                            <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: '16px', marginLeft: 'auto' }}>
+                              {teamRange(ev || { teamSize: '' }).isTeam && (
+                                <button
+                                  type="button"
+                                  className="delegate-link"
+                                  style={{ fontSize: '0.72rem', whiteSpace: 'nowrap' }}
+                                  onClick={async () => {
+                                    try {
+                                      const token = await createTeamInvite(session, row.reg_id, arena.id)
+                                      if (token) {
+                                        await navigator.clipboard.writeText(inviteUrl(token)).catch(() => {})
+                                        setNotice('Team link copied. Send it to your members; each one fills only their own row.')
+                                      }
+                                    } catch {
+                                      setError('Could not make a team link right now.')
+                                    }
+                                  }}
+                                >
+                                  Invite your team
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="delegate-link"
+                                style={{ fontSize: '0.72rem', whiteSpace: 'nowrap' }}
+                                onClick={() => downloadArenaIcs(arena, { start: EDITION_DEFAULTS.start_date, end: EDITION_DEFAULTS.end_date })}
+                              >
+                                Add to calendar
+                              </button>
+                            </span>
+                          </div>
+                        )
+                      })
+                    })()}
                   </div>
                   <div style={{ color: '#cbd5e1', fontSize: '0.78rem', marginTop: '4px' }}>
                     {row.team_name ? `${row.team_name} · ` : ''}
@@ -496,7 +556,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                             : `Pay \u20b9${Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')} and send the proof`}
                       </button>
                       <button type="button" className="btn ghost" onClick={() => startEdit(row)}>
-                        Update reference
+                        {row.utr || row.transaction_ref ? 'Update reference' : 'Resume this docket'}
                       </button>
                       {cancelConfirm === row.reg_id ? (
                         <>
@@ -743,6 +803,28 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                 <input id="dl-college" style={fieldStyle} value={college} onChange={(e) => setCollege(e.target.value)} placeholder="Your college" />
               </div>
             </div>
+            <label
+              htmlFor="dl-consent"
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '10px',
+                margin: '0 0 18px',
+                color: '#cbd5e1',
+                fontSize: '0.82rem',
+                lineHeight: 1.55,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                id="dl-consent"
+                type="checkbox"
+                checked={contactConsent}
+                onChange={(e) => setContactConsent(e.target.checked)}
+                style={{ marginTop: '3px', width: '16px', height: '16px', accentColor: '#C59B3C', flex: '0 0 auto' }}
+              />
+              <span>I'm okay to be contacted in the future (regarding certifications, awards, marketing and event updates)</span>
+            </label>
             <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={busy}>
               {busy ? 'Saving…' : 'Save and continue'}
             </button>

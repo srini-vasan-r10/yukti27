@@ -172,7 +172,7 @@ export default function OperationsPortalPage({ mode = 'volunteer', navigateTo })
               <div className="why-card">
                 <span className="mono gold">Total Collections</span>
                 <h3>₹0.00</h3>
-                <p>Verified via Razorpay & Spot Desk</p>
+                <p>Verified via Razorpay & UPI QR</p>
               </div>
               <div className="why-card">
                 <span className="mono gold">Confirmed Paid</span>

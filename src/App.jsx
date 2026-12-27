@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { SITE_CONFIG, SPONSORS_DATA, MANAGEMENT_EVENTS, CULTURAL_EVENTS } from './utils/confluenceData'
 import SEOHead from './utils/SEOHead'
 import ChristmasSnow from './components/ChristmasSnow'
+import AnnouncementToast from './components/AnnouncementToast'
 import SponsorshipPage from './pages/SponsorshipPage'
 import { CHRISTMAS_EDITION } from './utils/edition'
 import initThreeScene from './hero/threeScene'
@@ -34,6 +35,7 @@ import { loadEventOverrides, loadEvents, EVENTS } from './utils/eventsStore'
 import { useEdition, editionBadge, datesLong, rupees } from './utils/editionStore'
 import { loadNotifications, isPlainNotification, isAnnouncementNotification } from './utils/notificationsStore'
 import { loadSponsors } from './utils/sponsorsStore'
+import TeamJoinPage from './pages/TeamJoinPage'
 
 /**
  * The page a deep link asks for, worked out before the first render.
@@ -55,10 +57,23 @@ const AI_CHAT_PATH = '/yk27-chat-9c4d7e12'
 // robots.txt line and the Vercel header rule) to move it.
 const WINNERS_PATH = '/yk27-results-5f3a91c7'
 
+/** ₹20,000 -> 20000, for ranking the purses. */
+function purseValue(text) {
+  return Number(String(text || '').replace(/[^0-9]/g, '')) || 0
+}
+
 function pageFromLocation() {
   const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
   if (path === AI_CHAT_PATH) return 'aichat'
   if (path === '/') return 'home'
+  // A shared arena link lands on the arena's own card on its events page.
+  if (path.startsWith('/arena/')) {
+    const id = path.replace('/arena/', '').replace(/\/+$/, '')
+    const ev = [...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS].find((e) => e.id === id)
+    if (ev) return ev.type === 'cul' ? 'cultural' : 'management'
+    return 'management'
+  }
+  if (path.startsWith('/join/')) return 'teamjoin'
   if (path.includes('management')) return 'management'
   if (path.includes('cultural')) return 'cultural'
   if (path.includes('register') || path.includes('portal') || path.includes('login')) return REGISTRATION_OPEN ? 'portal' : 'home'
@@ -91,6 +106,9 @@ function HomeHackStrip({ onEnter, onBrief }) {
           <GlitchText as="strong" className="home-hack-title" text="HACKATHON" />
           <span className="home-hack-sub">
             AI for Business Reinvention · teams of 2&ndash;3 · open to engineering students
+          </span>
+          <span className="home-hack-status">
+            {REGISTRATION_OPEN ? 'Registration open' : 'Registration closed'} &middot; 12 hours &middot; 29 January 2027
           </span>
         </div>
         <div className="home-hack-strip-side">
@@ -245,6 +263,12 @@ export default function App() {
       else if (path.includes('sponsors')) setCurrentPage('sponsors')
       else if (path.startsWith('/p/')) setCurrentPage('passview')
       else if (path.includes('pass')) setCurrentPage('pass')
+      else if (path.startsWith('/join/')) setCurrentPage('teamjoin')
+      else if (path.startsWith('/arena/')) {
+        const arenaId = path.replace('/arena/', '').replace(/\/+$/, '')
+        const arenaEv = [...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS].find((e) => e.id === arenaId)
+        setCurrentPage(arenaEv && arenaEv.type === 'cul' ? 'cultural' : 'management')
+      }
       else setCurrentPage('404')
     }
 
@@ -288,6 +312,19 @@ export default function App() {
     })
     return () => { cancelled = true }
   }, [])
+
+  // A shared /arena/<id> link opens the arena's own card, not the top of the page.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const path = window.location.pathname.toLowerCase()
+    if (!path.startsWith('/arena/')) return undefined
+    const id = path.replace('/arena/', '').replace(/\/+$/, '')
+    const t = setTimeout(() => {
+      const el = document.getElementById(id)
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 400)
+    return () => clearTimeout(t)
+  }, [currentPage])
 
   const navigateTo = (pageId) => {
     // Every route into registration goes through here. While the flag is off
@@ -421,6 +458,15 @@ export default function App() {
       const natural = copy.offsetHeight
       if (!avail || !natural) return
       if (natural > avail) copy.style.zoom = String(Math.max(0.62, Math.round((avail / natural) * 1000) / 1000))
+      // The countdown sits at the foot of the left column, on the same baseline
+      // as the card's bottom edge, so the two blocks close on one line.
+      const clock = document.querySelector('.hero-countdown')
+      if (clock) {
+        const heroBox = hero.getBoundingClientRect()
+        const copyBox = copy.getBoundingClientRect()
+        const gap = Math.round(heroBox.bottom - copyBox.bottom)
+        if (gap > 0) clock.style.bottom = `${gap}px`
+      }
     }
     fitHero()
     const settle = setTimeout(fitHero, 500)
@@ -433,15 +479,20 @@ export default function App() {
 
   return (
     <>
+      {/* The ambient field: one looping image, fixed under everything, no
+          script and nothing in the layout. It takes no clicks. */}
+      {currentPage !== 'console' && currentPage !== 'volunteerverify' && (
+        <div className="cosmos" aria-hidden="true">
+          <img src="/cosmos-loop.webp" alt="" loading="lazy" decoding="async" fetchPriority="low" />
+        </div>
+      )}
       <PageGlitch />
+      <AnnouncementToast />
       <div className="progress" id="progress-bar"></div>
 
       {/* ── Persistent 3D Viewport (Hidden on pass page to prevent any visual obstruction) ── */}
-      {/* The Christmas atmosphere: snow and the odd sleigh, both behind the
-          page content. Never on the hidden rooms or the console. */}
-      {CHRISTMAS_EDITION && !['pass', 'passview', 'aichat', 'stage', 'console', 'volunteerverify', 'sponsorship'].includes(currentPage) && (
-        <ChristmasSnow />
-      )}
+      {/* The Christmas snow layer is off: he asked for no falling particles
+          during the redesign. The component stays for a season that wants it. */}
 
       {currentPage !== 'pass' && currentPage !== 'aichat' && (
         <div id="webgl-container">
@@ -849,6 +900,10 @@ export default function App() {
         </>
       )}
 
+      {currentPage === 'teamjoin' && (
+        <TeamJoinPage token={window.location.pathname.toLowerCase().replace('/join/', '').replace(/\/+$/, '')} />
+      )}
+
       {/* ── 404 UNIVERSAL NOT FOUND PAGE ── */}
       {currentPage === '404' && pathsChecked && (
         <div style={{
@@ -911,6 +966,13 @@ export default function App() {
         <main>
           {/* ═══ SCENE 01: HERO BANNER ═══ */}
           <section className="hero" id="home">
+            {/* The countdown lives in the hero's left column, in the space the
+                robot hand works in on desktop. The band that used to sit under
+                the hero is gone. */}
+            <div className="hero-countdown">
+              <FestCountdown edition={edition} />
+            </div>
+
             <div className="hero-copy">
               <div className="eyebrow mono">
                 Thiagarajar School of Management (TSM) · Madurai
@@ -950,8 +1012,7 @@ export default function App() {
               </div>
 
               <div className="hero-meta">
-                <div><span className="mono">Theme</span><strong>{edition.theme}</strong></div>
-                <div><span className="mono">Dates</span><strong>{datesLong(edition)}</strong></div>
+                <div><span className="mono">Theme</span><strong>{edition.theme}</strong></div>                <div><span className="mono">Dates</span><strong>{datesLong(edition)}</strong></div>
                 <div><span className="mono">Campus</span><strong>TSM · Madurai</strong></div>
               </div>
 
@@ -960,9 +1021,11 @@ export default function App() {
             <div className="scroll-cue"><span></span>Scroll to explore the summit</div>
             <div className="side-note">INNOVATION · CULTURE · LEADERSHIP</div>
           </section>
+          {/* Phone only: the countdown as its own band directly under the hero. */}
+          <div className="cd-band-phone">
+            <FestCountdown edition={edition} threeUnits />
+          </div>
 
-          {/* ═══ FEST COUNTDOWN: days / hours / minutes / seconds to opening ═══ */}
-          <FestCountdown edition={edition} />
 
           {/* ═══ LOGGED-IN PARTICIPANT EVENT REGISTRATION CARD ═══ */}
           {userSession && (
@@ -1020,106 +1083,7 @@ export default function App() {
             </section>
           )}
 
-          {/* ═══ NEW: ABOUT YUKTI '27 SECTION ═══ */}
-          <section className="section about-yukti-section" id="about">
-            <div className="about-frosted-container">
-              <div className="about-split-grid">
-                <div className="about-copy-col">
-                  <span className="mono gold">The Essence & Philosophy</span>
-                  <h2 className="about-title" style={{ marginBottom: '32px' }}>ABOUT YUKTI ’27</h2>
-                  <blockquote className="about-quote">
-                    "{SITE_CONFIG.aboutQuote}"
-                  </blockquote>
-                  <p className="about-description">
-                    For more than two decades, YUKTI has stood as South India's hallmark national summit where ambitious business scholars, startup innovators, and elite creative performers unite. Conceived and hosted by <strong>Thiagarajar School of Management (TSM)</strong>, Madurai, YUKTI ’27 explores the thematic crucible of <strong>INTANGIBLES — Infinite Possibilities</strong>. We examine the critical inflection point where data intelligence intersects human intuition, testing how future executives harness unseen value, reputational capital, and adaptive resilience in high-stakes corporate environments.
-                  </p>
-                  <p className="about-description" style={{ marginTop: '12px' }}>
-                    Participants immerse themselves across 22 arenas spanning quantitative corporate problem-solving, a 12-hour AI Hackathon, and vibrant stage spectacles. Whether negotiating cross-border equity mergers, restructuring distressed supply chains under real-time simulated market shocks, or commanding the national proscenium stage, YUKTI ’27 delivers unparalleled collegiate excellence, verified academic certification, and high-visibility corporate recruitment networking.
-                  </p>
-                  <div className="about-pillars-row">
-                    <div className="pillar-item">
-                      <span className="pillar-icon">✦</span>
-                      <div className="pillar-text-group">
-                        <strong className="pillar-heading">INNOVATION</strong>
-                        <p className="pillar-desc">Algorithmic Strategy & Boardroom Trials</p>
-                      </div>
-                    </div>
-                    <div className="pillar-item">
-                      <span className="pillar-icon">◈</span>
-                      <div className="pillar-text-group">
-                        <strong className="pillar-heading">CULTURE</strong>
-                        <p className="pillar-desc">Uninhibited Artistry & Musical Mastery</p>
-                      </div>
-                    </div>
-                    <div className="pillar-item">
-                      <span className="pillar-icon">❖</span>
-                      <div className="pillar-text-group">
-                        <strong className="pillar-heading">LEADERSHIP</strong>
-                        <p className="pillar-desc">Executive Composure Under Extreme Flux</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="about-crest-showcase">
-                  <div className="tsm-crest-frame">
-                    <img
-                      src="/tsm-logo.webp"
-                      alt="TSM Madurai Crest"
-                      className="about-tsm-crest-img"
-                      loading="lazy"
-                      width="160"
-                      height="160"
-                    />
-                    <div className="crest-halo" />
-                  </div>
-                  <div className="tsm-legacy-badge">
-                    <strong>THIAGARAJAR SCHOOL OF MANAGEMENT</strong>
-                    <span>Madurai, Tamil Nadu · Founded 1962</span>
-                    <small className="mono gold">NAAC A+ & NBA ACCREDITED B-SCHOOL</small>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* ═══ SPONSORSHIP CONTINUOUS MARQUEE (Restored on Homepage) ═══ */}
-          <section className="sponsors-marquee-section" id="sponsors">
-            <div className="marquee-section-head">
-              <span className="mono gold sponsor-year-badge">
-                <img src="/yukti26-logo.webp" alt="YUKTI ’26" className="sponsor-year-badge-mark" loading="lazy" />
-                Last year's sponsors
-              </span>
-              <h2>Proudly Supported by Industry Titans</h2>
-            </div>
-
-            <div className="sponsors-marquee-track-wrap">
-              <div className="sponsors-marquee-track single-line-loop">
-                {[...SPONSORS_DATA, ...SPONSORS_DATA].map((sp, idx) => (
-                  <div key={idx} className="marquee-sponsor-tile">
-                    <div className="tile-ambient-glow" style={{ background: sp.bg }} />
-                    <div className="marquee-tile-content">
-                      <div className="marquee-tile-logo-frame">
-                        <img
-                          src={sp.logoImg}
-                          alt={sp.name}
-                          className="marquee-sponsor-img"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </div>
-                      <div className="marquee-tile-info">
-                        <span className="marquee-sp-name">{sp.name}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* ═══ SUMMIT OVERVIEW & QUICK PORTALS ═══ */}
-          <section className="section section-dark">
+                    <section className="section section-dark">
             <div className="section-head reveal in">
               <div>
                 <div className="mono">The Two Confluences</div>
@@ -1138,6 +1102,14 @@ export default function App() {
                   <span className="mono gold">TRACK DOMAIN 01</span>
                   <h3>Management Arenas</h3>
                   <p>Eleven arenas testing operational stress, quant valuation, brand resurgence, human systems and best-manager leadership.</p>
+                  <ul className="portal-card-flags">
+                    {[...MANAGEMENT_EVENTS].sort((a, b) => purseValue(b.prizes) - purseValue(a.prizes)).slice(0, 3).map((ev) => (
+                      <li key={ev.id}>
+                        <span>{ev.title}</span>
+                        <em>{ev.prizes}</em>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
                 <div className="portal-card-foot">
                   <span>Explore 11 Management Events</span>
@@ -1149,6 +1121,14 @@ export default function App() {
                   <span className="mono gold">TRACK DOMAIN 02</span>
                   <h3>Cultural Confluence</h3>
                   <p>Ten cultural tracks spanning runway haute couture, battle of the bands, photojournalism, thematic dance and street drama.</p>
+                  <ul className="portal-card-flags">
+                    {[...CULTURAL_EVENTS].sort((a, b) => purseValue(b.prizes) - purseValue(a.prizes)).slice(0, 3).map((ev) => (
+                      <li key={ev.id}>
+                        <span>{ev.title}</span>
+                        <em>{ev.prizes}</em>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
                 <div className="portal-card-foot">
                   <span>Explore 10 Cultural Tracks</span>
@@ -1162,64 +1142,7 @@ export default function App() {
           </section>
 
 
-          {/* ═══ NEW: WHY ATTEND SECTION ═══ */}
-          <section className="section why-attend-section">
-            <div className="section-head reveal in">
-              <div>
-                <div className="mono gold">The Collegiate Crucible</div>
-                <h2>WHY ATTEND <span className="gold">YUKTI ’27?</span></h2>
-              </div>
-              <p className="section-intro">
-                More than a competition — a crucible of national leadership, venture stress-testing, and stage mastery designed to accelerate your corporate and creative trajectory.
-              </p>
-            </div>
-
-            <div className="why-attend-grid">
-              <div className="why-card">
-                <div className="why-icon-badge">✦</div>
-                <h3>Pan-India Networking</h3>
-                <p>Congregate alongside 1,800+ top-tier delegates and university delegations spanning 60+ premiere Indian B-schools and universities.</p>
-                <span className="mono gold why-stat">60+ Premier Institutions</span>
-              </div>
-
-              <div className="why-card">
-                <div className="why-icon-badge">◈</div>
-                <h3>Innovation & Strategy</h3>
-                <p>Test your strategic decision-making against unscripted boardroom crisis simulations, valuation sprints, and algorithmic cases.</p>
-                <span className="mono gold why-stat">Real-World Case Juries</span>
-              </div>
-
-              <div className="why-card">
-                <div className="why-icon-badge">❖</div>
-                <h3>Pan-India Exposure</h3>
-                <p>Present before veteran industry CEOs, venture capitalists, and national critics with direct corporate mentorship and placement mindshare.</p>
-                <span className="mono gold why-stat">Executive Evaluation</span>
-              </div>
-            </div>
-          </section>
-
-          {/* ═══ LEGACY TIMELINE ═══ */}
-          <section className="section" id="legacy">
-            <div className="legacy-frosted-container">
-              <div className="section-head reveal in">
-                <div>
-                  <div className="mono">Over 6 Decades of Excellence</div>
-                  <h2>Rooted in Legacy.<br /><span className="gold">Built for Tomorrow.</span></h2>
-                </div>
-                <p className="section-intro">
-                  Hosted by Thiagarajar School of Management (TSM), Madurai — an institution of national repute fostering visionary management leaders since 1962.
-                </p>
-              </div>
-
-              <div className="timeline reveal in">
-                <div className="timeline-item"><div className="mono">1962</div><strong>TSM Founded</strong><p>Established by philanthropist Karumuttu Thiagarajan Chettiar.</p></div>
-                <div className="timeline-item"><div className="mono">1999*</div><strong>YUKTI Inception</strong><p>The genesis of YUKTI as an all-India corporate and cultural confluence.</p></div>
-                <div className="timeline-item"><div className="mono">17 Acres*</div><strong>Serene Campus</strong><p>A residential academic sanctuary at Pamban Swamy Nagar, Madurai.</p></div>
-                <div className="timeline-item"><div className="mono">2027</div><strong>YUKTI '27 Confluence</strong><p>A milestone edition celebrating ambitious student leaders across the nation.</p></div>
-              </div>
-            </div>
-          </section>
-        </main>
+                  </main>
       )}
 
       {/* ── Creative High-Impact Global Footer (Hidden on pass page & receipt modal) ── */}

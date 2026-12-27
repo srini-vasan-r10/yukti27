@@ -1,6 +1,7 @@
 import { useEdition, dayLong } from '../utils/editionStore'
 import React, { useState } from 'react'
 import { CULTURAL_EVENTS } from '../utils/confluenceData'
+import ShareArenaLink from '../components/ShareArenaLink'
 
 export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpenRegister }) {
   const edition = useEdition()
@@ -83,10 +84,11 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
       <div className="subpage-content-container">
         <div className="mgmt-cards-grid">
           {filteredEvents.map((cult) => (
-            <div key={cult.id} className="mgmt-detail-card">
+            <div key={cult.id} id={cult.id} className="mgmt-detail-card">
               <div className="mgmt-card-head">
                 <span className="mono track-badge">EVENT {cult.num}</span>
                 <span className="domain-tag">{cult.category}</span>
+                <ShareArenaLink id={cult.id} title={cult.title} />
               </div>
 
               <h2 className="mgmt-card-title">{cult.title}</h2>

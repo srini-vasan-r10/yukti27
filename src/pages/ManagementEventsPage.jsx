@@ -3,6 +3,7 @@ import { MANAGEMENT_EVENTS, HACKATHON_EVENT } from '../utils/confluenceData'
 import HackathonConsole from '../components/HackathonConsole'
 import GlitchZone from '../components/GlitchZone'
 import GlitchText, { GlitchPrice } from '../components/GlitchText'
+import ShareArenaLink from '../components/ShareArenaLink'
 
 export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOpenRegister }) {
   const [selectedDomain, setSelectedDomain] = useState('All')
@@ -239,6 +240,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
             return (
             <div
               key={ev.id}
+              id={ev.id}
               className={`mgmt-detail-card ${isHackathon ? 'highlighted-why-card' : ''}`}
               style={isHackathon ? { border: '2px solid #F5D77F', boxShadow: '0 0 30px rgba(245,215,127,0.2)' } : undefined}
             >
@@ -247,6 +249,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   {isHackathon ? 'FLAGSHIP HACKATHON' : `EVENT ${ev.num}`}
                 </span>
                 <span className="domain-tag">{ev.printedDomain || ev.domain}</span>
+                <ShareArenaLink id={ev.id} title={ev.title} />
               </div>
 
               <h2 className="mgmt-card-title">{ev.title}</h2>

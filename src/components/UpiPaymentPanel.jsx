@@ -202,8 +202,9 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
 
       {choice === 'upi' && !loading && !upiHandle && (
         <div className="upi-note">
-          UPI collection is not switched on yet. Your reference number is saved as Pending Payment, and the fee
-          is collected at the campus registration desk.
+          UPI collection is not switched on yet, so no QR is shown. Your reference number is saved as Pending
+          Payment and payment is pending verification: you pay by UPI QR and upload the screenshot with the UTR.
+          Keep this reference number.
         </div>
       )}
 

@@ -99,6 +99,8 @@ const entriesColumns = (items) => [
   { label: 'Email', value: (row) => row.email },
   { label: 'Phone', value: (row) => row.phone },
   { label: 'College', value: (row) => row.college },
+  { label: 'Contact consent', value: (row) => (row.marketing_consent === true ? 'Yes' : 'No') },
+  { label: 'Consent given at', value: (row) => whenCell(row.marketing_consent_at) },
   { label: 'Team', value: (row) => row.team_name },
   { label: 'Arenas', value: (row) => arenasOf(row, items) },
   { label: 'People', value: (row) => row.participants },

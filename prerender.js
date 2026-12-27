@@ -212,7 +212,38 @@ ${hackathonBlock}
   },
 ]
 
-const activeRoutes = routes.filter((route) => REGISTRATION_OPEN || (route.path !== 'register'))
+// ── one page per arena, for sharing ──────────────────────────────────────
+// Each arena gets its own URL, title, description, canonical and preview card,
+// so a shared link opens that arena rather than the whole events list.
+const arenaRoutes = events.map((ev) => {
+  const meta = ev.scheduleMeta || {}
+  const day = meta.date
+    ? new Date(`${meta.date}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : ''
+  const bits = [
+    day ? `Date: ${day}.` : '',
+    meta.reportingTime ? `Reporting time: ${meta.reportingTime}.` : '',
+    ev.teamSize ? `Team size: ${ev.teamSize}.` : '',
+    ev.fee ? `Entry fee: ${ev.fee}.` : '',
+    ev.prizes ? `Prize: ${ev.prizes}.` : '',
+  ].filter(Boolean)
+  const rounds = Array.isArray(ev.rounds) ? ev.rounds.map((r) => `<li>${esc(r.name)}${r.desc ? ` — ${esc(r.desc)}` : ''}</li>`).join('') : ''
+  return {
+    path: `arena/${ev.id}`,
+    outputPath: `arena/${ev.id}/index.html`,
+    title: `${ev.title} · YUKTI ’27 Arena | TSM Madurai`,
+    description: `${ev.title} at YUKTI ’27, TSM Madurai, 28-30 January 2027: ${String(ev.shortDesc || '').replace(/\s+/g, ' ').slice(0, 150)}`,
+    canonical: `${siteUrl}/arena/${ev.id}`,
+    heading: `${ev.title} — YUKTI ’27`,
+    content: `
+      <p>${esc(ev.shortDesc || '')}</p>
+      <p>${bits.map((b) => esc(b)).join(' ')}</p>
+      ${rounds ? `<h2>Rounds</h2><ul>${rounds}</ul>` : ''}
+      <p>${REGISTRATION_OPEN ? `<a href="/register">Register for ${esc(ev.title)}</a> · ` : ''}<a href="/events/${ev.type === 'cul' ? 'cultural' : 'management'}">See every arena</a></p>`,
+  }
+})
+
+const activeRoutes = [...routes, ...arenaRoutes].filter((route) => REGISTRATION_OPEN || (route.path !== 'register'))
 
 activeRoutes.forEach((route) => {
   const destPath = path.join(distDir, route.outputPath)

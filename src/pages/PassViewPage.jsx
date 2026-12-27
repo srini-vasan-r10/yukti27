@@ -4,6 +4,7 @@ import TicketPass from '../components/TicketPass'
 import { fetchPassByCode, passUrl, emailMyPass } from '../utils/passService'
 import { downloadPassPdf } from '../utils/passPdf'
 import { loadSession } from '../utils/supabaseAuth'
+import { readPassSnapshot, savePassSnapshot, offlineNote } from '../utils/offlinePass'
 import '../styles/pass.css'
 
 /**
@@ -13,8 +14,21 @@ import '../styles/pass.css'
  * code and shows nothing else: no list, no search, no other delegate. The code
  * is the only key, so a pass link is not a way into the registrations.
  */
+/** The QR still points at the pass even when the page was drawn from the copy
+ *  on the device: the code is the key, and the desk reads it live. */
+const savedPassUrl = (code) => {
+  try {
+    return `${window.location.origin}/p/${encodeURIComponent(code)}`
+  } catch {
+    return ''
+  }
+}
+
 export default function PassViewPage() {
   const [state, setState] = useState({ loading: true, pass: null, url: '' })
+  // The copy kept on this device: it is what opens in a hall with no signal.
+  const [saved, setSaved] = useState(null)
+  const [offline, setOffline] = useState(typeof navigator !== 'undefined' ? navigator.onLine === false : false)
   const [busy, setBusy] = useState('')
   const [note, setNote] = useState('')
   const code = decodeURIComponent((window.location.pathname.split('/p/')[1] || '').replace(/\/+$/, ''))
@@ -36,12 +50,48 @@ export default function PassViewPage() {
       setState({ loading: false, pass: null, url: '' })
       return undefined
     }
-    fetchPassByCode(code).then(async (pass) => {
-      if (cancelled) return
-      setState({ loading: false, pass: pass || null, url: pass && pass.code ? await passUrl(pass.code) : '' })
-    })
+    fetchPassByCode(code)
+      .then(async (pass) => {
+        if (cancelled) return
+        if (pass) {
+          const snapshot = savePassSnapshot(pass)
+          if (snapshot) setSaved(snapshot)
+          setState({ loading: false, pass, url: pass.code ? await passUrl(pass.code) : '' })
+          return
+        }
+        const snapshot = readPassSnapshot(code)
+        if (snapshot) {
+          setSaved(snapshot)
+          setState({ loading: false, pass: snapshot.data, url: savedPassUrl(code) })
+          return
+        }
+        setState({ loading: false, pass: null, url: '' })
+      })
+      .catch(() => {
+        if (cancelled) return
+        // No signal, or the registry did not answer: the copy on this device
+        // is better than an empty screen, and it says when it was taken.
+        const snapshot = readPassSnapshot(code)
+        if (snapshot) {
+          setSaved(snapshot)
+          setState({ loading: false, pass: snapshot.data, url: savedPassUrl(code) })
+          return
+        }
+        setState({ loading: false, pass: null, url: '' })
+      })
     return () => { cancelled = true }
   }, [code])
+
+  useEffect(() => {
+    const online = () => setOffline(false)
+    const gone = () => setOffline(true)
+    window.addEventListener('online', online)
+    window.addEventListener('offline', gone)
+    return () => {
+      window.removeEventListener('online', online)
+      window.removeEventListener('offline', gone)
+    }
+  }, [])
 
   return (
     <div className="pass-page">
@@ -55,6 +105,16 @@ export default function PassViewPage() {
         )}
         {state.pass && (
           <>
+            {saved && (
+              <p
+                style={{
+                  fontSize: '0.74rem', lineHeight: 1.5, margin: '0 0 12px',
+                  color: offline ? '#f5d77f' : '#b9aecb',
+                }}
+              >
+                {offlineNote(saved.savedAt, offline)}
+              </p>
+            )}
             <div className="pass-ticket-view">
               <TicketPass pass={state.pass} passUrl={state.url} />
             </div>
