@@ -10,8 +10,12 @@
  *
  * OVERRIDE is the manual switch, for changing the season without touching the
  * dates: 'on' forces the layer on, 'off' forces it off, null follows the window.
+ *
+ * It is 'off': he does not want the Christmas layer at all this year, so the
+ * mascot wears no hat, the assistant gives no Christmas greeting and nothing
+ * seasonal comes back when the window would have opened.
  */
-const OVERRIDE = null // 'on' | 'off' | null
+const OVERRIDE = 'off' // 'on' | 'off' | null
 
 const WINDOW_START = new Date('2026-12-22T00:00:00+05:30').getTime()
 const WINDOW_END = new Date('2027-01-01T00:00:00+05:30').getTime()
