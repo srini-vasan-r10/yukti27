@@ -91,6 +91,7 @@ Disallow: /console
 Disallow: /yk27-admin-6d4f21c9
 Disallow: /yk27-chat-9c4d7e12
 Disallow: /yk27-results-5f3a91c7
+Disallow: /yk27-entry-2f7b93d0
 Disallow: /winners-2027
 Disallow: /pass
 Disallow: /p/

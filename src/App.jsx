@@ -213,10 +213,36 @@ export default function App() {
   }, [])
   const [quickJoinEvent, setQuickJoinEvent] = useState('')
 
+  // The bell follows the table, not the page load: a notice published in the
+  // entry desk shows up here, and in the badge count, within a few seconds on a
+  // tab that is already open. Cheap on purpose - one small read every five
+  // seconds while the tab is visible, nothing while it is hidden, and the state
+  // is only replaced when the published set actually changed.
   useEffect(() => {
-    loadNotifications().then((data) => {
-      if (Array.isArray(data)) setNotifications(data)
-    })
+    let stopped = false
+    let signature = ''
+    const stamp = (rows) =>
+      rows.map((row) => `${row.id}:${row.published}:${row.updated_at || row.date || ''}`).join('|')
+    const pull = async () => {
+      if (stopped || (typeof document !== 'undefined' && document.hidden)) return
+      const data = await loadNotifications()
+      if (stopped || !Array.isArray(data)) return
+      const next = stamp(data)
+      if (next === signature) return
+      signature = next
+      setNotifications(data)
+    }
+    pull()
+    const timer = setInterval(pull, 5000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') pull()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [])
 
   // Sync clean browser URL without full reload (preserves SEO navigation & direct sharing)

@@ -202,15 +202,50 @@ export function sameResults(a, b) {
  * leaves the page alone or, on the very first read, hands back the last good
  * answer this browser held.
  */
-export function subscribeResults({ sample, intervalMs = 25000, onData } = {}) {
+/**
+ * A cheap fingerprint of the two tables the desk writes: the newest posted
+ * result and the newest schedule row. One small read, no bodies, and a pull
+ * that changed nothing costs nothing else.
+ */
+async function readRevision() {
+  try {
+    const [results, schedule] = await Promise.all([
+      fetch(`${SUPABASE_URL}/rest/v1/event_results?select=updated_at&edition_number=eq.${EDITION}&order=updated_at.desc&limit=1`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+        cache: 'no-store',
+      }).then((res) => (res.ok ? res.json() : [])),
+      fetch(`${SUPABASE_URL}/rest/v1/event_schedule?select=updated_at&edition_number=eq.${EDITION}&order=updated_at.desc&limit=1`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+        cache: 'no-store',
+      }).then((res) => (res.ok ? res.json() : [])),
+    ])
+    const at = (rows) => (Array.isArray(rows) && rows[0] ? String(rows[0].updated_at || '') : '')
+    return `${at(results)}|${at(schedule)}`
+  } catch {
+    return ''
+  }
+}
+
+export function subscribeResults({ sample, intervalMs = 5000, onData } = {}) {
   sample = resolveSample(sample)
   let stopped = false
   let inFlight = false
+  let revision = ''
+  let first = true
 
-  const pull = async () => {
+  const pull = async (force = false) => {
     if (stopped || inFlight) return
+    // A hidden tab costs nothing: the visibility handler pulls the moment it
+    // comes back, so a wall screen that was asleep catches up when it is seen.
+    if (typeof document !== 'undefined' && document.hidden && !force) return
     inFlight = true
     try {
+      if (!sample) {
+        const next = await readRevision()
+        if (!first && !force && next && next === revision) return
+        revision = next
+        first = false
+      }
       const next = await loadResults({ sample })
       if (stopped) return
       saveLastGood(next)
