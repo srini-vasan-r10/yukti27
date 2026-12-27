@@ -13,6 +13,17 @@ import './styles/hackathon-glitch.css'
 const root = createRoot(document.getElementById('root'))
 
 /**
+ * The service worker exists for one reason: a delegate pass must open in a
+ * hall with no signal. It caches only what draws a page, never the registry,
+ * so a gate check can never be answered from a stale copy.
+ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+  })
+}
+
+/**
  * A deploy replaces every hashed file, so a page served a moment before it can
  * ask for a file that no longer exists and render nothing at all. Reload once
  * to pick up the new files. The marker is only cleared after a page has actually

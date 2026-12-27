@@ -3,8 +3,8 @@
 --
 -- Two mails only, at 24h and 48h after the docket was created, and both
 -- stop the moment the docket is paid. A docket that was already sitting
--- unpaid for three days when this ships gets the 24h mail first, then the
--- 48h one, never both at once: the "24h" kind is always tried first.
+-- unpaid for three days when this ships gets the 48h mail only: the kind
+-- follows the age, so nobody is told "a day ago" about a week-old docket.
 --
 -- Safe to run twice. Run in the Supabase SQL editor (project
 -- ospfuodcoyybtdgxbhar).
@@ -67,15 +67,19 @@ as $function$
   ),
   aged as (
     select b.*,
+           -- The kind follows the docket's age, not a queue order: a docket
+           -- that is already two days old gets the "last reminder" wording,
+           -- never the "a day ago" wording.
            case
-             when b.created_at <= now() - interval '24 hours'
-              and not exists (select 1 from public.reminder_sends s
-                               where s.reg_id = b.reg_id and s.kind = '24h')
-               then '24h'
              when b.created_at <= now() - interval '48 hours'
               and not exists (select 1 from public.reminder_sends s
                                where s.reg_id = b.reg_id and s.kind = '48h')
                then '48h'
+             when b.created_at <= now() - interval '24 hours'
+              and b.created_at > now() - interval '48 hours'
+              and not exists (select 1 from public.reminder_sends s
+                               where s.reg_id = b.reg_id and s.kind = '24h')
+               then '24h'
            end as kind
       from base b
      where b.balance > 0

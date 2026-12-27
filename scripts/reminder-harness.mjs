@@ -63,8 +63,9 @@ function due(list) {
     .map((d) => {
       const hours = (now - d.created_at) / HOUR
       let kind = null
-      if (hours >= 24 && !alreadySent(d.reg_id, '24h')) kind = '24h'
-      else if (hours >= 48 && !alreadySent(d.reg_id, '48h')) kind = '48h'
+      // Age decides the kind: a two-day-old docket gets the last-reminder wording.
+      if (hours >= 48 && !alreadySent(d.reg_id, '48h')) kind = '48h'
+      else if (hours >= 24 && hours < 48 && !alreadySent(d.reg_id, '24h')) kind = '24h'
       return { ...d, kind, balance: balance(d) }
     })
     .filter((d) => d.kind)
@@ -116,8 +117,8 @@ console.log('\n=== checks ===')
 const checks = [
   ['12h docket not mailed', neverMailed.includes('d12h')],
   ['25h docket got exactly one 24h mail', sends.filter((s) => s.reg_id === 'd25h' && s.kind === '24h').length === 1],
-  ['49h docket got 24h then 48h', sends.filter((s) => s.reg_id === 'd49h').length === 2],
-  ['72h docket got 24h then 48h', sends.filter((s) => s.reg_id === 'd72h').length === 2],
+  ['49h docket got only the 48h mail', sends.filter((s) => s.reg_id === 'd49h').length === 1 && sends.some((s) => s.reg_id === 'd49h' && s.kind === '48h')],
+  ['72h docket got only the 48h mail', sends.filter((s) => s.reg_id === 'd72h').length === 1 && sends.some((s) => s.reg_id === 'd72h' && s.kind === '48h')],
   ['paid docket never mailed', neverMailed.includes('dpaid')],
   ['part-paid docket still mailed', (perDocket.dpart || 0) >= 1],
   ['rejected docket still mailed', (perDocket.drej || 0) >= 1],
