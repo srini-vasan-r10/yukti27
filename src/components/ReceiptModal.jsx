@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import html2canvas from 'html2canvas'
+import { downloadReceiptPdf } from '../utils/receiptService'
+import { loadSession } from '../utils/supabaseAuth'
 
 /**
  * ReceiptModal Component
@@ -8,59 +9,33 @@ import html2canvas from 'html2canvas'
  * 2. Downward emerging animation: The receipt emerges continuously from the printer slot.
  * 3. Compact & Responsive:
  *    - Mobile/Tablet: Compact width (max 295px) so printer head, paper, and buttons are visible without scrolling out of frame.
- *    - PC / Desktop: Dedicated right docking panel for action buttons ("View & Print Pass" + "Download Bill Image").
+ *    - PC / Desktop: Dedicated right docking panel for action buttons ("View & Print Pass" + "Download receipt").
  */
 export default function ReceiptModal({ dossier, passUrl, onOpenPass, onClose }) {
   if (!dossier) return null
 
   const [isPrinting, setIsPrinting] = useState(true)
-  const [downloadSuccess, setDownloadSuccess] = useState(false)
-  const receiptCaptureRef = useRef(null)
+  const [downloadState, setDownloadState] = useState('idle') // idle | busy | done
+  const [downloadError, setDownloadError] = useState('')
 
   useEffect(() => {
-    // Printing feeder motion completes after 1.4s
-    const timer = setTimeout(() => {
-      setIsPrinting(false)
-      // Auto-trigger clean bill image download once printed
-      triggerBillDownload()
-    }, 1400)
+    // Printing feeder motion completes after 1.4s. The receipt itself is no
+    // longer drawn here: it is a PDF the server draws, so nothing downloads
+    // on its own and the delegate decides when to take it.
+    const timer = setTimeout(() => setIsPrinting(false), 1400)
     return () => clearTimeout(timer)
   }, [])
 
-  const triggerBillDownload = async () => {
-    if (!receiptCaptureRef.current) return
+  const downloadReceipt = async () => {
+    if (downloadState === 'busy') return
+    setDownloadError('')
+    setDownloadState('busy')
     try {
-      const el = receiptCaptureRef.current
-      const originalScrollTop = el.scrollTop
-      const originalMaxHeight = el.style.maxHeight
-      const originalOverflow = el.style.overflowY
-
-      el.style.maxHeight = 'none'
-      el.style.overflowY = 'visible'
-
-      const canvas = await html2canvas(el, {
-        scale: 2,
-        backgroundColor: '#FFFDF7',
-        useCORS: true,
-        logging: false,
-        windowWidth: el.scrollWidth,
-        windowHeight: el.scrollHeight
-      })
-
-      el.style.maxHeight = originalMaxHeight
-      el.style.overflowY = originalOverflow
-      el.scrollTop = originalScrollTop
-
-      const image = canvas.toDataURL('image/png')
-      const link = document.createElement('a')
-      link.href = image
-      link.download = `YUKTI27-RECEIPT-${dossier.regId || 'BILL'}.png`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      setDownloadSuccess(true)
+      await downloadReceiptPdf(loadSession(), dossier.regId, dossier.regId)
+      setDownloadState('done')
     } catch (err) {
-      console.warn('Receipt image download error:', err)
+      setDownloadState('idle')
+      setDownloadError(err && err.message ? err.message : 'Could not draw the receipt right now.')
     }
   }
 
@@ -107,10 +82,7 @@ export default function ReceiptModal({ dossier, passUrl, onOpenPass, onClose }) 
           {/* ═══ CONTINUOUS PAPER FEED WRAPPER (Attached seamlessly to printer) ═══ */}
           <div className="receipt-feed-wrapper">
             {/* Sliding receipt paper */}
-            <div
-              ref={receiptCaptureRef}
-              className="receipt-paper-scroll"
-            >
+            <div className="receipt-paper-scroll">
               {/* Status Header */}
               <div className="receipt-status-header">
                 <div>
@@ -214,11 +186,14 @@ export default function ReceiptModal({ dossier, passUrl, onOpenPass, onClose }) 
 
               <button
                 type="button"
-                onClick={triggerBillDownload}
+                onClick={downloadReceipt}
                 className="receipt-action-btn-secondary"
               >
-                {downloadSuccess ? '✓ Bill Image Downloaded' : 'Download Receipt Bill Image (.PNG)'}
+                {downloadState === 'done' ? '✓ Receipt PDF downloaded' : downloadState === 'busy' ? 'Drawing receipt…' : 'Download receipt (PDF)'}
               </button>
+              {downloadError && (
+                <p style={{ color: '#fca5a5', fontSize: '0.72rem', margin: '8px 0 0', lineHeight: 1.45 }}>{downloadError}</p>
+              )}
             </div>
           </div>
         </div>
@@ -246,11 +221,14 @@ export default function ReceiptModal({ dossier, passUrl, onOpenPass, onClose }) 
 
             <button
               type="button"
-              onClick={triggerBillDownload}
+              onClick={downloadReceipt}
               className="receipt-action-btn-secondary"
             >
-              {downloadSuccess ? '✓ Bill Image Downloaded' : 'Download Receipt Bill Image (.PNG)'}
+              {downloadState === 'done' ? '✓ Receipt PDF downloaded' : downloadState === 'busy' ? 'Drawing receipt…' : 'Download receipt (PDF)'}
             </button>
+            {downloadError && (
+                <p style={{ color: '#fca5a5', fontSize: '0.72rem', margin: '8px 0 0', lineHeight: 1.45 }}>{downloadError}</p>
+              )}
           </div>
 
           <div className="dock-card-footer">
