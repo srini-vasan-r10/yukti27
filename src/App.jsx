@@ -469,13 +469,6 @@ export default function App() {
 
   return (
     <>
-      {/* The ambient field: one looping image, fixed under everything, no
-          script and nothing in the layout. It takes no clicks. */}
-      {currentPage !== 'console' && currentPage !== 'volunteerverify' && (
-        <div className="cosmos" aria-hidden="true">
-          <img src="/cosmos-loop.webp" alt="" loading="lazy" decoding="async" fetchPriority="low" />
-        </div>
-      )}
       <PageGlitch />
       <AnnouncementToast />
       <div className="progress" id="progress-bar"></div>
@@ -999,18 +992,18 @@ export default function App() {
                 <div><span className="mono">Campus</span><strong>TSM · Madurai</strong></div>
               </div>
 
-              {/* The clock is a normal element inside the card on desktop. On a
-                  phone it steps out into its own band under the hero. */}
-              <div className="hero-clock">
-                <FestCountdown edition={edition} />
-              </div>
 
             </div>
 
             <div className="scroll-cue"><span></span>Scroll to explore the summit</div>
             <div className="side-note">INNOVATION · CULTURE · LEADERSHIP</div>
           </section>
-          {/* Phone only: the countdown as its own band directly under the hero. */}
+          {/* The countdown is its own band directly under the hero, aligned to
+              the hero card's own edges: four units on a desktop, three on a
+              phone where the digits need the width. */}
+          <div className="cd-band-hero">
+            <FestCountdown edition={edition} />
+          </div>
           <div className="cd-band-phone">
             <FestCountdown edition={edition} threeUnits />
           </div>

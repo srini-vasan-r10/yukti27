@@ -139,9 +139,11 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           // feet are not swallowed by the dissolve that closes the hero.
           const heroEl = document.querySelector('.hero')
           const heroRect = heroEl ? heroEl.getBoundingClientRect() : null
-          const floorPx = (heroRect ? heroRect.bottom : vhPx) - Math.min(96, vhPx * 0.1)
-          const headroomPx = Math.max(240, floorPx - (heroRect ? heroRect.top : 0))
-          const targetWorldH = Math.min(0.62 * viewHeight, (headroomPx * viewHeight) / vhPx)
+          // Feet on the hero's own bottom edge, sized to fill the column without
+          // cropping the head, so nothing sits cramped under him.
+          const floorPx = heroRect ? heroRect.bottom : vhPx
+          const headroomPx = Math.max(240, floorPx - (heroRect ? heroRect.top : 0) - 18)
+          const targetWorldH = Math.min(0.86 * viewHeight, (headroomPx * viewHeight) / vhPx)
           robotScale = Math.min(robotScale, targetWorldH / modelH)
           const modelWorldH = modelH * robotScale
           wrapper.position.y = (0.5 - floorPx / vhPx) * viewHeight + modelWorldH / 2
