@@ -6,11 +6,13 @@
  * the fonts and the pass artwork. It never caches the registry, the console
  * or the functions, so a gate check can never be answered from a stale copy.
  *
- * Strategy: for page loads and static files, answer from the cache straight
- * away and refresh it in the background (stale-while-revalidate). Everything
- * else goes to the network untouched.
+ * Strategy: a page load goes to the network first, so the moment a deploy is
+ * live the next visit shows it; the cache is only the copy for no signal. A
+ * hashed asset (its name changes with every build) is answered from the cache
+ * and refreshed in the background. Everything else goes to the network
+ * untouched.
  */
-const CACHE = 'yukti-static-v1'
+const CACHE = 'yukti-static-v2'
 const PRECACHE = ['/', '/index.html', '/pass']
 
 self.addEventListener('install', (event) => {
@@ -45,6 +47,24 @@ self.addEventListener('fetch', (event) => {
   const isPage = req.mode === 'navigate'
   const isAsset = CACHEABLE.test(url.pathname)
   if (!isPage && !isAsset) return
+
+  // Pages: the network is the truth, the cache is the offline copy. Answering a
+  // page from the cache first left a visitor on the previous deploy until the
+  // background refresh finished and they happened to reload again.
+  if (isPage) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE)
+      try {
+        const fresh = await fetch(req)
+        if (fresh && fresh.ok) cache.put(req, fresh.clone()).catch(() => undefined)
+        return fresh
+      } catch {
+        const cached = (await cache.match(req, { ignoreSearch: true })) || (await cache.match('/index.html'))
+        return cached || new Response('', { status: 504, statusText: 'offline' })
+      }
+    })())
+    return
+  }
 
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
