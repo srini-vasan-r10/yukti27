@@ -949,6 +949,13 @@ export default function App() {
         <main>
           {/* ═══ SCENE 01: HERO BANNER ═══ */}
           <section className="hero" id="home">
+            {/* The countdown is its own card in the hero's left column, under the
+                mascot, so it is on the first screen. On a phone it sits below the
+                content card, still inside the hero. */}
+            <div className="hero-countdown">
+              <FestCountdown edition={edition} />
+            </div>
+
             <div className="hero-copy">
               <div className="eyebrow mono">
                 Thiagarajar School of Management (TSM) · Madurai
@@ -995,18 +1002,14 @@ export default function App() {
 
             </div>
 
+            <div className="cd-band-phone">
+              <FestCountdown edition={edition} threeUnits />
+            </div>
+
             <div className="scroll-cue"><span></span>Scroll to explore the summit</div>
             <div className="side-note">INNOVATION · CULTURE · LEADERSHIP</div>
           </section>
-          {/* The countdown is its own band directly under the hero, aligned to
-              the hero card's own edges: four units on a desktop, three on a
-              phone where the digits need the width. */}
-          <div className="cd-band-hero">
-            <FestCountdown edition={edition} />
-          </div>
-          <div className="cd-band-phone">
-            <FestCountdown edition={edition} threeUnits />
-          </div>
+
 
 
           {/* ═══ LOGGED-IN PARTICIPANT EVENT REGISTRATION CARD ═══ */}

@@ -139,16 +139,20 @@ export default function initThreeScene({ THREE, GLTFLoader, canvas }) {
           // feet are not swallowed by the dissolve that closes the hero.
           const heroEl = document.querySelector('.hero')
           const heroRect = heroEl ? heroEl.getBoundingClientRect() : null
-          // He stands on the hero's floor but clear of the scroll cue: the floor
-          // is the top of that line, so no text runs across his legs and his feet
-          // stay inside the frame with air under them. The height is capped by the
-          // room above the floor, so the head is never cropped either.
+          // He stands above the clock card in the same left column: his feet sit
+          // on that card's top edge, so nothing overlaps and the whole figure is
+          // inside the fold. About 60% of the viewport height, and never taller
+          // than the room above the clock, so the head is not cropped either.
+          const clockEl = document.querySelector('.hero-countdown')
+          const clockRect = clockEl ? clockEl.getBoundingClientRect() : null
           const cueEl = document.querySelector('.scroll-cue')
           const cueRect = cueEl ? cueEl.getBoundingClientRect() : null
           const heroBottom = heroRect ? heroRect.bottom : vhPx
-          const floorPx = cueRect ? Math.min(cueRect.top - 16, heroBottom) : heroBottom - 64
-          const headroomPx = Math.max(200, floorPx - (heroRect ? heroRect.top : 0) - 24)
-          const targetWorldH = Math.min(0.7 * viewHeight, (headroomPx * viewHeight) / vhPx)
+          const aboveClock = clockRect && clockRect.height > 0 ? clockRect.top - 18 : heroBottom - 64
+          const aboveCue = cueRect && cueRect.height > 0 ? cueRect.top - 16 : heroBottom
+          const floorPx = Math.min(aboveClock, aboveCue)
+          const headroomPx = Math.max(180, floorPx - (heroRect ? heroRect.top : 0) - 20)
+          const targetWorldH = Math.min(0.6 * viewHeight, (headroomPx * viewHeight) / vhPx)
           robotScale = Math.min(robotScale, targetWorldH / modelH)
           const modelWorldH = modelH * robotScale
           wrapper.position.y = (0.5 - floorPx / vhPx) * viewHeight + modelWorldH / 2
