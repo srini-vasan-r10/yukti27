@@ -3775,15 +3775,23 @@ body.yconsole-open .topbar{display:none}
    never wider than the space the hero card leaves free. */
 .hero-left{
   position:absolute;
-  left:6vw;
-  top:50%;
-  transform:translateY(-50%);
+  /* Centred in the space the hero card leaves free on the left, so the crest and
+     the clock share one axis and the pair sits in the middle of that space
+     rather than hugging the page edge. The copy width is min(680px,58% of the
+     hero's content box), and the content box is 100vw - 12vw, so its width is
+     min(680px,0.58 * 88vw). */
+  left:max(6vw,calc((100vw - 6vw - min(680px,calc(0.58 * 88vw)) - 520px) / 2));
+  /* Between the hero's own top and bottom padding, the same box the card is
+     centred in, so the crest and clock line up with the card's centre line. */
+  top:140px;
+  bottom:90px;
+  transform:none;
   width:min(520px,calc(88vw - min(680px,58vw) - 28px));
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:clamp(14px,2.6vh,28px);
+  gap:clamp(28px,4.4vh,48px);
   z-index:2;
 }
 .hero-crest{
