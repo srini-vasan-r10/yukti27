@@ -1370,7 +1370,9 @@ export default function AdminConsolePage() {
   }
 
   const handleNumber = (slot, field, raw, cast) => {
-    const value = raw === '' ? null : cast(raw)
+    // Both caps are required: an empty box is a typo, not a request to clear it.
+    if (raw === '') return
+    const value = cast(raw)
     if (value !== null && (!Number.isFinite(value) || value < 0)) return
     const before = slot[field] === null || slot[field] === undefined ? null : Number(slot[field])
     if (before === value) return
