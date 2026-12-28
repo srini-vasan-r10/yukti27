@@ -104,7 +104,6 @@ export default function DelegatePassPage({ onBackToHome }) {
     const delegationType = params.get('delegationType')
     const members = params.get('members')
     const fee = params.get('fee')
-    const utr = params.get('utr')
 
     setPassData({
       name: name || 'Valued Delegate',
@@ -117,8 +116,7 @@ export default function DelegatePassPage({ onBackToHome }) {
       year: year || 'PG / MBA Final Year',
       delegationType: delegationType || 'Competitor Pass (Team Entry)',
       members: members ? members.split(',').filter(Boolean) : [],
-      fee: fee || '₹500',
-      utr: utr || 'VERIFIED-UPI'
+      fee: fee || '₹500'
     })
   }, [])
 
@@ -347,7 +345,6 @@ export default function DelegatePassPage({ onBackToHome }) {
     `COLLEGE: ${passData.college}`,
     `MEMBERS: ${passData.members && passData.members.length > 0 ? passData.members.join(', ') : 'Single Contender'}`,
     `STATUS: PAID & VERIFIED (${passData.fee || '₹500'})`,
-    `UTR REF: ${passData.utr || 'VERIFIED'}`,
     `VENUE: TSM Madurai (${datesShort(edition)})`
   ].filter(Boolean).join('\n')
 
@@ -564,7 +561,6 @@ export default function DelegatePassPage({ onBackToHome }) {
                 />
               </div>
               <div className="pass-verified-badge">PAID & VERIFIED — {passData.fee}</div>
-              <span className="pass-txn-ref">Txn Ref: {passData.utr}</span>
             </div>
           </div>
 

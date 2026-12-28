@@ -651,7 +651,7 @@ export default function AdminConsolePage() {
         name: fresh.lead_name,
         arenas: items.map((i) => i.event_title).join(' | ') || fresh.event_title,
         amount: Number(fresh.payable_amount ?? fresh.amount) || 0,
-        method: fresh.payment_method || (fresh.utr || fresh.payment_proof_path ? 'UPI' : ''),
+        method: fresh.payment_method || (fresh.payment_proof_path ? 'UPI' : ''),
       }, t)
     } catch {
       /* the console still shows the true state; the next action retries */
@@ -1544,7 +1544,7 @@ export default function AdminConsolePage() {
       <div style={{ ...card, marginBottom: '16px' }}>
         <h2 style={{ fontSize: '1rem', marginBottom: '4px' }}>Proofs to verify</h2>
         <p style={{ color: '#b9aecb', fontSize: '0.84rem', marginBottom: '14px' }}>
-          A docket sits here until someone looks at the screenshot and the UTR. Verifying is what marks it paid and deletes the screenshot.
+          A docket sits here until someone looks at the screenshot. Verifying is what marks it paid and deletes the screenshot.
         </p>
         {awaiting.length === 0 ? (
           <p style={{ color: '#b9aecb' }}>Nothing waiting. Payments that arrive by UPI show up here.</p>
@@ -1554,7 +1554,7 @@ export default function AdminConsolePage() {
               <div>
                 <div style={{ fontSize: '0.9rem' }}>{row.lead_name} &middot; <span style={{ color: '#a99cbb' }}>{row.reg_id}</span></div>
                 <div style={{ color: '#cbb9a0', fontSize: '0.8rem' }}>
-                  {money(row.payable_amount)} &middot; UTR {row.utr || 'not given'} &middot; code {row.payment_code || '\u2014'}
+                  {money(row.payable_amount)} &middot; code {row.payment_code || '\u2014'}
                 </div>
               </div>
               <button type="button" style={button} onClick={() => openRow(row)}>Open the proof</button>
@@ -1723,7 +1723,6 @@ export default function AdminConsolePage() {
             <div>Amount <strong style={{ color: '#f4eefc' }}>{money(detail.payable_amount)}</strong></div>
             <div>Method {detail.payment_method || '\u2014'}</div>
             <div>Code <span style={{ fontFamily: "'JetBrains Mono',monospace", color: '#F5D77F' }}>{detail.payment_code || '\u2014'}</span></div>
-            <div>UTR {detail.utr || '\u2014'}</div>
             {detail.verified_at && <div>Verified {when(detail.verified_at)} by {detail.verified_by || '\u2014'}</div>}
           </div>
 

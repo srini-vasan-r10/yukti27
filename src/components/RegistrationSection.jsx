@@ -154,8 +154,6 @@ export default function RegistrationSection({
   // Set while a delegate is changing an existing docket, so the write lands on
   // that docket instead of opening a second one for the same person.
   const [editRegId, setEditRegId] = useState(null)
-  // A UTR typed on the payment page survives going back to edit the team.
-  const [payUtr, setPayUtr] = useState('')
 
   useEffect(() => {
     if (onReceiptModalToggle) onReceiptModalToggle(showReceipt)
@@ -477,7 +475,7 @@ export default function RegistrationSection({
 
     if (!razorpayReady) {
       // The docket is written. The delegate now pays: UPI QR with their code,
-      // then a screenshot and the UTR, which a human verifies.
+      // then a screenshot, which a human verifies.
       setResult(pending)
       setPhase('pay')
       return
@@ -510,7 +508,6 @@ export default function RegistrationSection({
         paymentMethod: 'Razorpay',
         razorpayPaymentId: payment.razorpay_payment_id,
         razorpayOrderId: payment.razorpay_order_id,
-        utr: payment.razorpay_payment_id,
       }
       rememberLocally(paid)
       submitToGoogleSheets(paid)
@@ -532,7 +529,6 @@ export default function RegistrationSection({
         college: result.college,
         event: result.event,
         fee: formatRupees(result.payableAmount),
-        txRef: result.utr || 'PENDING',
         status: result.status,
         date: new Date().toLocaleDateString('en-IN'),
         time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
@@ -681,17 +677,15 @@ export default function RegistrationSection({
             amount={result.payableAmount}
             email={result.email}
             session={delegate}
-            initialUtr={payUtr}
-            onEdit={(draft) => {
+            onEdit={() => {
               // Back to the form with everything still in it, writing to the
               // docket that already exists: same id, same payment code.
-              setPayUtr((draft && draft.utr) || '')
               setEditRegId(result.regId)
               setError('')
               setPhase('form')
             }}
             onDone={(payment) => {
-              const submitted = { ...result, status: payment.status, utr: payment.utr, paymentCode: payment.code }
+              const submitted = { ...result, status: payment.status, paymentCode: payment.code }
               rememberLocally(submitted)
               submitToGoogleSheets(submitted)
               setResult(submitted)
@@ -727,8 +721,8 @@ export default function RegistrationSection({
               {paid
                 ? 'Your seats are confirmed. Your delegate pass is on its way to the address you registered with.'
                 : submitted
-                  ? 'Your screenshot and UTR are with the committee. Nothing confirms automatically: a committee member opens your proof and marks it verified, and your delegate pass is mailed the moment they do. Keep this reference number.'
-                  : 'We have your details. Payment is pending verification: pay by UPI QR with your payment code, then upload the screenshot with the UTR. Your pass is mailed once a committee member verifies it.'}
+                  ? 'Your screenshot is with the committee. Nothing confirms automatically: a committee member opens your proof and marks it verified, and your delegate pass is mailed the moment they do. Keep this reference number.'
+                  : 'We have your details. Payment is pending verification: pay by UPI QR with your payment code, then upload the screenshot of the payment. Your pass is mailed once a committee member verifies it.'}
             </p>
 
             <ul className="reg-done-list">

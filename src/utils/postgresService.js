@@ -93,7 +93,7 @@ export const submitToPostgres = async (dossier) => {
     team_members: memberList(dossier).join(', '),
     special_requirements: dossier.specialRequirements || null,
     payment_method: dossier.paymentMethod || 'Pending',
-    transaction_ref: dossier.utr || dossier.razorpayPaymentId || '',
+    transaction_ref: dossier.razorpayPaymentId || '',
     status: dossier.status || 'Pending Payment',
     items,
   }

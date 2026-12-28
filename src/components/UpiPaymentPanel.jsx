@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   ensurePaymentCode,
@@ -9,49 +9,23 @@ import {
 } from '../utils/paymentProofService'
 import { ensureFreshSession } from '../utils/supabaseAuth'
 import { claimHandle } from '../utils/upiHandleService'
-import { canReadUtr, readUtrFromImage } from '../utils/utrOcr'
 
 const rupees = (value) => `\u20b9${Number(value || 0).toLocaleString('en-IN')}`
-
-// No I, O, 0 or 1: a code meant to be read off a screen and typed back should
-// never be ambiguous about which character it is.
-const CHECK_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-
-/** Six characters from the browser's random source, not from a pattern. */
-function makeCheckCode(length = 6) {
-  const bytes = new Uint32Array(length)
-  try {
-    window.crypto.getRandomValues(bytes)
-  } catch {
-    for (let i = 0; i < length; i += 1) bytes[i] = Math.floor(Math.random() * 4294967296)
-  }
-  let out = ''
-  for (let i = 0; i < length; i += 1) out += CHECK_CODE_ALPHABET[bytes[i] % CHECK_CODE_ALPHABET.length]
-  return out
-}
 
 /**
  * YUKTI '27 — the payment step of a registration.
  *
- * Two ways to pay sit side by side. Online is not switched on until the gateway
- * keys arrive, so UPI is the live one: pay to the committee handle with the
- * reference number in the note, then send the screenshot and the UTR. Nothing here
- * marks anything paid. A committee member does that after looking at the proof.
+ * One way to pay: UPI. The delegate pays the committee's collection QR, then
+ * sends the payment screenshot. Nothing here marks anything paid. A committee
+ * member opens the screenshot and marks the docket paid by hand.
  */
-export default function UpiPaymentPanel({ regId, amount, email, session, onDone, onBack, onEdit, initialUtr = '' }) {
+export default function UpiPaymentPanel({ regId, amount, email, session, onDone, onBack, onEdit }) {
   const [choice, setChoice] = useState('upi')
   const [upiHandle, setUpiHandle] = useState(null)
   const [payee, setPayee] = useState('')
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(true)
   const [file, setFile] = useState(null)
-  const [utr, setUtr] = useState(initialUtr || '')
-  const [read, setRead] = useState({ state: 'idle', note: '' })
-  const [codeEcho, setCodeEcho] = useState('')
-  // A short code the delegate has to read off the panel and type in, so a
-  // payment cannot be followed by a mindless fast submit. Generated once per
-  // open panel, from the browser's own random source.
-  const [captcha] = useState(() => makeCheckCode())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -95,72 +69,25 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
     return buildUpiUri({ vpa: upiHandle, amount, note: regId, payee: payee || 'YUKTI 27 TSM' })
   }, [upiHandle, code, amount, payee, regId])
 
-  // The read runs beside the form, never in front of it: the delegate can type
-  // the UTR and send while it is still going, exactly as before this existed.
-  const readRun = useRef(0)
-  const utrTyped = useRef(false)
-
-  const readScreenshot = async (picked) => {
-    const run = readRun.current + 1
-    readRun.current = run
-    if (!canReadUtr(picked)) {
-      setRead({
-        state: 'skipped',
-        note: 'For a PDF, type the UTR from your UPI app. We can only read it out of a picture.',
-      })
-      return
-    }
-    setRead({ state: 'reading', note: 'Reading the UTR from your screenshot\u2026' })
-    let found = null
-    try {
-      found = await readUtrFromImage(picked)
-    } catch {
-      found = null
-    }
-    if (readRun.current !== run) return
-    if (found && found.value) {
-      // A number the delegate has already typed themselves is never overwritten.
-      setUtr((current) => (current.trim() && utrTyped.current ? current : found.value))
-      setRead({
-        state: 'filled',
-        note: `Read from your screenshot: ${found.value}. Check it against your app before sending.`,
-      })
-      return
-    }
-    setRead({
-      state: 'empty',
-      note: 'Could not read the UTR from this screenshot. Type it from your app \u2014 it is on the same screen.',
-    })
-  }
-
   const pickFile = (event) => {
     const picked = event.target.files && event.target.files[0]
     setError('')
     if (!picked) {
       setFile(null)
-      readRun.current += 1
-      setRead({ state: 'idle', note: '' })
       return
     }
     if (picked.size > 5 * 1024 * 1024) {
       setError('That file is larger than 5 MB. Send a smaller screenshot.')
       setFile(null)
-      setRead({ state: 'idle', note: '' })
       return
     }
     setFile(picked)
-    readScreenshot(picked)
   }
 
   const submit = async (event) => {
     event.preventDefault()
     setError('')
     if (!file) { setError('Attach the screenshot of your payment first.'); return }
-    if (utr.trim().length < 6) { setError('Type the UTR or reference number from your UPI app.'); return }
-    if (codeEcho.trim().toUpperCase() !== captcha) {
-      setError('Type the six-character code exactly as it is shown above the field.')
-      return
-    }
 
     setBusy(true)
     try {
@@ -168,8 +95,8 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
       const token = fresh?.access_token
       if (!token) throw new Error('Your session expired. Sign in again and open this reference.')
       const path = await uploadProof({ file, regId, email: email || fresh.email, token })
-      await attachProof({ regId, path, utr: utr.trim(), token })
-      if (onDone) onDone({ status: 'Payment Submitted', utr: utr.trim(), code })
+      await attachProof({ regId, path, token })
+      if (onDone) onDone({ status: 'Payment Submitted', code })
     } catch (err) {
       setError(err.message || 'Could not send the payment proof.')
     } finally {
@@ -203,8 +130,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
       {choice === 'upi' && !loading && !upiHandle && (
         <div className="upi-note">
           UPI collection is not switched on yet, so no QR is shown. Your reference number is saved as Pending
-          Payment and payment is pending verification: you pay by UPI QR and upload the screenshot with the UTR.
-          Keep this reference number.
+          Payment: you pay by UPI QR and upload the screenshot. Keep this reference number.
         </div>
       )}
 
@@ -214,9 +140,9 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
             <div className="upi-code-label mono">Your payment code</div>
             <div className="upi-code">{code || '\u2014'}</div>
             <div className="upi-code-line">
-              Your reference number goes into the UPI note where your app keeps it. Some apps drop the
-              note, so the UTR / reference number you type below is what the committee matches your
-              payment on.
+              Your reference number goes into the UPI note where your app keeps it. If your app drops the
+              note, nothing is lost: the committee matches your payment on the amount and the screenshot
+              you send below.
             </div>
           </div>
 
@@ -234,12 +160,11 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
               <a className="btn upi-open" href={upiUri || '#'}>Open my UPI app</a>
               <p className="upi-fineprint">
                 The link carries the amount and your reference number. If your app asks, confirm the
-                payee name before paying. If the note does not show up in your app, nothing is lost:
-                your UTR below is what we match on.
+                payee name before paying.
               </p>
               <p className="upi-fineprint">
                 You are paying YUKTI &rsquo;27 at TSM, to the committee&rsquo;s collection QR. A
-                committee member checks every payment against your screenshot and UTR before your
+                committee member checks every payment against the screenshot you send before your
                 seat is confirmed.
               </p>
             </div>
@@ -258,25 +183,23 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
             }}
             role="note"
           >
-            <strong>Pay, note the UTR, then screenshot the payment.</strong> Pay with any UPI app.
-            Before you leave the app, note or copy the UTR / reference number of that transaction.
-            Then screenshot the confirmation and upload it below with the UTR. Your reference number stays
-            pending until a volunteer verifies it.
+            <strong>Pay, then screenshot the payment.</strong> Pay with any UPI app. Take a screenshot of
+            the confirmation screen before you leave the app, and upload it below. Your reference number
+            stays pending until a volunteer verifies it.
           </div>
 
           <ol className="upi-steps">
             <li><strong>Pay {rupees(amount)}</strong> to {upiHandle} from any UPI app. Your reference number <span className="mono">{regId}</span> rides in the note when your app keeps it.</li>
-            <li><strong>Note the UTR / reference number</strong> of that transaction before you leave the UPI app. It is on the payment confirmation screen.</li>
-            <li><strong>Take a screenshot</strong> of the payment confirmation.</li>
-            <li><strong>Upload the screenshot below</strong>, then type the UTR / reference number from your app and the six-character code shown beside it. The UTR is how the committee finds your payment.</li>
-            <li>A committee member checks it and marks it verified. <strong>That</strong> is what makes it paid.</li>
+            <li><strong>Take a screenshot</strong> of the payment confirmation screen.</li>
+            <li><strong>Upload the screenshot below</strong> and send it for verification.</li>
+            <li>A committee member checks the screenshot against the bank credit and marks it verified. <strong>That</strong> is what makes it paid.</li>
           </ol>
 
           {onEdit && (
             <div style={{ marginBottom: '18px' }}>
               <button
                 type="button"
-                onClick={() => onEdit({ utr: utr.trim() })}
+                onClick={() => onEdit({})}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '8px',
                   padding: '12px 22px', borderRadius: '999px',
@@ -304,41 +227,6 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
               </span>
             </label>
 
-            <div className="fields-row-2">
-              <div className="field-group">
-                <label className="mono">UTR / reference number *</label>
-                <input
-                  className="portal-input"
-                  value={utr}
-                  onChange={(e) => { utrTyped.current = true; setUtr(e.target.value) }}
-                  placeholder="The 12-digit UTR from your UPI app"
-                  inputMode="numeric"
-                />
-                {read.note && (
-                  <p className={`upi-fineprint upi-utr-read is-${read.state}`} role="status" aria-live="polite">
-                    {read.note}
-                  </p>
-                )}
-              </div>
-              <div className="field-group">
-                <label className="mono">Type the code shown *</label>
-                {/* The code to type sits on the field it is typed into, so
-                    nobody scrolls up to read it and back down to type it. */}
-                <div className="upi-code-echo">
-                  <span className="mono upi-check-code">{captcha}</span>
-                </div>
-                <input
-                  className="portal-input mono"
-                  value={codeEcho}
-                  onChange={(e) => setCodeEcho(e.target.value.toUpperCase())}
-                  placeholder="Six characters, as shown"
-                  aria-label="Type the six-character code shown above the field"
-                  autoComplete="off"
-                  maxLength={captcha.length}
-                />
-              </div>
-            </div>
-
             {error && <p className="reg-error">{error}</p>}
 
             <button type="submit" className="btn upi-submit" disabled={busy}>
@@ -347,14 +235,12 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
 
             <p className="upi-fineprint">
               Nothing confirms automatically. Your reference number stays <strong>Payment Submitted</strong> until
-              a committee member opens your screenshot and UTR and marks it verified. The screenshot is
-              deleted the moment it is verified.
+              a committee member opens your screenshot and marks it verified. The screenshot is deleted the
+              moment it is verified.
             </p>
           </form>
         </>
       )}
-
-
 
       {onBack && (
         <button type="button" className="upi-back" onClick={onBack}>

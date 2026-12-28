@@ -35,7 +35,6 @@ export const submitToGoogleSheets = async (dossier) => {
     teamMembers: dossier.teamMembers || '',
     specialRequirements: dossier.specialRequirements || '',
     paymentMethod: dossier.paymentMethod || 'UPI QR',
-    utr: dossier.utr || dossier.razorpayPaymentId || '',
     status: dossier.status || 'Confirmed'
   }
 

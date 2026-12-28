@@ -85,7 +85,6 @@ const sheetRow = (docket, extra = {}) => ({
   participants: docket.participants || 1,
   amount: Number(docket.amount) || 0,
   method: docket.method || 'UPI',
-  utr: docket.utr,
   paid_to_handle: docket.paid_to_handle || '',
   paid_to_member: docket.paid_to_member || '',
   status: 'Payment Verified & Confirmed',

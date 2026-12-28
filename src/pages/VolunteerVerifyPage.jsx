@@ -557,7 +557,6 @@ export default function VolunteerVerifyPage() {
                       <button type="button" onClick={() => openDocket(docket)} style={{ ...buttonStyle, width: 'auto', marginTop: 0, padding: '9px 16px', background: open ? 'transparent' : GOLD, color: open ? GOLD : '#0b0514', border: `1px solid ${GOLD}` }}>
                         {open ? 'Hide the check' : 'Check this payment'}
                       </button>
-                      <span style={{ color: '#b9aecb', fontSize: '0.8rem' }}>UTR {docket.utr || '\u2014'}</span>
                     </div>
 
                     {open && (
@@ -574,7 +573,6 @@ export default function VolunteerVerifyPage() {
                                 ['Arena', (docket.arenas || []).map((a) => a.title).join(', ') || docket.event_title],
                                 ['Participants', docket.participants],
                                 ['Amount', money(docket.amount)],
-                                ['UTR', docket.utr],
                               ].map(([k, v]) => (
                                 <tr key={k}>
                                   <td style={{ padding: '6px 0', color: '#b9aecb', width: '42%' }}>{k}</td>

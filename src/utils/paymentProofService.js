@@ -1,9 +1,9 @@
 /**
  * YUKTI '27 — UPI payment proof.
  *
- * A delegate who pays by UPI sends a screenshot and the UTR. Nothing here
- * confirms a payment: the docket goes to "Payment Submitted" and stays there
- * until a committee member opens the proof in the console and verifies it.
+ * A delegate who pays by UPI sends a screenshot. Nothing here confirms a
+ * payment: the docket goes to "Payment Submitted" and stays there until a
+ * committee member opens the proof in the console and verifies it.
  *
  * Where the screenshot lives is one function: uploadProof(). It writes to
  * Supabase storage today; when the Drive service account arrives, that function
@@ -162,12 +162,12 @@ export async function uploadProof({ file, regId, email, token }) {
   return path
 }
 
-/** Ties the uploaded screenshot and the UTR to the delegate's own docket. */
-export async function attachProof({ regId, path, utr, token }) {
+/** Ties the uploaded screenshot to the delegate's own docket. */
+export async function attachProof({ regId, path, token }) {
   const res = await fetch(`${REST}/rpc/attach_payment_proof`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ p_reg_id: regId, p_path: path, p_utr: utr }),
+    body: JSON.stringify({ p_reg_id: regId, p_path: path }),
   })
   if (!res.ok) throw new Error(await failMessage(res, 'Could not attach the payment proof'))
   return res.json()
@@ -279,7 +279,6 @@ export async function recordPayment(row, token) {
       participants: Number(row.participants) || 1,
       amount: Number(row.amount) || 0,
       method: row.method || '',
-      UTR: row.utr || '',
       'received at': row.payment_proof_uploaded_at || '',
       'paid to': row.paid_to_handle || '',
       'member name': row.paid_to_member || '',
@@ -320,7 +319,7 @@ export async function forwardProofToDrive({ path, token, folder, filename, mime 
 
 /** Every payment row, for the console's money maths. */
 export async function fetchPayments(token) {
-  const res = await fetch(`${REST}/payments?select=reg_id,amount,status,utr,submitted_at,verified_at,reject_reason`, {
+  const res = await fetch(`${REST}/payments?select=reg_id,amount,status,submitted_at,verified_at,reject_reason`, {
     headers: authHeaders(token),
   })
   if (!res.ok) return []

@@ -57,7 +57,7 @@ edge function and nowhere else.
 
 Without `VITE_RAZORPAY_KEY_ID` the site stays in manual mode: every docket is
 saved as `Pending Payment`, and the delegate pays by UPI QR, then uploads the
-screenshot with the UTR for a committee member to verify. That is the coded
+screenshot of the payment for a committee member to verify. That is the coded
 fallback, not an error.
 
 ## Committee accounts

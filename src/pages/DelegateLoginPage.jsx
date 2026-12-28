@@ -555,7 +555,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                             : `Pay \u20b9${Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')} and send the proof`}
                       </button>
                       <button type="button" className="btn ghost" onClick={() => startEdit(row)}>
-                        {row.utr || row.transaction_ref ? 'Update reference' : 'Resume this docket'}
+                        {row.payment_proof_path ? 'Edit team or details' : 'Resume this docket'}
                       </button>
                       {cancelConfirm === row.reg_id ? (
                         <>

@@ -126,10 +126,6 @@ export default function ReceiptModal({ dossier, passUrl, onOpenPass, onClose }) 
                   <span className="receipt-val-truncated receipt-val-bold">{dossier.event || 'Flagship Arena'}</span>
                 </div>
                 <div className="receipt-dotted-div" />
-                <div className="receipt-row" style={{ fontFamily: 'monospace' }}>
-                  <span className="receipt-label">TXN / UTR REF:</span>
-                  <span>{dossier.txRef || '111111111111'}</span>
-                </div>
               </div>
 
               {/* Financials & Total */}

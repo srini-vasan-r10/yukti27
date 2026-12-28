@@ -591,35 +591,6 @@
 }
 .upi-code-line { color: var(--ink); font-size: 0.86rem; }
 
-/* The code to type, sitting on the field it is typed into: the delegate used to
-   have to scroll up to the top of the panel to read it. */
-.upi-code-echo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border: 1px dashed rgba(197, 155, 60, 0.55);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-  background: rgba(12, 6, 26, 0.55);
-  user-select: none;
-}
-.upi-check-code {
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: 0.42em;
-  text-indent: 0.42em;
-  color: var(--gold-figure);
-  transform: rotate(-1.2deg);
-  background-image: repeating-linear-gradient(
-    115deg,
-    rgba(197, 155, 60, 0.16) 0 1px,
-    transparent 1px 7px
-  );
-  padding: 2px 6px;
-}
-
 .upi-pay {
   display: flex;
   gap: 22px;
@@ -642,12 +613,6 @@
 .upi-open { justify-self: start; text-decoration: none; }
 .upi-fineprint { color: var(--muted); font-size: 0.76rem; line-height: 1.6; }
 .upi-fineprint strong { color: var(--ink); }
-
-/* What the screenshot read gave the delegate: a number to check, or a word that
-   it could not be read and they should type it. */
-.upi-utr-read { margin: 6px 0 0; }
-.upi-utr-read.is-filled { color: var(--gold); }
-.upi-utr-read.is-reading { opacity: 0.8; }
 
 .upi-steps {
   margin: 0;

@@ -9,7 +9,7 @@
  *
  * Without VITE_RAZORPAY_KEY_ID the site stays in manual mode: the docket is
  * saved as Pending Payment, and the delegate pays by UPI QR, then uploads the
- * screenshot with the UTR for a committee member to verify.
+ * screenshot for a committee member to verify.
  */
 import { SUPABASE_URL } from './supabaseConfig'
 
