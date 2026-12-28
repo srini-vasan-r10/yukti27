@@ -92,6 +92,9 @@ export function applyEventRow(event, row) {
     event.eligibility = { ...(event.eligibility || {}), ...row.eligibility }
   }
   if (row.event_date) event.scheduleMeta = { ...(event.scheduleMeta || {}), date: row.event_date }
+  // The console's entry switch. A row written before the column existed has no
+  // value, and that arena is open, so only an explicit false closes it.
+  event.entryOpen = row.entry_open !== false
   event.__row = row
   return event
 }
@@ -115,6 +118,7 @@ function blankEvent(row) {
     teamConstraints: {},
     eligibility: {},
     scheduleMeta: {},
+    entryOpen: true,
   }
 }
 

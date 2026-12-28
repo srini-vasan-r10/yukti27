@@ -66,6 +66,21 @@ export async function saveEventRow(fields, token) {
   return res.json()
 }
 
+/**
+ * Open or close one arena's entry. A closed arena stays on the site, listed and
+ * explained, but it cannot be ticked in the registration picker and never
+ * becomes a docket line, so it cannot be paid for.
+ */
+export async function setEventEntryOpen(eventId, entryOpen, by, token) {
+  const res = await fetch(`${REST}/rpc/set_event_entry_open`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ p_event_id: eventId, p_entry_open: entryOpen, p_by: by }),
+  })
+  if (!res.ok) throw new Error(await failMessage(res, 'Could not change the entry switch'))
+  return res.json()
+}
+
 export async function setEventArchived(eventId, archived, by, token) {
   const res = await fetch(`${REST}/rpc/set_event_archived`, {
     method: 'POST',

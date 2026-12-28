@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
-import { saveEventRow, setEventArchived, copyEditionEvents } from '../utils/eventAdminService'
+import { saveEventRow, setEventArchived, setEventEntryOpen, copyEditionEvents } from '../utils/eventAdminService'
 import { loadEdition } from '../utils/editionStore'
 
 /**
@@ -25,7 +25,7 @@ const cell = { padding: '8px 10px', borderBottom: '1px solid rgba(255,255,255,0.
 
 const BLANK = {
   id: '', type: 'man', num: '', title: '', domain: '', description: '', team_label: 'Team of 2',
-  team_min: 2, team_max: 2, fee_amount: 350, prize: '', poc: '', event_date: '', archived: false, sort_order: 99,
+  team_min: 2, team_max: 2, fee_amount: 350, prize: '', poc: '', event_date: '', archived: false, entry_open: true, sort_order: 99,
 }
 
 export default function ConsoleEventList({ session }) {
@@ -103,6 +103,22 @@ export default function ConsoleEventList({ session }) {
     }
   }
 
+  const toggleEntry = async (row) => {
+    setBusy(row.id)
+    setError('')
+    setNotice('')
+    const open = row.entry_open === false
+    try {
+      await setEventEntryOpen(row.id, open, session?.user?.email || '', token)
+      setNotice(`${row.title}: entry ${open ? 'open' : 'closed'}. ${open ? 'Delegates can register for it now.' : 'It stays on the site, but cannot be picked or paid for.'}`)
+      await load()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
   const copyList = async () => {
     setBusy('copy')
     setError('')
@@ -122,7 +138,8 @@ export default function ConsoleEventList({ session }) {
     <div>
       <p style={{ color: DIM, fontSize: '0.86rem', marginBottom: '14px' }}>
         Every track, with every field. The site reads these rows, so a change is live on the next
-        page load. Archiving a track takes it off the site without deleting it.
+        page load. Archiving a track takes it off the site without deleting it. Closing a track&rsquo;s
+        entry keeps it on the site but stops delegates picking it or paying for it.
       </p>
 
       <div style={{ ...card, display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -191,6 +208,7 @@ export default function ConsoleEventList({ session }) {
               <th style={headCell}>Fee</th>
               <th style={headCell}>Prize</th>
               <th style={headCell}>State</th>
+              <th style={headCell}>Entry</th>
               <th style={headCell} />
             </tr>
           </thead>
@@ -204,8 +222,14 @@ export default function ConsoleEventList({ session }) {
                 <td style={cell}>{row.fee_amount ? `\u20b9${Number(row.fee_amount).toLocaleString('en-IN')}` : '\u2014'}</td>
                 <td style={cell}>{row.prize || '\u2014'}</td>
                 <td style={cell}>{row.archived ? 'Archived' : 'Live'}</td>
+                <td style={{ ...cell, color: row.entry_open === false ? '#ffb3b3' : '#9be3a8' }}>
+                  {row.entry_open === false ? 'Closed' : 'Open'}
+                </td>
                 <td style={{ ...cell, whiteSpace: 'nowrap' }}>
                   <button type="button" style={ghost} onClick={() => setForm({ ...BLANK, ...row })}>Edit</button>{' '}
+                  <button type="button" style={ghost} disabled={busy === row.id} onClick={() => toggleEntry(row)}>
+                    {row.entry_open === false ? 'Open entry' : 'Close entry'}
+                  </button>{' '}
                   <button type="button" style={ghost} disabled={busy === row.id} onClick={() => toggleArchive(row)}>
                     {row.archived ? 'Restore' : 'Archive'}
                   </button>

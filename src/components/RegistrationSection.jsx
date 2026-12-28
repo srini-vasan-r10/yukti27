@@ -231,8 +231,9 @@ export default function RegistrationSection({
   const shownManagement = query ? managementList.filter(matchesArena) : managementList
   const shownCultural = query ? culturalList.filter(matchesArena) : culturalList
   const shownCount = shownManagement.length + shownCultural.length
+  const arenaTotal = MANAGEMENT_REGISTRATION_EVENTS.length + CULTURAL_REGISTRATION_EVENTS.length
 
-  // isBookable is the guard: the hackathon can never sit in a docket, however
+  // isBookable is the guard: a closed arena can never sit in a docket, however
   // the id arrived - a click, a saved docket being edited, or a link elsewhere
   // on the site that preselects an arena.
   const selectedEvents = useMemo(
@@ -281,9 +282,10 @@ export default function RegistrationSection({
   }, [])
 
   const toggleEvent = (id) => {
-    if (!isBookable(eventById(id))) {
+    const event = eventById(id)
+    if (!isBookable(event)) {
       setError(
-        'The hackathon is not open for registration yet: it is coming soon, so there is nothing to pay and no way to pay it.',
+        `${event?.title || 'That arena'} is not open for registration yet, so there is nothing to pay and no way to pay it.`,
       )
       return
     }
@@ -537,9 +539,9 @@ export default function RegistrationSection({
       }
     : null
 
-  // The hackathon stays listed and explained, and it is closed: no checkbox, no
-  // fee, no line it can become. There is no payment path to hide because there
-  // is nothing to buy.
+  // An arena whose entry the console has closed stays listed and explained: no
+  // checkbox, no fee, no line it can become. There is no payment path to hide
+  // because there is nothing to buy.
   const renderClosedCard = (event) => (
     <div
       key={event.id}
@@ -547,7 +549,7 @@ export default function RegistrationSection({
       aria-disabled="true"
       onClick={() =>
         setError(
-          'The hackathon is not open for registration yet: it is coming soon, so there is nothing to pay and no way to pay it.',
+          `${event.title} is not open for registration yet, so there is nothing to pay and no way to pay it.`,
         )
       }
       style={{ cursor: 'not-allowed' }}
@@ -851,8 +853,8 @@ export default function RegistrationSection({
                 {query && (
                   <p style={{ color: '#94a3b8', fontSize: '0.76rem', margin: '8px 0 0' }}>
                     {shownCount === 0
-                      ? 'No arena matches that. Clear the box to see all 21.'
-                      : `${shownCount} arena${shownCount === 1 ? '' : 's'} match. Clear the box to see all 21.`}
+                      ? `No arena matches that. Clear the box to see all ${arenaTotal}.`
+                      : `${shownCount} arena${shownCount === 1 ? '' : 's'} match. Clear the box to see all ${arenaTotal}.`}
                   </p>
                 )}
               </div>

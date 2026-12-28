@@ -14,15 +14,17 @@ export const CULTURAL_REGISTRATION_EVENTS = eventsDataset.filter((ev) => ev.type
 export const REGISTRATION_EVENTS = [...MANAGEMENT_REGISTRATION_EVENTS, ...CULTURAL_REGISTRATION_EVENTS]
 
 /**
- * The hackathon is not open for entry yet, so it is not for sale.
+ * Which arenas are for sale right now.
  *
- * This is the single rule the whole registration path reads: the arena stays
- * listed and explained, but it can never be ticked, never becomes a docket
+ * Every arena is open unless the console has closed its entry. The switch is
+ * the "Entry open / Entry closed" toggle on the console's events tab, stored as
+ * public.events.entry_open and read here off the event row. A closed arena
+ * stays listed and explained, but it cannot be ticked, never becomes a docket
  * line, and so can never be paid for - by Razorpay, by UPI, or by a hand
  * written docket. It is closed, not hidden.
  */
 export const HACKATHON_EVENT_ID = 'hackathon-nexus'
-export const isBookable = (event) => Boolean(event) && event.id !== HACKATHON_EVENT_ID
+export const isBookable = (event) => Boolean(event) && event.entryOpen !== false
 
 const byId = new Map(REGISTRATION_EVENTS.map((ev) => [ev.id, ev]))
 
