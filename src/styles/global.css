@@ -3804,14 +3804,14 @@ body.yconsole-open .topbar{display:none}
   width:100%;
 }
 .hero-countdown .cd-band{padding:0;display:block}
-.hero-countdown .cd-card-wrap{width:100%;padding:clamp(12px,1.8vh,20px) clamp(16px,2vw,26px)}
-.hero-countdown .cd-eyebrow{margin:0 0 clamp(6px,1vh,10px);font-size:.62rem;letter-spacing:.26em}
-.hero-countdown .cd-clock{justify-content:space-between;gap:clamp(4px,0.7vw,10px)}
-.hero-countdown .cd-tiles{gap:4px}
-.hero-countdown .cd-unit{gap:6px}
+.hero-countdown .cd-card-wrap{width:fit-content;max-width:100%;margin:0 auto;padding:clamp(10px,1.4vh,16px) clamp(14px,1.6vw,20px)}
+.hero-countdown .cd-eyebrow{margin:0 0 4px;font-size:.62rem;letter-spacing:.26em}
+.hero-countdown .cd-clock{justify-content:center;gap:clamp(8px,0.8vw,14px)}
+.hero-countdown .cd-tiles{gap:2px}
+.hero-countdown .cd-unit{gap:3px}
 .hero-countdown .cd-tile{font-size:clamp(1.1rem,1.75vw,1.7rem);min-width:1.02em;padding:.1em .06em .13em;border-radius:8px}
 .hero-countdown .cd-label{font-size:.54rem;letter-spacing:.16em}
-.hero-countdown .cd-date{margin:clamp(6px,1vh,10px) 0 0;font-size:.6rem}
+.hero-countdown .cd-date{margin:4px 0 0;font-size:.6rem}
 @media(max-width:900px){
   /* Phones: the hero stacks. The clock goes full width above the card, four
      digits on one row, and the card takes the full width below it. */
