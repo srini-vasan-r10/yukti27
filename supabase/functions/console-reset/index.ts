@@ -2,8 +2,9 @@
 //
 // Supabase can generate a recovery link but its own mailer is rate limited and
 // lands in spam exactly when someone is standing at the desk. This function
-// makes the link and hands the mail to the same sender the passes use, so it
-// arrives from noreply@yuktitsm.com like every other YUKTI mail.
+// makes the link and sends it itself over Resend, from noreply@yuktitsm.com
+// like every other YUKTI mail. No Apps Script, no personal Gmail address: the
+// sender is a constant in this file.
 //
 // It answers the same way whether or not the address has an account, so it
 // cannot be used to find out who is on the committee.
@@ -12,6 +13,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') || ''
+const RESEND_ENDPOINT = 'https://api.resend.com/emails'
+const MAIL_FROM = "YUKTI '27 <noreply@yuktitsm.com>"
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -57,16 +61,6 @@ Deno.serve(async (req) => {
   const actionLink = link?.properties?.action_link || ''
   if (!actionLink) return answer({ ok: false, error: 'no_link' }, 500)
 
-  // The mail goes out through the same Apps Script the passes use.
-  const { data: config } = await supabase
-    .from('site_config')
-    .select('key, value')
-    .in('key', ['pass_mail_endpoint', 'pass_mail_key', 'pass_mail_from'])
-  const value = (key: string) => (config || []).find((row: { key: string }) => row.key === key)?.value || ''
-  const endpoint = value('pass_mail_endpoint')
-  if (!endpoint) return answer({ ok: false, error: 'no_mail_endpoint' }, 500)
-
-  const from = value('pass_mail_from') || 'noreply@yuktitsm.com'
   const html = `<div style="font-family:system-ui,Segoe UI,Arial,sans-serif;background:#0b0514;color:#f5ede0;padding:28px">
   <div style="max-width:520px;margin:0 auto;background:#140a26;border:1px solid rgba(197,155,60,.35);border-radius:16px;padding:26px">
     <div style="letter-spacing:.18em;font-size:11px;color:#c59b3c;text-transform:uppercase">YUKTI '27 · INTANGIBLES</div>
@@ -78,27 +72,22 @@ Deno.serve(async (req) => {
 </div>`
   const text = `YUKTI '27 committee console\n\nSet your password with this link (one use, expires within the hour):\n${actionLink}\n`
 
-  const res = await fetch(endpoint, {
+  if (!RESEND_API_KEY) return answer({ ok: false, error: 'no_mail_key' }, 500)
+
+  // The recipient is the address being reset, never the caller's session.
+  const sent = await fetch(RESEND_ENDPOINT, {
     method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      secret: value('pass_mail_key'),
-      kind: 'mail',
-      to: email,
+      from: MAIL_FROM,
+      to: [email],
       subject: "Set your YUKTI '27 committee password",
-      body: text,
       html,
-      from,
-      fromName: "YUKTI '27",
+      text,
     }),
   })
-  let provider: { ok?: boolean } | null = null
-  try {
-    provider = await res.json()
-  } catch {
-    provider = null
-  }
-  if (!provider || provider.ok !== true) return answer({ ok: false, error: 'provider_refused' }, 502)
+  if (!sent.ok) return answer({ ok: false, error: 'provider_refused', detail: await sent.text() }, 502)
+  const receipt = await sent.json().catch(() => null)
 
-  return answer({ ok: true, sent: true, from })
+  return answer({ ok: true, sent: true, to: email, id: (receipt && receipt.id) || '' })
 })

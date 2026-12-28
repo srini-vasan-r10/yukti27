@@ -87,6 +87,7 @@ const toSession = (data, fallbackEmail) => ({
 })
 
 const FUNCTIONS = `${SUPABASE_URL}/functions/v1/signin-code`
+const CONSOLE_RESET = `${SUPABASE_URL}/functions/v1/console-reset`
 
 /**
  * The name, phone and college saved on the account. The code function answers
@@ -359,13 +360,19 @@ export async function teamNameTaken(name) {
 }
 
 export async function requestPasswordReset(email) {
+  // Our own function makes the recovery link and mails it from
+  // noreply@yuktitsm.com. Supabase's built-in mailer is rate limited and lands
+  // in spam exactly when someone is standing at the desk.
   const redirectTo = `${window.location.origin}${adminConsolePath()}`
-  const res = await fetch(`${AUTH}/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
+  const res = await fetch(CONSOLE_RESET, {
     method: 'POST',
-    headers: baseHeaders(),
-    body: JSON.stringify({ email: String(email || '').trim().toLowerCase() }),
+    headers: { ...baseHeaders(), Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+    body: JSON.stringify({ email: String(email || '').trim().toLowerCase(), redirectTo }),
   })
   if (!res.ok) throw await authError(res, 'Could not send the reset mail')
+  const body = await res.json().catch(() => ({}))
+  if (body && body.ok === false) throw new Error(body.error || 'Could not send the reset mail')
+  return body
 }
 
 export async function setNewPassword(accessToken, password) {

@@ -2,16 +2,19 @@
  * YUKTI '27 — the "your video is due" mail.
  *
  * Sent the moment the committee approves the payment on a docket that carries
- * Meltyrag or Riff Rumbles, because approval is what opens the upload box. The
- * mail goes out through the same Apps Script mail route and the same letterhead
- * as the pass mail, with one difference: there is no Drive link in it, ever.
+ * Meltyrag or Riff Rumbles, because approval is what opens the upload box. It
+ * goes out through our own video-mail edge function, from noreply@yuktitsm.com
+ * over Resend, to the address on the docket - never to the operator who pressed
+ * the button. Same letterhead as the pass mail, with one difference: there is
+ * no Drive link in it, ever.
  * The button opens the delegate's own profile, and the page asks them to sign
  * in, so a forwarded mail gets the next person nowhere.
  */
 import { jsPDF } from 'jspdf'
-import { readSiteValue } from './paymentProofService'
 import { VIDEO_EVENTS, VIDEO_DEADLINE_LABEL, VIDEO_MAX_BYTES, videoEventsOn } from './videoUploadService'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
 
+const VIDEO_MAIL = `${SUPABASE_URL}/functions/v1/video-mail`
 const MARK_URL = 'https://www.yuktitsm.com/yukti-mark-160.png'
 const SITE = 'https://www.yuktitsm.com'
 const FROM_NAME = "YUKTI '27 - TSM Madurai"
@@ -143,18 +146,6 @@ function videoPdf({ name, regId, ids }) {
 
 /* ── sending ─────────────────────────────────────────────────── */
 
-async function mailProvider(token) {
-  const [endpointRaw, keyRaw, fromRaw] = await Promise.all([
-    readSiteValue('pass_mail_endpoint', token),
-    readSiteValue('pass_mail_key', token),
-    readSiteValue('pass_mail_from', token),
-  ])
-  const endpoint = (endpointRaw || '').trim()
-  const key = (keyRaw || '').trim()
-  if (!endpoint || !key) return null
-  return { endpoint, key, from: (fromRaw || '').trim() || DEFAULT_FROM }
-}
-
 /**
  * Sends the upload mail for one docket. Returns {sent, reason}; a failure is
  * never silent, the console shows it, and the committee can send it again.
@@ -165,9 +156,6 @@ export async function sendVideoUploadMail({ row, items, token }) {
   const to = String((row && row.email) || '').trim()
   if (!to) return { sent: false, reason: 'no_email' }
 
-  const provider = await mailProvider(token)
-  if (!provider) return { sent: false, reason: 'no_mail_provider' }
-
   let pdf
   try {
     pdf = videoPdf({ name: row.lead_name || row.name, regId: row.reg_id, ids })
@@ -176,26 +164,22 @@ export async function sendVideoUploadMail({ row, items, token }) {
   }
 
   const payload = {
-    secret: provider.key,
-    kind: 'mail',
-    to,
-    pdfBase64: pdf.base64,
-    filename: pdf.filename,
+    reg_id: row.reg_id,
     subject: videoMailSubject(ids),
-    body: videoMailText({ name: row.lead_name || row.name, regId: row.reg_id, ids }),
+    text: videoMailText({ name: row.lead_name || row.name, regId: row.reg_id, ids }),
     html: videoMailHtml({ name: row.lead_name || row.name, regId: row.reg_id, ids, team: row.team_name }),
-    from: provider.from,
-    fromName: FROM_NAME,
+    pdf_base64: pdf.base64,
+    filename: pdf.filename,
   }
 
   try {
-    const res = await fetch(provider.endpoint, {
+    const res = await fetch(VIDEO_MAIL, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
     const answer = await res.json().catch(() => null)
-    if (answer && answer.ok === true) return { sent: true, to }
+    if (res.ok && answer && answer.sent === true) return { sent: true, to: answer.to || to }
     return { sent: false, reason: (answer && (answer.error || answer.message)) || `provider_${res.status}` }
   } catch {
     return { sent: false, reason: 'network_error' }
