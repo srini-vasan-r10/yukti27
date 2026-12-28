@@ -1,0 +1,128 @@
+/* ─── One design language: www, committee console, volunteer desk ───────
+   Three surfaces, one set of rules. Nothing here changes the palette, the
+   fonts, the hero or where anything sits: it only gives the three surfaces
+   the same edges, the same numbered section labels and the same quiet cards.
+
+   Everything is scoped to existing classes so a page that never asked for a
+   rule cannot be reached by it. The console and the desk carry their styles
+   inline (their own files), so they opt in by class name only. */
+
+:root{
+  --cut:12px;              /* corner chamfer on buttons */
+  --cut-card:16px;         /* corner chamfer on cards */
+  --radius-card:14px;      /* was 18px on event cards */
+  --radius-pill:10px;      /* was 999px on pills */
+}
+
+/* ─── 1. Numbered section headers (01, 02, 03) ───────────────────────────
+   The number is drawn by CSS in document order, so a section added later
+   numbers itself. Same treatment on the homepage, the events pages and the
+   console/desk tab rows. */
+main{counter-reset:yk-sec}
+.section-head > div > .mono::before,
+.arenas-list-head > .mono::before{
+  counter-increment:yk-sec;
+  content:counter(yk-sec,decimal-leading-zero);
+  display:inline-block;
+  margin-right:.6em;
+  padding-right:.6em;
+  border-right:1px solid var(--line);
+  color:var(--gold-figure);
+  font-variant-numeric:tabular-nums;
+}
+
+/* The console and the desk draw their tabs from JS, so they hand the row a
+   counter of its own: one sequence per surface, never mixed with the page. */
+.yk-tabs{counter-reset:yk-tab}
+.yk-tab::before{
+  counter-increment:yk-tab;
+  content:counter(yk-tab,decimal-leading-zero);
+  margin-right:.6em;
+  padding-right:.6em;
+  border-right:1px solid var(--line);
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
+  font-size:.72em;
+  letter-spacing:.08em;
+  opacity:.75;
+}
+
+/* Event cards already carry their own number ("EVENT 01"). It gets the same
+   edge as the section numbers instead of a second, different one. */
+.track-badge{
+  display:inline-block;
+  padding:3px 9px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  color:var(--gold-figure);
+}
+
+/* ─── 2. Cut-corner geometry ─────────────────────────────────────────────
+   Buttons and cards lose the pill and the soft corner for one chamfer. The
+   hover glow moves from box-shadow to drop-shadow, because box-shadow is
+   drawn outside the element and a clipped element clips it away. */
+.btn,
+.hk-btn,
+.cat-filter-pill{
+  border-radius:var(--radius-pill);
+}
+.btn{
+  clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+}
+.btn:hover{
+  box-shadow:none;
+  filter:drop-shadow(0 6px 16px rgba(197,155,60,.38));
+}
+.topbar-tsm-col,
+.domain-tag{
+  border-radius:var(--radius-pill);
+}
+
+.mgmt-detail-card,
+.cult-detail-card,
+.home-arena-portal-card,
+.portal-card,
+.reg-summary-card{
+  border-radius:var(--radius-card);
+  clip-path:polygon(0 0,calc(100% - var(--cut-card)) 0,100% var(--cut-card),100% 100%,var(--cut-card) 100%,0 calc(100% - var(--cut-card)));
+}
+.mgmt-detail-card:hover,
+.cult-detail-card:hover,
+.home-arena-portal-card:hover{
+  box-shadow:none;
+  filter:grayscale(0) drop-shadow(0 10px 26px rgba(0,0,0,.55));
+}
+
+/* ─── 3. Event and team cards: colour on hover ───────────────────────────
+   A grid of muted cards lets the one under the pointer carry the colour. */
+.mgmt-detail-card,
+.cult-detail-card,
+.portal-card,
+.home-arena-portal-card{
+  filter:grayscale(.85);
+  transition:filter .3s ease,border-color .3s ease,transform .3s ease;
+}
+.mgmt-detail-card:hover,
+.cult-detail-card:hover,
+.portal-card:hover,
+.home-arena-portal-card:hover,
+.mgmt-detail-card:focus-within,
+.portal-card:focus-within{
+  filter:grayscale(0);
+}
+
+/* ─── 4. One header rhythm across the three surfaces ─────────────────────
+   The console and the desk keep their own layouts; their eyebrow line takes
+   the site's mono label, and their rows line up with the site header. */
+.yk-head .mono,
+.yk-head-label{
+  font-family:'JetBrains Mono','JetBrains Mono Fallback',monospace;
+  font-size:.68rem;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--gold-figure);
+}
+
+@media(max-width:768px){
+  :root{--cut:10px;--cut-card:12px}
+  .mgmt-detail-card,.cult-detail-card,.portal-card,.home-arena-portal-card{filter:grayscale(.7)}
+}

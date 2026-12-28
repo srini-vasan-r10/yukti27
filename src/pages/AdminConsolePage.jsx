@@ -158,9 +158,12 @@ const input = {
   fontSize: '0.92rem',
 }
 
+const CUT = 'polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px)'
+
 const button = {
   padding: '10px 16px',
   borderRadius: '10px',
+  clipPath: CUT,
   border: '1px solid #C59B3C',
   background: 'linear-gradient(180deg, #C59B3C, #a97f26)',
   color: '#1F0E2C',
@@ -1877,9 +1880,9 @@ export default function AdminConsolePage() {
 
   return pageShell(
     <>
-      <header style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: '22px' }}>
+      <header className="yk-head" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: '22px' }}>
         <div>
-          <div style={{ fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#C59B3C' }}>{"YUKTI '27 \u00b7 Committee console"}</div>
+          <div className="yk-head-label">{"YUKTI '27 \u00b7 Committee console"}</div>
           <h1 style={{ fontSize: '1.6rem', margin: '4px 0 2px' }}>{TAB_TITLES[tab]}</h1>
           <div style={{ color: '#b9aecb', fontSize: '0.85rem' }}>
             {role.display_name || session.email}{' \u00b7 '}{ROLE_LABELS[role.role] || role.role}
@@ -1891,9 +1894,9 @@ export default function AdminConsolePage() {
         </div>
       </header>
 
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+      <div className="yk-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
         {tabs.map((t) => (
-          <button key={t.id} type="button" style={activeTab === t.id ? button : ghostButton} onClick={() => setTab(t.id)}>
+          <button key={t.id} type="button" className="yk-tab" style={activeTab === t.id ? button : ghostButton} onClick={() => setTab(t.id)}>
             {TAB_TITLES[t.id]}
           </button>
         ))}

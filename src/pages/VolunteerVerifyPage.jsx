@@ -101,11 +101,11 @@ const LINE = 'rgba(197,155,60,0.35)'
 const CARD = { background: 'linear-gradient(160deg, #1F0E2C 0%, #150A21 100%)', border: `1px solid ${LINE}`, borderRadius: '16px' }
 
 const label = {
-  fontFamily: "'Space Grotesk', 'Helvetica Neue', Arial, sans-serif",
+  fontFamily: "'JetBrains Mono', 'JetBrains Mono Fallback', monospace",
   fontSize: '0.68rem',
-  letterSpacing: '0.14em',
+  letterSpacing: '0.12em',
   textTransform: 'uppercase',
-  color: '#C59B3C',
+  color: '#F5D77F',
 }
 
 export default function VolunteerVerifyPage() {
@@ -493,7 +493,7 @@ export default function VolunteerVerifyPage() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', marginTop: '18px', flexWrap: 'wrap' }}>
+        <div className="yk-tabs" style={{ display: 'flex', gap: '8px', marginTop: '18px', flexWrap: 'wrap' }}>
           {(fullAccess
             ? [{ id: 'scan', text: 'Gate scan' }, { id: 'payments', text: 'Payments to check' }]
             : duty === 'payments'
@@ -503,10 +503,12 @@ export default function VolunteerVerifyPage() {
             <button
               key={t.id}
               type="button"
+              className="yk-tab"
               onClick={() => setTab(t.id)}
               style={{
                 padding: '10px 18px',
-                borderRadius: '999px',
+                borderRadius: '10px',
+                clipPath: CUT,
                 border: `1px solid ${tab === t.id ? GOLD : LINE}`,
                 background: tab === t.id ? 'rgba(245,215,127,0.12)' : 'transparent',
                 color: tab === t.id ? GOLD : '#b9aecb',
@@ -658,11 +660,14 @@ const inputStyle = {
   boxSizing: 'border-box',
 }
 
+const CUT = 'polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px)'
+
 const buttonStyle = {
   width: '100%',
   marginTop: '16px',
   padding: '12px 18px',
   borderRadius: '10px',
+  clipPath: CUT,
   border: 'none',
   background: GOLD,
   color: '#0b0514',
