@@ -29,7 +29,6 @@ import { createTeamInvite, inviteUrl } from '../utils/teamJoinService'
 import { eventById, REGISTRATION_EVENTS, teamRange } from '../utils/registrationEvents'
 import { EDITION_DEFAULTS } from '../utils/editionStore'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
-import GlitchText from '../components/GlitchText'
 import VideoUploadCard from '../components/VideoUploadCard'
 import { videoEventsOn, fetchMyVideos, whoAmI, VIDEO_EVENTS } from '../utils/videoUploadService'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
@@ -683,7 +682,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
         </h1>
         <p style={{ color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.65, margin: '0 0 14px' }}>
           Registration is open. {MANAGEMENT_EVENTS.length} management events and{' '}
-          {CULTURAL_EVENTS.length} cultural events, and the <GlitchText text="hackathon" /> in its own section.
+          {CULTURAL_EVENTS.length} cultural events, and the hackathon in its own section.
           Pick every arena you want to enter and pay once for the total.
         </p>
         <ol style={{ color: '#cbd5e1', fontSize: '0.9rem', lineHeight: 1.7, paddingLeft: '20px', margin: '0 0 14px' }}>

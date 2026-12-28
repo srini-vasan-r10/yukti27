@@ -23,9 +23,6 @@ import ResultsCardsPage from './pages/ResultsCardsPage'
 import ResultsEntryPage from './pages/ResultsEntryPage'
 import ResultsGate from './components/ResultsGate'
 import { RESULTS_PUBLIC, RESULTS_CARDS_PATH, RESULTS_PUBLIC_PATH, RESULTS_ENTRY_PATH, ENTRY_EDITOR_PATH } from './utils/featureFlags'
-import GlitchText, { Glitchify, GlitchLink } from './components/GlitchText'
-import PageGlitch from './components/PageGlitch'
-import GlitchZone from './components/GlitchZone'
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import FestCountdown from './components/FestCountdown'
@@ -33,7 +30,7 @@ import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notifi
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides, loadEvents, EVENTS } from './utils/eventsStore'
 import { useEdition, editionBadge, datesLong, rupees } from './utils/editionStore'
-import { loadNotifications, isPlainNotification, isAnnouncementNotification } from './utils/notificationsStore'
+import { loadNotifications, isAnnouncementNotification } from './utils/notificationsStore'
 import { loadSponsors } from './utils/sponsorsStore'
 import TeamJoinPage from './pages/TeamJoinPage'
 
@@ -97,14 +94,13 @@ function pageFromLocation() {
   return '404'
 }
 
-// The home hackathon band: the hackathon in its own strip, with the glitch on
-// its title and the price kept encrypted.
+// The home hackathon band: the hackathon in its own strip.
 function HomeHackStrip({ onEnter, onBrief }) {
   return (
-            <GlitchZone className="home-hack-strip" id="hackathon">
+            <div className="home-hack-strip" id="hackathon">
         <div className="home-hack-strip-main">
           <span className="home-hack-kicker">YUKTI ’27 · Hackathon</span>
-          <GlitchText as="strong" className="home-hack-title" text="HACKATHON" />
+          <strong className="home-hack-title">HACKATHON</strong>
           <span className="home-hack-sub">
             AI for Business Reinvention · teams of 2&ndash;3 · open to engineering students
           </span>
@@ -126,7 +122,7 @@ function HomeHackStrip({ onEnter, onBrief }) {
             </button>
           </div>
         </div>
-      </GlitchZone>
+        </div>
   )
 }
 
@@ -498,7 +494,6 @@ export default function App() {
 
   return (
     <>
-      <PageGlitch />
       {/* The public notice card stays off the private desks: the entry desk is
           where those notices are written, not where they are read. */}
       {currentPage !== 'entryeditor' && <AnnouncementToast />}
@@ -670,19 +665,11 @@ export default function App() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: 'min(360px, calc(100vh - 140px))', overflowY: 'auto', paddingRight: '10px', scrollbarGutter: 'stable' }}>
                     {notifications.map((n) => {
                       // One row is a deliberate announcement: its own card, plain words,
-                      // and a link that keeps scrambling. Everything else is a normal row.
+                      // and a link. Everything else is a normal row.
                       const announcement = isAnnouncementNotification(n)
-                      const plain = isPlainNotification(n) || announcement
-                      // The hackathon's own notification row glitches whole - title, body,
-                      // date line and link - the way the section does, and keeps going while
-                      // the bell is open, with only a second of clean text between bursts.
-                      const glitchWhole = !plain && /hackathon/i.test(String(n.title || ''))
-                      const Row = glitchWhole ? GlitchZone : 'div'
                       return (
-                      <Row
+                      <div
                         key={n.id}
-                        cycle={glitchWhole ? { burst: 1600, clean: 1000 } : undefined}
-                        className={glitchWhole ? 'notif-glitch-row' : undefined}
                         onClick={primaryLink(n) ? () => openNotification(primaryLink(n)) : undefined}
                         onKeyDown={primaryLink(n) ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNotification(primaryLink(n)) } } : undefined}
                         role={primaryLink(n) ? 'link' : undefined}
@@ -706,12 +693,12 @@ export default function App() {
                         )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '3px' }}>
                           <strong style={{ color: '#F5D77F', fontSize: announcement ? '0.84rem' : '0.8rem' }}>
-                            {plain || glitchWhole ? n.title : <Glitchify text={n.title} />}
+                            {n.title}
                           </strong>
                           <span style={{ color: '#94a3b8', fontSize: '0.68rem', whiteSpace: 'nowrap', flexShrink: 0, textAlign: 'right', minWidth: '62px', lineHeight: 1.6 }}>{n.time}</span>
                         </div>
                         <p style={{ color: announcement ? '#e7dfd0' : '#cbd5e1', fontSize: '0.76rem', margin: 0, lineHeight: 1.4 }}>
-                          {plain || glitchWhole ? n.message : <Glitchify text={n.message} />}
+                          {n.message}
                         </p>
                         {Array.isArray(n.links) && n.links.length > 0 && (
                           <span style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '5px' }}>
@@ -724,12 +711,12 @@ export default function App() {
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openNotification(l.href) } }}
                                 style={{ color: '#F5D77F', fontSize: '0.7rem', fontWeight: 700 }}
                               >
-                                {announcement ? <GlitchLink text={l.label} /> : `${l.label} \u2192`}
+                                {`${l.label} \u2192`}
                               </span>
                             ))}
                           </span>
                         )}
-                      </Row>
+                      </div>
                       )
                     })}
                   </div>

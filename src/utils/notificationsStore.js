@@ -8,8 +8,8 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
 
 /**
- * A few notifications must read plainly, with no glitch on them at all: they are
- * the sentences that tell people what is actually happening. A row can say so
+ * A few notifications must read plainly: they are the sentences that tell
+ * people what is actually happening. A row can say so
  * itself with plain = true; these ids do it for the shipped ones.
  */
 const PLAIN_IDS = new Set(['notif-hackathon-announced', 'notif-mxxbdaij'])

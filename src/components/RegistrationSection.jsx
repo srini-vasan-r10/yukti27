@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import ReceiptModal from './ReceiptModal'
-import GlitchText from './GlitchText'
 import UpiPaymentPanel from './UpiPaymentPanel'
 import { generateRandomTeamName, suggestUniqueTeamName } from '../utils/teamNameGenerator'
 import { submitToGoogleSheets } from '../utils/googleSheetsService'
@@ -555,7 +554,7 @@ export default function RegistrationSection({
     >
       <span className="reg-event-body">
         <span className="reg-event-title">
-          <GlitchText text={event.title} />
+          {event.title}
         </span>
         <span className="reg-event-meta">{event.teamSize}</span>
         <span className="reg-closed-line">COMING SOON &middot; ENTRY NOT OPEN</span>

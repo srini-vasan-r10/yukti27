@@ -1,8 +1,6 @@
 import React, { useState } from 'react'
 import { MANAGEMENT_EVENTS, HACKATHON_EVENT } from '../utils/confluenceData'
 import HackathonConsole from '../components/HackathonConsole'
-import GlitchZone from '../components/GlitchZone'
-import GlitchText, { GlitchPrice } from '../components/GlitchText'
 import ShareArenaLink from '../components/ShareArenaLink'
 
 export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOpenRegister }) {
@@ -98,7 +96,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
       {/* ═══ THE HACKATHON — its own section, outside the management arenas ═══ */}
       {HACKATHON_EVENT && (
         <section className="hk" id="hackathon" aria-labelledby="hackathon-title">
-          <GlitchZone className="hk-inner">
+          <div className="hk-inner">
             <div className="hk-rail">
               <span className="hk-mono">YUKTI ’27 / Hackathon</span>
               <span className="hk-mono hk-rail-right">
@@ -113,9 +111,9 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   <span className="hk-rule" aria-hidden="true" />
                 </div>
                 <p className="hk-mono hk-eyebrow">
-                  <GlitchText text="Hackathon · its own section" />
+                  Hackathon · its own section
                 </p>
-                <GlitchText as="h2" className="hk-title" id="hackathon-title" text="Hackathon" />
+                <h2 className="hk-title" id="hackathon-title">Hackathon</h2>
                 <p className="hk-theme">{HACKATHON_EVENT.domain || 'AI for Business Reinvention'}</p>
                 <p className="hk-tag">// {HACKATHON_EVENT.tagline || 'Beyond limits, reinvent possibilities'}</p>
                 <p className="hk-note">
@@ -165,7 +163,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   <div className="hk-row">
                     <dt className="hk-mono">Entry fee</dt>
                     <dd>
-                      <GlitchPrice text={HACKATHON_EVENT.fee || '₹500 (per participant)'} />
+                      {HACKATHON_EVENT.fee || '₹500 (per participant)'}
                     </dd>
                   </div>
                   <div className="hk-row hk-row-prize">
@@ -198,7 +196,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                 <strong>yukti@tsm.ac.in</strong>
               </a>
             </div>
-          </GlitchZone>
+          </div>
         </section>
       )}
 
