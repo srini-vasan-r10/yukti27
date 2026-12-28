@@ -86,24 +86,29 @@ export default async function handler(req: Request) {
   const pass = await rpc.json().catch(() => null)
   if (!pass || !pass.reg_id) return json({ error: 'no_such_docket' }, 404)
 
-  /* ── may this caller have it ───────────────────────────────────── */
+  /* ── may this caller have it, and who gets the mail ─────────────── */
+  // A delegate mails only their own pass, to the address on the docket. A
+  // committee account may mail any docket, and the mail goes to the delegate
+  // on it - never to the committee member who pressed the button.
   const owner = clean(pass.email)
-  let allowed = owner !== '' && owner === email
-  if (!allowed) {
+  let to = owner !== '' && owner === email ? owner : ''
+  if (!to) {
     const roles = await fetch(
       `${SUPABASE_URL}/rest/v1/roles?select=role&is_active=eq.true&email=eq.${encodeURIComponent(email)}&limit=1`,
       { headers: serviceHeaders },
     )
     const rows = await roles.json().catch(() => [])
-    allowed = Array.isArray(rows) && rows.length > 0
+    const committee = Array.isArray(rows) && rows.length > 0
+    if (!committee) return json({ error: 'not_your_pass' }, 403)
+    to = owner
   }
-  if (!allowed) return json({ error: 'not_your_pass' }, 403)
+  if (!to) return json({ error: 'no_address' }, 409)
   if (pass.verified !== true) return json({ error: 'not_verified' }, 409)
 
   /* ── one mail a minute, per address ────────────────────────────── */
   const since = new Date(Date.now() - GAP_SECONDS * 1000).toISOString()
   const recent = await fetch(
-    `${SUPABASE_URL}/rest/v1/pass_mail_sends?select=id&email=eq.${encodeURIComponent(email)}&created_at=gte.${encodeURIComponent(since)}&limit=1`,
+    `${SUPABASE_URL}/rest/v1/pass_mail_sends?select=id&email=eq.${encodeURIComponent(to)}&created_at=gte.${encodeURIComponent(since)}&limit=1`,
     { headers: serviceHeaders },
   )
   const recentRows = await recent.json().catch(() => [])
@@ -116,7 +121,7 @@ export default async function handler(req: Request) {
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       from: FROM,
-      to: [email],
+      to: [to],
       subject: `YUKTI '27 - your delegate pass (${pass.code || regId})`,
       html: mailBody(pass),
       attachments: [{ filename, content: pdf }],
@@ -128,8 +133,8 @@ export default async function handler(req: Request) {
   await fetch(`${SUPABASE_URL}/rest/v1/pass_mail_sends`, {
     method: 'POST',
     headers: { ...serviceHeaders, Prefer: 'return=minimal' },
-    body: JSON.stringify([{ email, reg_id: regId }]),
+    body: JSON.stringify([{ email: to, reg_id: regId }]),
   }).catch(() => null)
 
-  return json({ sent: true, to: email, id: (answer && answer.id) || '' })
+  return json({ sent: true, to, id: (answer && answer.id) || '' })
 }
