@@ -34,7 +34,9 @@ begin
   if v_token is not null then
     return v_token;
   end if;
-  v_token := encode(gen_random_bytes(9), 'hex');
+  -- gen_random_bytes needs pgcrypto on the search_path, which this function
+  -- pins to public only. A uuid gives the same 18 hex characters without it.
+  v_token := substr(replace(gen_random_uuid()::text, '-', ''), 1, 18);
   insert into team_invites (token, reg_id, event_id, created_by)
   values (v_token, p_reg_id, p_event_id, auth.jwt() ->> 'email');
   return v_token;

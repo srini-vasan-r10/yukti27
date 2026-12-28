@@ -31,19 +31,34 @@ begin
     v_arenas := jsonb_build_array(v_row.event_title);
   end if;
 
+  -- public.payments has no created_at column, so the fields are read off the
+  -- row as jsonb and the timestamp falls back through verified, submitted,
+  -- then now(). Reading them directly raised and took the whole receipt down.
   select coalesce(jsonb_agg(jsonb_build_object(
-           'amount', p.amount,
-           'method', p.method,
-           'utr',    coalesce(p.utr, ''),
-           'status', p.status,
-           'at',     coalesce(p.verified_at, p.submitted_at, p.created_at)
-         ) order by coalesce(p.verified_at, p.submitted_at, p.created_at)), '[]'::jsonb)
+           'amount', (to_jsonb(p) ->> 'amount')::numeric,
+           'method', coalesce(to_jsonb(p) ->> 'method', ''),
+           'utr',    coalesce(to_jsonb(p) ->> 'utr', ''),
+           'status', coalesce(to_jsonb(p) ->> 'status', ''),
+           'at',     coalesce((to_jsonb(p) ->> 'verified_at')::timestamptz,
+                             (to_jsonb(p) ->> 'submitted_at')::timestamptz,
+                             (to_jsonb(p) ->> 'created_at')::timestamptz,
+                             now())
+         ) order by coalesce((to_jsonb(p) ->> 'verified_at')::timestamptz,
+                             (to_jsonb(p) ->> 'submitted_at')::timestamptz,
+                             (to_jsonb(p) ->> 'created_at')::timestamptz,
+                             now())), '[]'::jsonb)
     into v_pays
     from public.payments p
    where p.reg_id = p_reg_id;
 
-  v_paid    := public.docket_paid_amount(p_reg_id);
   v_payable := coalesce(v_row.payable_amount, 0);
+
+  -- A UPI docket is verified on the registration row, not in payments, so the
+  -- payments-only total reads zero for the way delegates actually pay.
+  v_paid := public.docket_paid_amount(p_reg_id);
+  if coalesce(v_paid, 0) = 0 and (v_row.status = 'Payment Verified & Confirmed' or v_row.paid_at is not null) then
+    v_paid := v_payable;
+  end if;
 
   return jsonb_build_object(
     'reg_id',    v_row.reg_id,
