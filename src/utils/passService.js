@@ -6,20 +6,20 @@
  * whose pass_sent_at is still null), so pressing the button twice, or two
  * committee members pressing it at the same second, can only ever mail once.
  *
- * The mail provider is one config value each: pass_mail_endpoint and
- * pass_mail_key in site_config. While they are empty, sendPass() reports that
- * nothing was sent instead of pretending.
+ * The mail goes out through our own pass-mail edge function, which sends from
+ * noreply@yuktitsm.com over Resend. The old Apps Script route is gone: it sent
+ * as a personal Gmail account, and a mail that cannot send is better than one
+ * that shows a committee member's own address to a delegate.
  */
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
 import { readSiteValue } from './paymentProofService'
 import { renderPassPdf } from './passPdf'
-import { passMailHtml, passMailText } from './passMailHtml'
 
 const REST = `${SUPABASE_URL}/rest/v1`
 const PASS_MAIL = `${SUPABASE_URL}/functions/v1/pass-mail`
 
 export const DEFAULT_PASS_BASE = 'https://www.yuktitsm.com/p/'
-export const DEFAULT_MAIL_FROM = 'sv100204@gmail.com'
+export const DEFAULT_MAIL_FROM = 'noreply@yuktitsm.com'
 export const PASS_MAIL_FROM_NAME = "YUKTI '27 - TSM Madurai"
 
 const authHeaders = (token) => ({
@@ -90,82 +90,10 @@ export const checkInPass = (code, token) => rpc('check_in_pass', { p_code: code 
 /* ── the mail ───────────────────────────────────────────────── */
 
 /**
- * Sends the pass through whatever provider the committee configures. Returns
- * { sent, reason } and never throws for a missing provider: the caller shows the
- * reason to the operator.
- */
-/** The configured provider, or null. Read before the send is claimed. */
-async function mailProvider(token) {
-  // The key is hidden from anyone who is not signed in to the console, so the
-  // operator's own token has to travel with the read. All three go at once:
-  // three round trips one after another was most of the wait before the mail
-  // even started.
-  const [endpointRaw, keyRaw, fromRaw] = await Promise.all([
-    readSiteValue('pass_mail_endpoint', token),
-    readSiteValue('pass_mail_key', token),
-    readSiteValue('pass_mail_from', token),
-  ])
-  const endpoint = (endpointRaw || '').trim()
-  const key = (keyRaw || '').trim()
-  if (!endpoint || !key) return null
-  return { endpoint, key, from: (fromRaw || '').trim() || DEFAULT_MAIL_FROM }
-}
-
-export async function sendPassEmail(pass, provider, pdf) {
-  const conf = provider || (await mailProvider())
-  if (!conf) {
-    return { sent: false, reason: 'no_mail_provider' }
-  }
-  if (!pdf || !pdf.base64) {
-    return { sent: false, reason: 'no_pdf' }
-  }
-  const { endpoint, key } = conf
-  // One config value holds the sender, so swapping to a college address later
-  // is a single row change, not a code change.
-  const from = conf.from || DEFAULT_MAIL_FROM
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      // The Apps Script web app reads text/plain and answers 200 either way, so
-      // the body's ok flag is the result, not the status code.
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        secret: key,
-        kind: 'mail',
-        to: pass.email,
-        subject: `YUKTI '27 - your delegate pass (${pass.code || pass.reg_id})`,
-        // Plain text always; the designed HTML travels alongside for the script
-        // to send as the rich version.
-        body: passMailText(pass),
-        html: passMailHtml(pass),
-        from,
-        fromName: PASS_MAIL_FROM_NAME,
-        pdfBase64: pdf.base64,
-        filename: pdf.filename,
-      }),
-    })
-    if (!res.ok) {
-      return { sent: false, reason: `provider_error_${res.status}` }
-    }
-    let answer = null
-    try {
-      answer = await res.json()
-    } catch {
-      answer = null
-    }
-    if (!answer || answer.ok !== true) {
-      return { sent: false, reason: answer && answer.error ? `provider_${answer.error}` : 'provider_refused' }
-    }
-    return { sent: true, messageId: answer.messageId || '' }
-  } catch {
-    return { sent: false, reason: 'network_error' }
-  }
-}
-
-/**
- * Our own mailer, used when no Apps Script endpoint is configured. The
- * function reads the address off the caller's session, so a delegate can only
- * ever mail their own pass and the recipient is never taken from here.
+ * Our own mailer: the pass-mail edge function, which sends from
+ * noreply@yuktitsm.com over Resend. The function reads the address off the
+ * docket, so a delegate can only ever mail their own pass and the recipient is
+ * never taken from the browser.
  */
 async function mailThroughFunction(pass, pdf, token) {
   try {
@@ -213,9 +141,7 @@ export async function emailMyPass(pass, url, token) {
  * just before the mail goes is given back if the mail fails.
  */
 export async function startPassSend(regId, token, email) {
-  // The provider lookup and the pass itself do not depend on each other, so they
-  // travel together instead of one after the other.
-  const [provider, pass] = await Promise.all([mailProvider(token), issuePass(regId, token)])
+  const pass = await issuePass(regId, token)
   const target = (pass && pass.email) || email || ''
   const done = (async () => {
     // Draw the PDF before the claim: a pass that cannot be attached is not sent.
@@ -230,8 +156,7 @@ export async function startPassSend(regId, token, email) {
       return { sent: false, already: true, pass, reason: 'already_sent' }
     }
     const passSentAt = claim.sent_at || ''
-    // A configured Apps Script endpoint wins; otherwise our own function sends it.
-    const mail = provider ? await sendPassEmail(pass, provider, pdf) : await mailThroughFunction(pass, pdf, token)
+    const mail = await mailThroughFunction(pass, pdf, token)
     if (!mail.sent) {
       try {
         await releasePassSend(regId, token)

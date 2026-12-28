@@ -15,7 +15,7 @@ import { VIDEO_EVENTS, VIDEO_DEADLINE_LABEL, VIDEO_MAX_BYTES, videoEventsOn } fr
 const MARK_URL = 'https://www.yuktitsm.com/yukti-mark-160.png'
 const SITE = 'https://www.yuktitsm.com'
 const FROM_NAME = "YUKTI '27 - TSM Madurai"
-const DEFAULT_FROM = 'sv100204@gmail.com'
+const DEFAULT_FROM = 'noreply@yuktitsm.com'
 
 const INK = '#f4efff'
 const MUTED = '#a99cc0'
