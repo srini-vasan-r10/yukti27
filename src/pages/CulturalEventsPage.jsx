@@ -61,6 +61,15 @@ export default function CulturalEventsPage({ onSelectEvent, onBackToHome, onOpen
             >
               Cultural Events Brochure (PDF)
             </a>
+            <a
+              className="btn ghost"
+              href="/brochures/YUKTI27-Outreach-Flyer.pdf"
+              download="YUKTI27-Outreach-Flyer.pdf"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Outreach Flyer (PDF)
+            </a>
           </div>
         </div>
       </div>
