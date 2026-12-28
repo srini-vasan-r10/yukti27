@@ -38,7 +38,7 @@ const serviceHeaders = {
   'Content-Type': 'application/json',
 }
 
-Deno.serve(async (req) => {
+export default async function handler(req: Request) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
 
@@ -103,4 +103,4 @@ Deno.serve(async (req) => {
   if (!sent.ok) return json({ error: 'mail provider refused', detail: await sent.text() }, 502)
   const answer = await sent.json().catch(() => null)
   return json({ sent: true, to, id: (answer && answer.id) || '' })
-})
+}
