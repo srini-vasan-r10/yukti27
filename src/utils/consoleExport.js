@@ -161,6 +161,44 @@ export function financeCsv(dockets, itemsByDocket) {
   }
 }
 
+const collectionColumns = (holderOf) => [
+  { label: 'Account', value: (row) => holderOf(row.handle) },
+  { label: 'UPI ID', value: (row) => row.handle },
+  { label: 'Docket', value: (row) => row.reg_id },
+  { label: 'Reference in the note', value: (row) => row.reg_id },
+  { label: 'Delegate', value: (row) => row.lead_name },
+  { label: 'Team', value: (row) => row.team_name },
+  { label: 'Amount (INR)', value: (row) => amount(row.amount) },
+  { label: 'Money status', value: (row) => moneyStatusOf(row) },
+  { label: 'Collected at', value: (row) => whenCell(row.verified_at) },
+  { label: 'Screenshot on file', value: (row) => (row.has_proof ? 'Yes' : '') },
+  { label: 'Received', value: (row) => whenCell(row.created_at) },
+]
+
+/**
+ * Collections: one row per docket, grouped by the account it was paid into, so
+ * the treasurer can put the file beside that account's statement. `holderOf`
+ * turns a UPI ID into the name on the console's slot list.
+ */
+export function collectionCsv(dockets, holderOf) {
+  const rows = (dockets || []).slice().sort((a, b) => {
+    const byHandle = String(a.handle || '').localeCompare(String(b.handle || ''))
+    if (byHandle !== 0) return byHandle
+    return String(a.created_at || '').localeCompare(String(b.created_at || ''))
+  })
+  const counted = { Collected: 0, Pending: 0, Rejected: 0, Voided: 0, Cancelled: 0 }
+  rows.forEach((row) => {
+    const status = moneyStatusOf(row)
+    counted[status] = (counted[status] || 0) + 1
+  })
+  return {
+    filename: `yukti27-collections-${stamp()}.csv`,
+    csv: build(collectionColumns(holderOf || ((handle) => handle)), rows),
+    rows: rows.length,
+    detail: counted,
+  }
+}
+
 /** Hands the file to the phone. Nothing leaves the device. */
 export function downloadCsv(filename, csv) {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })

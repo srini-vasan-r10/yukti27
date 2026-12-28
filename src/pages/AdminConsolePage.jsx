@@ -18,10 +18,10 @@ import DelegatePassCard from '../components/DelegatePassCard'
 import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive, fetchPayments } from '../utils/paymentProofService'
 import { downloadPassPdf } from '../utils/passPdf'
 import { fetchPassByCode, passUrl, startPassSend, checkInPass } from '../utils/passService'
-import { collectionHandle, saveHandle } from '../utils/upiHandleService'
+import { collectionHandles, collectionReport, saveHandle, setCurrentHandle } from '../utils/upiHandleService'
 import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminService'
 import { auditSummary, financeSummary, accountActivity } from '../utils/reportsService'
-import { entriesCsv, financeCsv, downloadCsv, isVoided } from '../utils/consoleExport'
+import { entriesCsv, financeCsv, collectionCsv, downloadCsv, isVoided } from '../utils/consoleExport'
 import { voidDocket, logExport, fetchConsoleAudit } from '../utils/consoleAuditService'
 import { EVENTS } from '../utils/eventsStore'
 import { isTestAccount } from '../utils/testAccount'
@@ -74,7 +74,8 @@ const TAB_TITLES = {
   money: 'Money',
   audit: 'Audit',
   finance: 'Finance',
-  handles: 'Collection QR',
+  handles: 'Collection handles',
+  collections: 'Collections',
   accounts: 'Accounts',
   settings: 'Settings',
   eventlist: 'Event list',
@@ -181,6 +182,17 @@ const fieldStyle = {
   boxSizing: 'border-box',
 }
 
+const chipStyle = {
+  display: 'inline-block',
+  padding: '3px 9px',
+  borderRadius: '999px',
+  border: '1px solid rgba(255,255,255,0.16)',
+  fontSize: '0.68rem',
+  letterSpacing: '0.06em',
+  textTransform: 'uppercase',
+  whiteSpace: 'nowrap',
+}
+
 const card = {
   background: 'rgba(31,14,44,0.92)',
   border: '1px solid rgba(197,155,60,0.35)',
@@ -223,8 +235,10 @@ export default function AdminConsolePage() {
   const [actionBusy, setActionBusy] = useState('')
   const [actionError, setActionError] = useState('')
   const [actionNotice, setActionNotice] = useState('')
-  const [handle, setHandle] = useState(null)
-  const [handleBusy, setHandleBusy] = useState('')
+  const [handles, setHandles] = useState({ slots: [], usable_count: 0, missing_handles: [] })
+  const [handlesBusy, setHandlesBusy] = useState('')
+  const [report, setReport] = useState(null)
+  const [reportBusy, setReportBusy] = useState(false)
   const [eventDraft, setEventDraft] = useState({})
   const [eventBusy, setEventBusy] = useState('')
   const [eventLog, setEventLog] = useState([])
@@ -293,9 +307,9 @@ export default function AdminConsolePage() {
         }
       }
       try {
-        setHandle(await collectionHandle(fresh.access_token))
+        setHandles(await collectionHandles(fresh.access_token))
       } catch {
-        setHandle(null)
+        setHandles({ slots: [], usable_count: 0, missing_handles: [] })
       }
       try {
         setEventLog(await eventChanges(fresh.access_token))
@@ -923,6 +937,7 @@ export default function AdminConsolePage() {
     { id: 'events', show: true },
     { id: 'money', show: rolesWith(CAN_MONEY) },
     { id: 'handles', show: rolesWith(CAN_MONEY) },
+    { id: 'collections', show: rolesWith(CAN_MONEY) },
     { id: 'audit', show: rolesWith(CAN_AUDIT) },
     { id: 'finance', show: rolesWith(CAN_REPORTS) },
     { id: 'accounts', show: role?.role === 'super_admin' },
@@ -1269,22 +1284,387 @@ export default function AdminConsolePage() {
     </>
   )
 
-  const saveHandleRow = async (patch) => {
-    if (!handle) return
-    setHandleBusy(handle.id)
+  /* ── the collection handles ─────────────────────────────────── */
+
+  const handleSlots = handles.slots || []
+  const slotFor = (handle) => handleSlots.find((s) => String(s.handle || '').toLowerCase() === String(handle || '').toLowerCase()) || null
+  const holderOf = (handle) => {
+    const slot = slotFor(handle)
+    if (slot && slot.holder) return slot.holder
+    return handle ? 'Not in the list any more' : 'No handle'
+  }
+  const usableSlots = handleSlots.filter((s) => s.usable)
+  const currentSlot = handleSlots.find((s) => s.is_current && s.usable) || usableSlots[0] || null
+  const nextSlot = (() => {
+    if (!currentSlot) return usableSlots[0] || null
+    const after = usableSlots.find((s) => Number(s.sort_order || 0) > Number(currentSlot.sort_order || 0))
+    const pick = after || usableSlots.find((s) => s.id !== currentSlot.id) || null
+    return pick
+  })()
+  const slotState = (slot) => {
+    if (!slot.handle) return { label: 'No UPI ID yet', color: '#8d81a0' }
+    if (!slot.is_active) return { label: 'Off', color: '#ffb4a2' }
+    if (!slot.is_verified) return { label: 'Unverified', color: '#F5D77F' }
+    return { label: 'In rotation', color: '#9be3a8' }
+  }
+
+  const saveHandleRow = async (slot, patch) => {
+    if (!slot) return
+    setHandlesBusy(slot.id)
     setActionError('')
     setActionNotice('')
     try {
       const fresh = (await ensureFreshSession(session)) || session
-      await saveHandle(handle.id, patch, fresh.access_token)
-      setHandle(await collectionHandle(fresh.access_token))
+      await saveHandle(slot.id, patch, fresh.access_token)
+      setHandles(await collectionHandles(fresh.access_token))
+      if (report) setReport(await collectionReport(fresh.access_token))
       setActionNotice('Saved.')
     } catch (err) {
-      setActionError(err.message || 'Could not save the collection QR.')
+      setActionError(err.message || 'Could not save the collection handle.')
     } finally {
-      setHandleBusy('')
+      setHandlesBusy('')
     }
   }
+
+  const moveRotationTo = async (slot) => {
+    if (!slot) return
+    setHandlesBusy(slot.id)
+    setActionError('')
+    setActionNotice('')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      await setCurrentHandle(slot.id, fresh.access_token)
+      setHandles(await collectionHandles(fresh.access_token))
+      if (report) setReport(await collectionReport(fresh.access_token))
+      setActionNotice(`New dockets now pay into ${slot.handle}.`)
+    } catch (err) {
+      setActionError(err.message || 'Could not move the rotation.')
+    } finally {
+      setHandlesBusy('')
+    }
+  }
+
+  const loadReport = async () => {
+    setReportBusy(true)
+    setActionError('')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      setReport(await collectionReport(fresh.access_token))
+    } catch (err) {
+      setActionError(err.message || 'Could not load the collection report.')
+    } finally {
+      setReportBusy(false)
+    }
+  }
+
+  const downloadCollections = async () => {
+    setActionError('')
+    try {
+      const data = report || (await collectionReport((await ensureFreshSession(session))?.access_token))
+      const built = collectionCsv(data.dockets, holderOf)
+      downloadCsv(built.filename, built.csv)
+      setActionNotice(`${built.filename} saved to this device: ${built.rows} dockets, one row each, with the account they were paid into.`)
+    } catch (err) {
+      setActionError(err.message || 'The report did not download.')
+    }
+  }
+
+  const handleNumber = (slot, field, raw, cast) => {
+    const value = raw === '' ? null : cast(raw)
+    if (value !== null && (!Number.isFinite(value) || value < 0)) return
+    const before = slot[field] === null || slot[field] === undefined ? null : Number(slot[field])
+    if (before === value) return
+    saveHandleRow(slot, { [field]: value })
+  }
+
+  const slotCard = (slot) => {
+    const state = slotState(slot)
+    const isCurrent = currentSlot && currentSlot.id === slot.id
+    const isNext = !isCurrent && nextSlot && nextSlot.id === slot.id
+    return (
+      <div key={slot.id} style={{ ...card, padding: '16px', marginBottom: '12px', borderColor: isCurrent ? 'rgba(155,227,168,0.55)' : 'rgba(197,155,60,0.35)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ ...chipStyle, color: '#C59B3C', borderColor: 'rgba(197,155,60,0.5)' }}>{slot.sort_order || '—'}</span>
+            <span style={{ fontSize: '1rem', fontWeight: 700 }}>{slot.holder || 'Unnamed slot'}</span>
+            {isCurrent && <span style={{ ...chipStyle, color: '#9be3a8', borderColor: 'rgba(155,227,168,0.6)' }}>Taking new dockets</span>}
+            {isNext && <span style={{ ...chipStyle, color: '#F5D77F', borderColor: 'rgba(245,215,127,0.5)' }}>Next in line</span>}
+            <span style={{ ...chipStyle, color: state.color, borderColor: 'rgba(255,255,255,0.16)' }}>{state.label}</span>
+          </div>
+          <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.92rem', color: slot.handle ? '#F5D77F' : '#8d81a0', wordBreak: 'break-all' }}>
+            {slot.handle || 'no UPI ID'}
+          </div>
+        </div>
+
+        <div style={{ color: '#b9aecb', fontSize: '0.82rem', marginTop: '8px' }}>
+          This round: <strong style={{ color: '#EDE6F5' }}>{slot.window_payments} of {slot.payment_cap} dockets</strong> ·{' '}
+          <strong style={{ color: '#EDE6F5' }}>{money(slot.window_amount)} of {money(slot.amount_cap)}</strong>
+          {' · '}taken on this handle so far: {money(slot.collected_amount)} in {slot.collected_count} {Number(slot.collected_count) === 1 ? 'payment' : 'payments'}
+          {Number(slot.pending_count) > 0 ? ` · ${money(slot.pending_amount)} awaiting verification` : ''}
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', marginTop: '14px' }}>
+          <label style={{ display: 'grid', gap: '4px', fontSize: '0.72rem', color: '#C59B3C' }}>
+            Holder
+            <input
+              defaultValue={slot.holder || ''}
+              placeholder="Who owns this account"
+              onBlur={(e) => e.target.value !== (slot.holder || '') && saveHandleRow(slot, { holder: e.target.value.trim() || null })}
+              style={fieldStyle}
+            />
+          </label>
+          <label style={{ display: 'grid', gap: '4px', fontSize: '0.72rem', color: '#C59B3C' }}>
+            UPI ID
+            <input
+              defaultValue={slot.handle || ''}
+              placeholder="name@bank"
+              onBlur={(e) => e.target.value.trim() !== (slot.handle || '') && saveHandleRow(slot, { handle: e.target.value.trim().toLowerCase() || null })}
+              style={fieldStyle}
+            />
+          </label>
+          <label style={{ display: 'grid', gap: '4px', fontSize: '0.72rem', color: '#C59B3C' }}>
+            Payee name on the QR
+            <input
+              defaultValue={slot.member_name || ''}
+              placeholder="YUKTI 27 TSM"
+              onBlur={(e) => e.target.value !== (slot.member_name || '') && saveHandleRow(slot, { member_name: e.target.value.trim() || null })}
+              style={fieldStyle}
+            />
+          </label>
+          <label style={{ display: 'grid', gap: '4px', fontSize: '0.72rem', color: '#C59B3C' }}>
+            Dockets before it moves on
+            <input
+              type="number"
+              min="1"
+              defaultValue={slot.payment_cap}
+              onBlur={(e) => handleNumber(slot, 'payment_cap', e.target.value, (v) => parseInt(v, 10))}
+              style={fieldStyle}
+            />
+          </label>
+          <label style={{ display: 'grid', gap: '4px', fontSize: '0.72rem', color: '#C59B3C' }}>
+            Amount before it moves on
+            <input
+              type="number"
+              min="0"
+              defaultValue={slot.amount_cap}
+              onBlur={(e) => handleNumber(slot, 'amount_cap', e.target.value, (v) => Number(v))}
+              style={fieldStyle}
+            />
+          </label>
+        </div>
+
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', marginTop: '12px' }}>
+          <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.82rem', color: '#b9aecb' }}>
+            <input
+              type="checkbox"
+              checked={Boolean(slot.is_verified)}
+              onChange={(e) => saveHandleRow(slot, { is_verified: e.target.checked })}
+            />
+            Verified: a real payment has landed on this UPI ID
+          </label>
+          <button type="button" disabled={handlesBusy === slot.id} style={ghostButton} onClick={() => saveHandleRow(slot, { is_active: !slot.is_active })}>
+            {slot.is_active ? 'Take it out of the rotation' : 'Put it back in the rotation'}
+          </button>
+          {slot.handle && slot.is_verified && !isCurrent && (
+            <button type="button" disabled={handlesBusy === slot.id} style={ghostButton} onClick={() => moveRotationTo(slot)}>
+              Use this handle now
+            </button>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  const handlesView = (
+    <div>
+      <div style={{ ...card, padding: '16px', marginBottom: '14px' }}>
+        <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '6px' }}>The rotation</div>
+        <p style={{ color: '#b9aecb', fontSize: '0.86rem', margin: '0 0 6px' }}>
+          New dockets pay into one handle at a time, in this order. A handle takes <strong style={{ color: '#EDE6F5' }}>15 dockets or ₹1,00,000</strong>, whichever
+          comes first, and then the next slot that can take money takes over. Every docket still carries the payee name, its exact amount and its
+          reference number in the UPI note and tr.
+        </p>
+        <p style={{ color: '#8d81a0', fontSize: '0.78rem', margin: 0 }}>
+          A slot marked unverified is skipped: a handle nobody has proved with a real payment never sees a delegate's money. A docket already stamped
+          keeps its handle unless that handle is switched off or unverified, in which case the next time the delegate opens the payment page it moves to
+          the handle that works today.
+        </p>
+      </div>
+
+      {currentSlot ? (
+        <div style={{ ...card, padding: '16px', marginBottom: '14px', borderColor: 'rgba(155,227,168,0.5)' }}>
+          <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '6px' }}>Where a new docket pays today</div>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'baseline', flexWrap: 'wrap' }}>
+            <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '1.05rem', color: '#F5D77F' }}>{currentSlot.handle}</span>
+            <span style={{ color: '#b9aecb', fontSize: '0.86rem' }}>{currentSlot.holder || '—'}</span>
+          </div>
+          <div style={{ color: '#b9aecb', fontSize: '0.84rem', marginTop: '6px' }}>
+            {currentSlot.window_payments} of {currentSlot.payment_cap} dockets · {money(currentSlot.window_amount)} of {money(currentSlot.amount_cap)} this round
+            {nextSlot ? ` · next: ${nextSlot.holder || nextSlot.handle || 'empty slot'}` : ' · no other verified handle, so this one will start its count again'}
+          </div>
+          {usableSlots.length < 2 && (
+            <div style={{ color: '#F5D77F', fontSize: '0.8rem', marginTop: '8px' }}>
+              Only one verified handle right now. Add Kishore's or YUKTI's working UPI ID and tick Verified to spread the money across accounts.
+            </div>
+          )}
+        </div>
+      ) : (
+        <div style={{ ...card, padding: '16px', marginBottom: '14px', borderColor: 'rgba(255,180,162,0.6)' }}>
+          <div style={{ color: '#ffb4a2', fontSize: '0.9rem' }}>
+            No verified handle is switched on, so a delegate cannot be shown a QR. Fill a slot below, tick Verified, and new dockets will pay into it.
+          </div>
+        </div>
+      )}
+
+      {handleSlots.length === 0 && (
+        <div style={{ ...card, padding: '16px', color: '#b9aecb' }}>Could not read the handles. Reload the console.</div>
+      )}
+      {handleSlots.map(slotCard)}
+    </div>
+  )
+
+  const reportDockets = report && Array.isArray(report.dockets) ? report.dockets : []
+  const regById = new Map((registrations || []).map((row) => [row.reg_id, row]))
+  const docketsFor = (handle) => reportDockets.filter((d) => String(d.handle || '').toLowerCase() === String(handle || '').toLowerCase())
+
+  const accountCard = (slot) => {
+    const rows = docketsFor(slot.handle)
+    const collected = rows.filter((r) => String(r.status || '').toLowerCase().includes('verified'))
+    return (
+      <div key={`report-${slot.id}`} style={{ ...card, padding: '16px', marginBottom: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', alignItems: 'baseline' }}>
+          <div>
+            <div style={{ fontSize: '1rem', fontWeight: 700 }}>{slot.holder || 'Unnamed slot'}</div>
+            <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.85rem', color: '#F5D77F', wordBreak: 'break-all' }}>{slot.handle || 'no UPI ID'}</div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#9be3a8' }}>{money(slot.collected_amount)}</div>
+            <div style={{ color: '#8d81a0', fontSize: '0.76rem' }}>{slot.collected_count} {Number(slot.collected_count) === 1 ? 'payment' : 'payments'} collected</div>
+          </div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '10px', marginTop: '12px' }}>
+          {[
+            ['Dockets handed out', slot.assigned_count, '#EDE6F5'],
+            ['Awaiting verification', slot.pending_count, '#F5D77F'],
+            ['Pending amount', money(slot.pending_amount), '#F5D77F'],
+            ['Last collected', slot.last_collected_at ? when(slot.last_collected_at) : '—', '#b9aecb'],
+          ].map(([label, value, color]) => (
+            <div key={`${slot.id}-${label}`} style={{ border: '1px solid rgba(197,155,60,0.22)', borderRadius: '12px', padding: '10px 12px' }}>
+              <div style={{ fontSize: '0.64rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#C59B3C' }}>{label}</div>
+              <div style={{ fontSize: '0.98rem', color, marginTop: '2px' }}>{value}</div>
+            </div>
+          ))}
+        </div>
+
+        {rows.length === 0 ? (
+          <div style={{ color: '#8d81a0', fontSize: '0.82rem', marginTop: '12px' }}>No docket has been sent to this account.</div>
+        ) : (
+          <div style={{ overflowX: 'auto', marginTop: '12px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+              <thead>
+                <tr>
+                  <th style={headCell}>Docket</th>
+                  <th style={headCell}>Delegate</th>
+                  <th style={headCell}>Amount</th>
+                  <th style={headCell}>Status</th>
+                  <th style={headCell}>Collected</th>
+                  <th style={headCell}>Screenshot</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((d) => {
+                  const verified = String(d.status || '').toLowerCase().includes('verified')
+                  return (
+                    <tr
+                      key={`${slot.id}-${d.reg_id}`}
+                      onClick={() => openRow(regById.get(d.reg_id) || { ...d, payable_amount: d.amount })}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <td style={{ ...cell, fontFamily: "'JetBrains Mono',monospace", color: '#F5D77F' }}>{d.reg_id}</td>
+                      <td style={cell}>{d.lead_name}{d.team_name ? <span style={{ color: '#8d81a0' }}> · {d.team_name}</span> : null}</td>
+                      <td style={cell}>{money(d.amount)}</td>
+                      <td style={{ ...cell, color: verified ? '#9be3a8' : '#F5D77F' }}>{d.status || 'Pending Payment'}</td>
+                      <td style={cell}>{d.verified_at ? when(d.verified_at) : '—'}</td>
+                      <td style={cell}>{d.has_proof ? 'On file' : verified ? 'Deleted at verification' : '—'}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            <div style={{ color: '#8d81a0', fontSize: '0.74rem', marginTop: '6px' }}>
+              {collected.length} of {rows.length} collected. Tap a docket to open its screenshot and details.
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const missingHandles = (handles.missing_handles || []).filter(Boolean)
+
+  const collectionsView = (
+    <div>
+      <div style={{ ...card, padding: '16px', marginBottom: '14px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div>
+            <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '6px' }}>Who collected what</div>
+            <p style={{ color: '#b9aecb', fontSize: '0.86rem', margin: 0 }}>
+              One block per account. Put it beside that account's UPI statement: the amount and the docket reference in the note are what a payment is
+              matched on, and the screenshot is opened from the docket itself.
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button type="button" style={ghostButton} disabled={reportBusy} onClick={loadReport}>
+              {reportBusy ? 'Reading\u2026' : 'Refresh'}
+            </button>
+            {rolesWith(CAN_EXPORT) && (
+              <button type="button" style={ghostButton} disabled={reportBusy || !report} onClick={downloadCollections}>
+                Download the collections CSV
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {!report && (
+        <div style={{ ...card, padding: '16px', color: '#b9aecb' }}>
+          {reportBusy ? 'Reading the collections\u2026' : 'Open this tab again to read the collections.'}
+        </div>
+      )}
+
+      {report && handleSlots.map(accountCard)}
+
+      {report && missingHandles.length > 0 && (
+        <div style={{ ...card, padding: '16px', marginBottom: '12px', borderColor: 'rgba(255,180,162,0.45)' }}>
+          <div style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '4px' }}>Dockets on a handle that is not in the list</div>
+          <p style={{ color: '#b9aecb', fontSize: '0.84rem', margin: '0 0 10px' }}>
+            These were stamped before the rotation existed, or on a handle that has since been replaced. Their money is counted here so nothing goes
+            missing from the report.
+          </p>
+          {missingHandles.map((handle) => {
+            const rows = docketsFor(handle)
+            const total = rows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0)
+            const collectedTotal = rows
+              .filter((r) => String(r.status || '').toLowerCase().includes('verified'))
+              .reduce((sum, r) => sum + (Number(r.amount) || 0), 0)
+            return (
+              <div key={`missing-${handle}`} style={{ borderTop: '1px solid rgba(197,155,60,0.2)', paddingTop: '10px', marginTop: '10px' }}>
+                <div style={{ fontFamily: "'JetBrains Mono',monospace", color: '#ffb4a2', fontSize: '0.9rem' }}>{handle}</div>
+                <div style={{ color: '#b9aecb', fontSize: '0.82rem' }}>
+                  {rows.length} dockets · {money(collectedTotal)} collected of {money(total)} handed out
+                </div>
+                {rows.map((d) => (
+                  <div key={`missing-${handle}-${d.reg_id}`} style={{ color: '#cbb9a0', fontSize: '0.8rem', marginTop: '4px' }}>
+                    <span style={{ color: '#F5D77F' }}>{d.reg_id}</span> · {d.lead_name} · {money(d.amount)} · {d.status}
+                  </div>
+                ))}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
 
   const loadAudit = async () => {
     setBusy(true)
@@ -1483,46 +1863,6 @@ export default function AdminConsolePage() {
     </div>
   )
 
-  const handlesView = (
-    <div>
-      <div style={{ ...card, padding: '16px', marginBottom: '14px' }}>
-        <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '6px' }}>The collection QR</div>
-        <p style={{ color: '#b9aecb', fontSize: '0.84rem', margin: '0 0 4px' }}>
-          Every delegate pays into this one QR. It is bank-issued and takes unlimited payments, so there is nothing to rotate, cap or fill.
-        </p>
-        <p style={{ color: '#8d81a0', fontSize: '0.78rem', margin: 0 }}>
-          Turning it off stops new dockets from being given the handle. Dockets already stamped keep it.
-        </p>
-      </div>
-
-      {!handle ? (
-        <div style={{ ...card, padding: '16px', color: '#b9aecb' }}>Could not read the collection QR. Reload the console.</div>
-      ) : (
-        <div style={{ ...card, padding: '16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <div style={{ fontFamily: 'monospace', fontSize: '1.05rem', color: '#F5D77F' }}>{handle.handle}</div>
-            <span style={{ color: handle.is_active ? '#9be3a8' : '#ffb4a2', fontSize: '0.78rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-              {handle.is_active ? 'Active' : 'Off'}
-            </span>
-          </div>
-          <div style={{ color: '#b9aecb', fontSize: '0.84rem', marginTop: '6px' }}>
-            Payee name on the QR: <span style={{ color: '#EDE6F5' }}>{handle.member_name || '\u2014'}</span>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginTop: '14px' }}>
-            <input
-              defaultValue={handle.member_name || ''}
-              placeholder="Payee name"
-              onBlur={(e) => e.target.value !== (handle.member_name || '') && saveHandleRow({ member_name: e.target.value.trim() || null })}
-              style={fieldStyle}
-            />
-            <button type="button" disabled={handleBusy === handle.id} onClick={() => saveHandleRow({ is_active: !handle.is_active })} style={ghostButton}>
-              {handle.is_active ? 'Turn off' : 'Turn on'}
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  )
 
   const moneyView = (
     <>
@@ -1723,6 +2063,17 @@ export default function AdminConsolePage() {
             <div>Amount <strong style={{ color: '#f4eefc' }}>{money(detail.payable_amount)}</strong></div>
             <div>Method {detail.payment_method || '\u2014'}</div>
             <div>Code <span style={{ fontFamily: "'JetBrains Mono',monospace", color: '#F5D77F' }}>{detail.payment_code || '\u2014'}</span></div>
+            <div>
+              Paid to <span style={{ fontFamily: "'JetBrains Mono',monospace", color: '#F5D77F', wordBreak: 'break-all' }}>{detail.paid_to_handle || '\u2014'}</span>
+              {slotFor(detail.paid_to_handle)?.holder ? ` \u00b7 ${slotFor(detail.paid_to_handle).holder}` : ''}
+            </div>
+            {slotFor(detail.paid_to_handle) ? (
+              <div style={{ color: '#8d81a0', fontSize: '0.78rem' }}>
+                On that account: {money(slotFor(detail.paid_to_handle).collected_amount)} collected in {slotFor(detail.paid_to_handle).collected_count}{' '}
+                {Number(slotFor(detail.paid_to_handle).collected_count) === 1 ? 'payment' : 'payments'}
+                {isVerified(detail) ? ' (this docket included)' : `; this docket's ${money(detail.payable_amount)} is not counted yet`}.
+              </div>
+            ) : null}
             {detail.verified_at && <div>Verified {when(detail.verified_at)} by {detail.verified_by || '\u2014'}</div>}
           </div>
 
@@ -1892,7 +2243,15 @@ export default function AdminConsolePage() {
 
       <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
         {tabs.map((t) => (
-          <button key={t.id} type="button" style={activeTab === t.id ? button : ghostButton} onClick={() => setTab(t.id)}>
+          <button
+            key={t.id}
+            type="button"
+            style={activeTab === t.id ? button : ghostButton}
+            onClick={() => {
+              setTab(t.id)
+              if (t.id === 'collections' && !report) loadReport()
+            }}
+          >
             {TAB_TITLES[t.id]}
           </button>
         ))}
@@ -1924,6 +2283,7 @@ export default function AdminConsolePage() {
       {activeTab === 'events' && eventsView}
       {activeTab === 'money' && moneyView}
       {activeTab === 'handles' && handlesView}
+      {activeTab === 'collections' && collectionsView}
       {activeTab === 'audit' && auditView}
       {activeTab === 'finance' && financeView}
       {activeTab === 'accounts' && accountsView}

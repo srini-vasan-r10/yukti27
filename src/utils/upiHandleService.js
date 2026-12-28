@@ -1,10 +1,15 @@
 /**
- * YUKTI '27 — the one collection QR.
+ * YUKTI '27 — the collection handles, rotated in a fixed order.
  *
- * There is a single bank-issued handle (20261214000042-qrp@cbin) and it takes
- * unlimited payments, so there is nothing to pool, cap or rotate. The delegate's
- * page asks the database where to pay; the console shows the same handle and
- * whether it is switched on.
+ * The money does not all land in one account. There are four slots in the
+ * hierarchy the committee set (Kishore, Manikandan, Srinivasan, YUKTI), and the
+ * database hands new dockets to the slot the rotation stands on: a handle takes
+ * 15 dockets or ₹1,00,000, whichever comes first, and then the next slot that
+ * can take money takes over. A handle nobody has proved with a real payment is
+ * never used, which is why a slot carries "verified" beside "on".
+ *
+ * The delegate's page asks the database where to pay; the console reads the
+ * slots and the per-account report. Nothing here decides the rotation.
  */
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
 
@@ -36,12 +41,29 @@ const rpc = async (fn, body, token) => {
 /** Which handle this docket pays into. Idempotent: a docket keeps its handle. */
 export const claimHandle = (regId, token) => rpc('claim_upi_handle', { p_reg_id: regId }, token)
 
-/** The collection handle and whether it is active. Treasurer and super admin only. */
-export async function collectionHandle(token) {
-  const row = await rpc('collection_upi_handle', {}, token)
-  return row && row.handle ? row : null
+/**
+ * The four slots in order, each with what it has taken this round and in total,
+ * and which slot the rotation is standing on. Treasurer, joint treasurer and
+ * super admin only.
+ */
+export async function collectionHandles(token) {
+  const payload = await rpc('collection_handles', {}, token)
+  return payload && Array.isArray(payload.slots) ? payload : { slots: [], usable_count: 0, missing_handles: [] }
 }
 
+/** The same slots plus every docket against each handle, for the report. */
+export async function collectionReport(token) {
+  const payload = await rpc('collection_report', {}, token)
+  return payload && Array.isArray(payload.slots)
+    ? { ...payload, dockets: Array.isArray(payload.dockets) ? payload.dockets : [] }
+    : { slots: [], dockets: [], usable_count: 0, missing_handles: [] }
+}
+
+/** Put the rotation on one slot by hand, and start that slot's count again. */
+export const setCurrentHandle = (id, token) =>
+  rpc('set_current_collection_handle', { p_id: id }, token)
+
+/** One slot's editable fields. */
 export async function saveHandle(id, patch, token) {
   const res = await fetch(`${REST}/upi_handles?id=eq.${encodeURIComponent(id)}`, {
     method: 'PATCH',
