@@ -197,6 +197,11 @@ export default function ResultsCardsPage() {
         </div>
       </header>
 
+      {/* The page says what it is before the first card: with nothing posted
+          yet, every arena reads "Result awaited" and this line explains why
+          that is the plan and not a fault. */}
+      <p className="rc-notice">Live results will be published here during YUKTI ’27, 28-30 January 2027.</p>
+
       <main className="rc-list" ref={listRef}>
         {!data && <p className="rc-empty">Loading the results…</p>}
         {data && shown.length === 0 && <p className="rc-empty">No arenas in this track yet.</p>}
