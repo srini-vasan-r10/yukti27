@@ -99,7 +99,16 @@ export default async function handler(req: Request) {
     )
     const rows = await roles.json().catch(() => [])
     const committee = Array.isArray(rows) && rows.length > 0
-    if (!committee) return json({ error: 'not_your_pass' }, 403)
+    if (!committee) {
+      // The spot counter mails a walk-in their pass and receipt the moment it
+      // takes the money, so a login with the spot role may mail that docket.
+      const vol = await fetch(
+        `${SUPABASE_URL}/rest/v1/volunteer_logins?select=role&active=eq.true&role=eq.spot&email=eq.${encodeURIComponent(email)}&limit=1`,
+        { headers: serviceHeaders },
+      )
+      const vrows = await vol.json().catch(() => [])
+      if (!(Array.isArray(vrows) && vrows.length)) return json({ error: 'not_your_pass' }, 403)
+    }
     to = owner
   }
   if (!to) return json({ error: 'no_address' }, 409)

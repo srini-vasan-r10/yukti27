@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { loadSession, ensureFreshSession, signOut, signIn, fetchMyRole, requestEmailCode, verifyEmailCode } from '../utils/supabaseAuth'
 import { startVolunteerDeskSession, forgetVolunteerSession, myVolunteerLogin, SESSION_ENDED } from '../utils/volunteerSession'
+import SpotCounterDesk from '../components/SpotCounterDesk'
 import { recordDeskSignin } from '../utils/gateService'
 import fullAccessList from '../config/fullAccess.json'
 import GateScanDesk from '../components/GateScanDesk'
@@ -614,15 +615,7 @@ export default function VolunteerVerifyPage() {
           ))}
         </div>
 
-        {tab === 'scan' && duty === 'spot' && (
-          <div style={{ ...CARD, padding: '18px', marginTop: '18px' }}>
-            <div style={{ ...label, marginBottom: '6px' }}>Spot registration</div>
-            <p style={{ color: '#cbb9a0', fontSize: '0.9rem', lineHeight: 1.6, margin: 0 }}>
-              Your login is the spot registration counter. Walk-in entries are taken at the spot counter in the
-              committee console; this desk stays shut for it so nothing is recorded twice.
-            </p>
-          </div>
-        )}
+        {tab === 'scan' && duty === 'spot' && <SpotCounterDesk session={session} />}
 
         {tab === 'scan' && duty !== 'spot' && <GateScanDesk session={session} who={who} duty={fullAccess ? '' : duty} />}
 
