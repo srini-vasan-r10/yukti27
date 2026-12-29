@@ -838,3 +838,28 @@
   padding: 6px 12px;
   font-size: 0.78rem;
 }
+
+/* The profile dropdowns. Same box as every other field on the form, with the
+   browser's own select chrome taken off and a gold chevron in its place, so the
+   four of them read as part of the form rather than as bolted-on widgets. */
+.portal-input.reg-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 1.75L6 6.25L10.5 1.75' stroke='%23C59B3C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  background-size: 12px 8px;
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.portal-input.reg-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.portal-input.reg-select option {
+  background: #120a1e;
+  color: #f8fafc;
+}

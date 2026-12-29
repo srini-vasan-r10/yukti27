@@ -87,7 +87,12 @@ export const submitToPostgres = async (dossier) => {
     email: dossier.email || '',
     phone: dossier.phone || '',
     college: dossier.college || '',
-    academic_year: dossier.year || null,
+    academic_year: dossier.academicYear || dossier.year || null,
+    // The profile step: level -> stream -> course. Labels, not ids, so the
+    // console and the exports read them without a lookup table.
+    level: dossier.level || null,
+    stream: dossier.stream || null,
+    course: dossier.course || null,
     delegation_type: dossier.delegationType || null,
     team_name: dossier.teamName || null,
     team_members: memberList(dossier).join(', '),

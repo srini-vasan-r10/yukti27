@@ -2034,6 +2034,11 @@ export default function AdminConsolePage() {
             <div>
               <div style={{ fontSize: '1rem' }}>{detail.lead_name}</div>
               <div style={{ color: '#cbb9a0', fontSize: '0.82rem' }}>{detail.college}{detail.academic_year ? ` \u00b7 ${detail.academic_year}` : ''}</div>
+              {[detail.level, detail.stream, detail.course].filter(Boolean).length > 0 && (
+                <div style={{ color: '#8d81a0', fontSize: '0.78rem' }}>
+                  {[detail.level, detail.stream, detail.course].filter(Boolean).join(' \u00b7 ')}
+                </div>
+              )}
             </div>
             {statusChip(detail)}
           </div>

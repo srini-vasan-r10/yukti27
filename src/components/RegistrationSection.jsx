@@ -11,6 +11,16 @@ import {
   openRazorpayCheckout,
 } from '../utils/razorpayService'
 import {
+  LEVELS,
+  YEARS,
+  streamsFor,
+  coursesFor,
+  levelLabel,
+  streamLabel,
+  yearNumber,
+  academicYearText,
+} from '../config/profileOptions'
+import {
   MANAGEMENT_REGISTRATION_EVENTS,
   CULTURAL_REGISTRATION_EVENTS,
   eventById,
@@ -35,39 +45,10 @@ import '../styles/registration-section.css'
  * rows.
  */
 
-const ACADEMIC_YEARS = [
-  'UG \u2014 1st / 2nd Year',
-  'UG \u2014 3rd / 4th Year',
-  'PG / MBA \u2014 1st Year',
-  'PG / MBA \u2014 2nd Year',
-  'Corporate Observer',
-]
-
-// The stream a delegate is studying, so the arenas they qualify for can come
-// first. Only two arenas restrict their audience today; everything else says
-// "all collegiate ...", which the rule below reads as open.
-const COURSES = [
-  { id: 'engineering', label: 'Engineering' },
-  { id: 'management', label: 'Management (MBA / PGDM)' },
-  { id: 'other', label: 'Other' },
-]
-
-/** UG, PG or neither, read off the year the delegate picked. */
-function levelFromYear(year) {
-  const words = String(year || '')
-  if (words.startsWith('UG')) return 'UG'
-  if (words.startsWith('PG')) return 'PG'
-  return ''
-}
-
-/** Final year undergraduate: the 3rd / 4th year option. */
-function isFinalYearUG(year) {
-  return /^UG \u2014 3rd/.test(String(year || ''))
-}
-
 /**
  * What an arena's audience line means, as a test. The line stays the source of
  * truth for what is shown; this only decides first-or-later and the marker.
+ * The options themselves live in src/config/profileOptions.js.
  */
 function audienceRule(event) {
   const words = String(event?.eligibility?.targetAudience || '').toLowerCase()
@@ -76,15 +57,40 @@ function audienceRule(event) {
   return 'open'
 }
 
-function qualifies(event, course, year) {
+/**
+ * Whether the delegate's own answers let them enter an arena. Only two arenas
+ * restrict their audience today; everything else says "all collegiate ...",
+ * which reads as open. A management arena also takes a final-year
+ * undergraduate, whatever they are studying.
+ */
+function qualifies(event, { level, stream, year } = {}) {
   const rule = audienceRule(event)
   if (rule === 'open') return true
-  const level = levelFromYear(year)
-  if (rule === 'engineering') return course === 'engineering' && (level === 'UG' || level === 'PG')
-  if (rule === 'management') return course === 'management' || (level === 'UG' && isFinalYearUG(year))
+  if (rule === 'engineering') return stream === 'engineering'
+  if (rule === 'management') return stream === 'management' || (level === 'ug' && yearNumber(year) >= 3)
   return true
 }
 
+
+/** A value the delegate picked on an earlier docket, kept in this browser. */
+function readSaved(key) {
+  try {
+    return localStorage.getItem(key) || ''
+  } catch {
+    return ''
+  }
+}
+
+function saveProfile(patch) {
+  try {
+    Object.entries(patch).forEach(([key, value]) => {
+      if (value) localStorage.setItem(key, value)
+      else localStorage.removeItem(key)
+    })
+  } catch {
+    /* private mode: nothing to remember */
+  }
+}
 
 const newDocketId = () => {
   const chunk = () => Math.random().toString(36).slice(2, 6).toUpperCase()
@@ -139,10 +145,12 @@ export default function RegistrationSection({
     email: delegate?.email || '',
     phone: delegate?.phone || '',
     college: delegate?.college || '',
-    year: ACADEMIC_YEARS[2],
-    course: (() => {
-      try { return localStorage.getItem('yukti_course') || '' } catch { return '' }
-    })(),
+    // The profile step: level -> stream -> course -> year. Kept in the browser
+    // so a second docket does not re-ask, and sent on the docket as stored text.
+    level: readSaved('yukti_level'),
+    stream: readSaved('yukti_stream'),
+    course: readSaved('yukti_course'),
+    year: readSaved('yukti_year'),
     teamName: '',
     requirements: '',
   })
@@ -213,16 +221,17 @@ export default function RegistrationSection({
 
   // Arenas the delegate qualifies for come first; the rest stay in the list,
   // marked, so an arena they were told about never disappears on them.
-  const courseChosen = Boolean(form.course)
+  const profile = { level: form.level, stream: form.stream, year: form.year }
+  const courseChosen = Boolean(form.level && form.stream)
   const eligibleFirst = (list) => {
     if (!courseChosen) return list
     const yes = []
     const no = []
-    list.forEach((event) => (qualifies(event, form.course, form.year) ? yes : no).push(event))
+    list.forEach((event) => (qualifies(event, profile) ? yes : no).push(event))
     return [...yes, ...no]
   }
-  const managementList = useMemo(() => eligibleFirst(MANAGEMENT_REGISTRATION_EVENTS), [courseChosen, form.course, form.year])
-  const culturalList = useMemo(() => eligibleFirst(CULTURAL_REGISTRATION_EVENTS), [courseChosen, form.course, form.year])
+  const managementList = useMemo(() => eligibleFirst(MANAGEMENT_REGISTRATION_EVENTS), [courseChosen, form.level, form.stream, form.year])
+  const culturalList = useMemo(() => eligibleFirst(CULTURAL_REGISTRATION_EVENTS), [courseChosen, form.level, form.stream, form.year])
   const query = arenaQuery.trim().toLowerCase()
   const matchesArena = (event) => {
     if (!query) return true
@@ -246,8 +255,8 @@ export default function RegistrationSection({
   )
 
   const outsideAudience = useMemo(
-    () => (courseChosen ? selectedEvents.filter((event) => !qualifies(event, form.course, form.year)) : []),
-    [courseChosen, selectedEvents, form.course, form.year],
+    () => (courseChosen ? selectedEvents.filter((event) => !qualifies(event, profile)) : []),
+    [courseChosen, selectedEvents, form.level, form.stream, form.year],
   )
 
   /** How many people are in the team for one arena: the lead plus the names. */
@@ -311,6 +320,30 @@ export default function RegistrationSection({
     setForm((prev) => ({ ...prev, [name]: value }))
   }
 
+  // Each answer narrows the next one, so a higher answer that changes clears
+  // everything under it: level clears stream, course and nothing else; stream
+  // clears the course. The saved copy follows, so a later docket starts where
+  // this one left off.
+  const chooseLevel = (value) => {
+    setForm((prev) => ({ ...prev, level: value, stream: '', course: '' }))
+    saveProfile({ yukti_level: value, yukti_stream: '', yukti_course: '' })
+  }
+
+  const chooseStream = (value) => {
+    setForm((prev) => ({ ...prev, stream: value, course: '' }))
+    saveProfile({ yukti_stream: value, yukti_course: '' })
+  }
+
+  const chooseCourse = (value) => {
+    setForm((prev) => ({ ...prev, course: value }))
+    saveProfile({ yukti_course: value })
+  }
+
+  const chooseYear = (value) => {
+    setForm((prev) => ({ ...prev, year: value }))
+    saveProfile({ yukti_year: value })
+  }
+
   const handleMember = (eventId, index, field, value) => {
     setTeams((prev) => {
       const slots = [...(prev[eventId] || [])]
@@ -340,7 +373,7 @@ export default function RegistrationSection({
     setEditRegId(null)
     setSelectedIds([])
     setTeams({})
-    setForm({ name: '', email: '', phone: '', college: '', year: ACADEMIC_YEARS[2], teamName: '', requirements: '' })
+    setForm({ name: '', email: '', phone: '', college: '', level: '', stream: '', course: '', year: '', teamName: '', requirements: '' })
     setResult(null)
     setPhase('form')
     setError('')
@@ -378,6 +411,10 @@ export default function RegistrationSection({
       phone: (form.phone || delegate?.phone || '').trim(),
       college: (form.college || delegate?.college || '').trim(),
       year: form.year,
+      academicYear: academicYearText(form.level, form.year),
+      level: levelLabel(form.level),
+      stream: streamLabel(form.level, form.stream),
+      course: form.course,
       // The delegate names their own team. Nothing here invents one: a team
       // arena without a typed name never reaches this point (validate refuses
       // it), and a solo-only docket carries no team name at all.
@@ -618,7 +655,7 @@ export default function RegistrationSection({
   const renderEventCard = (event) => {
     if (!isBookable(event)) return renderClosedCard(event)
     const checked = selectedIds.includes(event.id)
-    const ok = !courseChosen || qualifies(event, form.course, form.year)
+    const ok = !courseChosen || qualifies(event, profile)
     const teamEvent = teamRange(event).isTeam
     return (
       <label
@@ -967,25 +1004,63 @@ export default function RegistrationSection({
 
               <div className="fields-row-2">
                 <div className="field-group">
-                  <label className="mono">Course / stream</label>
-                  <select className="portal-input" name="course" value={form.course} onChange={handleField}>
-                    <option value="">Choose your course</option>
-                    {COURSES.map((course) => (
-                      <option key={course.id} value={course.id}>{course.label}</option>
+                  <label className="mono">Level</label>
+                  <select className="portal-input reg-select" name="level" value={form.level} onChange={(event) => chooseLevel(event.target.value)}>
+                    <option value="">Choose your level</option>
+                    {LEVELS.map((level) => (
+                      <option key={level.id} value={level.id}>{level.label}</option>
                     ))}
                   </select>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                    The arenas you qualify for move to the top. Nothing is hidden.
-                  </span>
                 </div>
                 <div className="field-group">
-                  <label className="mono">Year of study</label>
-                  <select className="portal-input" name="year" value={form.year} onChange={handleField}>
-                    {ACADEMIC_YEARS.map((year) => (
+                  <label className="mono">Stream</label>
+                  <select
+                    className="portal-input reg-select"
+                    name="stream"
+                    value={form.stream}
+                    disabled={!form.level}
+                    onChange={(event) => chooseStream(event.target.value)}
+                  >
+                    <option value="">{form.level ? 'Choose your stream' : 'Pick a level first'}</option>
+                    {streamsFor(form.level).map((stream) => (
+                      <option key={stream.id} value={stream.id}>{stream.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="fields-row-2">
+                <div className="field-group">
+                  <label className="mono">Course</label>
+                  <select
+                    className="portal-input reg-select"
+                    name="course"
+                    value={form.course}
+                    disabled={!form.stream}
+                    onChange={(event) => chooseCourse(event.target.value)}
+                  >
+                    <option value="">{form.stream ? 'Choose your course' : 'Pick a stream first'}</option>
+                    {coursesFor(form.stream).map((course) => (
+                      <option key={course} value={course}>{course}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field-group">
+                  <label className="mono">Year</label>
+                  <select className="portal-input reg-select" name="year" value={form.year} onChange={(event) => chooseYear(event.target.value)}>
+                    <option value="">Choose your year</option>
+                    {YEARS.map((year) => (
                       <option key={year} value={year}>{year}</option>
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <span style={{ display: 'block', marginTop: '-6px', marginBottom: '14px', fontSize: '0.72rem', color: '#94a3b8' }}>
+                Each answer narrows the next. The arenas you qualify for move to the top; nothing is hidden.
+              </span>
+
+              <div className="fields-row-2">
                 <div className="field-group">
                   <label className="mono">{teamEvents.length > 0 ? 'Team name *' : 'Team name (optional)'}</label>
                   <div className="reg-name-row">
@@ -1020,7 +1095,7 @@ export default function RegistrationSection({
                   ) : (
                     <span style={{ display: 'block', marginTop: '4px', fontSize: '0.72rem', color: '#94a3b8' }}>
                       {teamEvents.length > 0
-                        ? 'You name your team. Generate fills the box; you can reroll it, edit it, or type your own.'
+                        ? 'You name your team. Generate only fills the box.'
                         : 'Only needed if you add a team arena.'}
                     </span>
                   )}
