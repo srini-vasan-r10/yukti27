@@ -174,6 +174,18 @@ export default function RegistrationSection({
     if (onReceiptModalToggle) onReceiptModalToggle(showReceipt)
   }, [showReceipt, onReceiptModalToggle])
 
+  // Back from the details step returns to the arenas instead of leaving the
+  // form. Nothing is unmounted, so every answer typed is still there.
+  useEffect(() => {
+    const onPop = (event) => {
+      const state = event.state
+      if (!state || !state.regStep) return
+      setScreen(state.regStep === 'details' ? 'details' : 'arenas')
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
   // A "Join this event" click elsewhere on the site lands here with one arena
   // already ticked.
   useEffect(() => {
@@ -493,6 +505,11 @@ export default function RegistrationSection({
     }
     setError('')
     setScreen('details')
+    try {
+      window.history.pushState({ regStep: 'details' }, '')
+    } catch {
+      /* history refused: the step still changes, only Back cannot undo it */
+    }
     const section = document.getElementById('register')
     if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -1196,7 +1213,15 @@ export default function RegistrationSection({
                           ? `Next: pay ${formatRupees(total)}`
                           : `Next: payment \u00b7 ${formatRupees(total)}`}
                   </button>
-                  <button type="button" className="reg-back" onClick={() => setScreen('arenas')}>
+                  <button
+                    type="button"
+                    className="reg-back"
+                    onClick={() => {
+                      const state = window.history.state
+                      if (state && state.regStep === 'details') window.history.back()
+                      else setScreen('arenas')
+                    }}
+                  >
                     Back to the arenas
                   </button>
                 </>

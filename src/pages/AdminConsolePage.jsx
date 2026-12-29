@@ -228,6 +228,45 @@ export default function AdminConsolePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
   const [detail, setDetail] = useState(null)
+
+  // Back, on a phone or in the browser, walks one console screen at a time
+  // instead of leaving the console. Each screen the volunteer opens is a history
+  // entry; popstate puts the screen that entry describes back on the page.
+  const pushConsoleState = (next) => {
+    try {
+      window.history.pushState({ console: true, tab, ...next }, '')
+    } catch {
+      /* a browser that refuses history still works, it just cannot go back */
+    }
+  }
+
+  const closeDetail = () => {
+    const state = window.history.state
+    if (state && state.console === true && state.detailRegId) {
+      // Step back to the list entry rather than replacing it, so the list is
+      // still there if they press back again.
+      window.history.back()
+      return
+    }
+    setDetail(null)
+  }
+
+  useEffect(() => {
+    if (!session) return undefined
+    const onPop = (event) => {
+      const state = event.state
+      if (!state || state.console !== true) return
+      setTab(state.tab || 'registrations')
+      if (state.detailRegId) {
+        const row = registrations.find((entry) => entry.reg_id === state.detailRegId)
+        if (row) setDetail(row)
+      } else {
+        setDetail(null)
+      }
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [session, registrations])
   const [proofUrl, setProofUrl] = useState('')
   const [passPreview, setPassPreview] = useState(null)
   const [passLink, setPassLink] = useState('')
@@ -591,6 +630,7 @@ export default function AdminConsolePage() {
   }
 
   const openRow = async (row) => {
+    pushConsoleState({ detailRegId: row.reg_id })
     setDetail(row)
     setVoidReason('')
     setVoidConfirm(false)
@@ -2018,7 +2058,7 @@ export default function AdminConsolePage() {
         display: 'flex',
         justifyContent: 'flex-end',
       }}
-      onClick={(e) => { if (e.target === e.currentTarget) setDetail(null) }}
+      onClick={(e) => { if (e.target === e.currentTarget) closeDetail() }}
     >
       <div style={{ width: 'min(520px, 100%)', height: '100%', overflowY: 'auto', background: '#120a1e', borderLeft: '1px solid rgba(197,155,60,0.35)', padding: '22px 20px 40px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '14px' }}>
@@ -2026,7 +2066,7 @@ export default function AdminConsolePage() {
             <div style={{ fontSize: '0.68rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#C59B3C' }}>Docket</div>
             <div style={{ fontSize: '1.05rem', fontWeight: 700 }}>{detail.reg_id}</div>
           </div>
-          <button type="button" style={{ ...ghostButton, padding: '8px 14px' }} onClick={() => setDetail(null)}>Close</button>
+          <button type="button" style={{ ...ghostButton, padding: '8px 14px' }} onClick={closeDetail}>Close</button>
         </div>
 
         <div style={{ ...card, padding: '16px 16px', marginBottom: '12px' }}>
@@ -2261,6 +2301,7 @@ export default function AdminConsolePage() {
             style={activeTab === t.id ? button : ghostButton}
             onClick={() => {
               setTab(t.id)
+              pushConsoleState({ tab: t.id, detailRegId: null })
               if (t.id === 'collections' && !report) loadReport()
             }}
           >
