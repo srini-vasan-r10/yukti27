@@ -195,6 +195,13 @@ Still to do, in order:
    failure it glows red, clears, puts the cursor back on the first box and shows
    "Try again". No dead spinner. Used by the delegate login and the console login.
    Do not restyle the UTR field.
+1b. **Test-account code, server-side.** The hour-derived code is currently checked
+   in the browser (`testAccountCodes()` in `src/utils/testAccount.js`, used by
+   `verifyEmailCode`). The owner asked for it enforced inside the `signin-code`
+   edge function instead, as part of the UTR run, not as a separate push. Move the
+   hour rule and the two-minute previous-hour grace there, deploy the function,
+   and leave the browser check as a fast path only.
+
 2. **UTR.** The OCR in `src/components/UpiPaymentPanel.jsx` still fills a UTR box
    that the no-UTR flow no longer submits, so the value is dropped. Store the
    extracted UTR on the docket at payment submission (`registrations.utr` already

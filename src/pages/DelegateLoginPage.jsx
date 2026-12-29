@@ -252,6 +252,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
       // one, so the next try is one keystroke away.
       setCodeStatus('error')
       setCode('')
+      // The message offers a new code, so the resend cannot be locked behind
+      // the cooldown the last send started.
+      setCooldown(0)
       if (c === 'otp_expired') {
         setError('That code has expired. Send a new one below.')
       } else if (c === 'over_request_rate_limit' || c === 'over_email_send_rate_limit') {
@@ -807,15 +810,18 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                 status={codeStatus}
                 disabled={busy}
               />
-              <p style={{ color: '#94a3b8', fontSize: '0.78rem', lineHeight: 1.55, margin: '10px 0 0' }}>
-                {codeStatus === 'checking'
-                  ? 'Checking the code…'
-                  : codeStatus === 'ok'
-                    ? 'Code accepted.'
-                    : codeStatus === 'error'
-                      ? 'That code did not work. Try again below, or send a new one.'
+              {/* One message at a time: while a code has been refused the banner
+                  above says why (expired, too many tries, wrong), so this line
+                  stays out of the way instead of saying it twice. */}
+              {codeStatus !== 'error' && (
+                <p style={{ color: '#94a3b8', fontSize: '0.78rem', lineHeight: 1.55, margin: '10px 0 0' }}>
+                  {codeStatus === 'checking'
+                    ? 'Checking the code…'
+                    : codeStatus === 'ok'
+                      ? 'Code accepted.'
                       : `All ${CODE_LENGTH} digits and you are in; there is nothing else to press.`}
-              </p>
+                </p>
+              )}
               <p style={{ color: '#94a3b8', fontSize: '0.78rem', lineHeight: 1.55, margin: '6px 0 0' }}>
                 If the code has not arrived in a minute or two, check your spam or junk folder.
               </p>
