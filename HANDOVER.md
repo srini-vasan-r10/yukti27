@@ -201,12 +201,27 @@ Live on main `93f4b67`:
   both as unpaid and `record_arena_entry` uses it, so a docket cancelled after its
   money came in (paid_at stays set) cannot walk through the gate or into an arena.
 
-Still open: **the spot registration screen** (role `spot` currently sees a line
-saying the spot counter is taken in the console). The planned shape: look a walk-in
-up by phone or email with a duplicate check, pick arenas with their fee, file the
-docket as `Payment Submitted` through `submit_registration` so the console verifies
-the money and issues the pass; no volunteer marks money collected. Waiting on the
-owner: cash at the counter or UPI only, and who confirms it.
+**The spot counter (role `spot`)** is live, UPI only. A walk-in fills the paper
+form and pays at the counter; the team enters them afterwards, so the screen does
+the whole thing in one press:
+
+- `spot_lookup` finds an existing docket by phone, email or the start of a name -
+  the duplicate check.
+- `spot_register` takes name, phone, email, arenas, the money taken, the UTR and
+  an optional receipt number, refuses a docket the same person already holds for
+  that arena and refuses a UTR already used on another docket, files the docket as
+  `Payment Verified & Confirmed` with the volunteer's login in `verified_by`,
+  `reviewed_by`, `spot_counter`, and issues the pass. `spot_receipt_no` keeps the
+  number from the slip. Both functions refuse any caller whose role is not `spot`.
+- The pass and receipt are mailed from the counter through `pass-mail`; `issue_pass`
+  and `claim_pass_send` accept an active spot login for that, and the mail always
+  goes to the walk-in on the docket.
+- The form asks only what a pass needs. The number of people comes from the
+  arenas' team size; college and the note sit behind one optional fold.
+
+Still open: the console has no editor for a docket's details, so the fields the
+counter skips (college, team members, level/stream/course) cannot be filled in
+afterwards yet. That is the next piece if the committee wants it.
 
 ## 7. Queue after the 29 December changes (profile, team name)
 
