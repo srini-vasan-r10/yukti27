@@ -150,3 +150,47 @@ grant execute on function public.spot_register(jsonb) to authenticated;
 
 comment on function public.spot_register(jsonb) is
   'Spot counter: takes a walk-in''s money, files the docket as paid with the volunteer''s login on it, and issues the pass. Only a login with the spot role.';
+
+-- The counter also mails the pass, so claiming the send is opened to it.
+create or replace function public.claim_pass_send(p_reg_id text, p_to text)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
+  v_ok    boolean;
+  v_rows  integer;
+  v_sent  timestamptz;
+begin
+  select exists (
+    select 1 from public.roles r
+     where lower(r.email) = v_email and r.is_active
+       and r.role in ('super_admin','president','vice_president','treasurer','joint_treasurer','events','operations','volunteer')
+  ) into v_ok;
+  if not v_ok then
+    -- the spot counter hands the walk-in their pass the moment it takes the money
+    select exists (
+      select 1 from public.volunteer_logins v
+       where lower(v.email) = v_email and v.active and v.role = 'spot'
+    ) into v_ok;
+  end if;
+  if not v_ok then raise exception 'only committee accounts and volunteers can send a pass'; end if;
+
+  update public.registrations
+     set pass_sent_at = now(),
+         pass_sent_to = trim(coalesce(p_to, email, '')),
+         pass_issued_at = coalesce(pass_issued_at, now()),
+         updated_at = now()
+   where reg_id = p_reg_id
+     and pass_sent_at is null
+  returning pass_sent_at into v_sent;
+
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    return jsonb_build_object('sent', false, 'already', true, 'reg_id', p_reg_id);
+  end if;
+  return jsonb_build_object('sent', true, 'already', false, 'reg_id', p_reg_id, 'sent_at', v_sent);
+end;
+$$;
