@@ -718,8 +718,7 @@
   letter-spacing:0.02em;
   cursor:pointer;
   transition:border-color .2s,background .2s,color .2s;
-  text-decoration:underline;
-  cursor:pointer;
+  text-decoration:none;
 }
 .reg-back:hover{border-color:var(--gold-figure);background:rgba(77,29,100,0.38);color:#f5d77f}
 
