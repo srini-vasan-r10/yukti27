@@ -62,6 +62,9 @@ const labelStyle = {
 // lives here once, and the field, its placeholder and the check all read it, so
 // the box can never be shorter than the code the mail carries.
 const CODE_LENGTH = 8
+// A sign-in code lives an hour. Judged with a little room to spare, so a code
+// typed at 59 minutes is not called expired a second before it is.
+const CODE_LIFETIME_MS = 55 * 60 * 1000
 
 export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChange }) {
   // No passwords on this page: an email, an eight-digit code, and the profile a
@@ -94,6 +97,10 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   // 'idle' | 'checking' | 'ok' | 'error' - drives the digit field's colours.
   const [codeStatus, setCodeStatus] = useState('idle')
   const [cooldown, setCooldown] = useState(0)
+  // When this code was asked for. Supabase answers the same way for a wrong code
+  // and an expired one, so the age of the request is the only thing that can
+  // tell them apart.
+  const [codeSentAt, setCodeSentAt] = useState(0)
   const [fullName, setFullName] = useState('')
   const [contactConsent, setContactConsent] = useState(false)
   const [phone, setPhone] = useState('')
@@ -193,6 +200,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
       setOtpEmail(target)
       setStep('code')
       setCode('')
+      setCodeSentAt(Date.now())
       setCooldown(60)
       // The code step carries this line itself, next to the code box. A notice
       // here repeated the same sentence in different wording above it.
@@ -256,7 +264,16 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
       // the cooldown the last send started.
       setCooldown(0)
       if (c === 'otp_expired') {
-        setError('That code has expired. Send a new one below.')
+        // The same answer covers a wrong code and an expired one. The test
+        // account's code never expires, so with it the code was simply wrong;
+        // otherwise the age of the request decides.
+        const ageMs = codeSentAt ? Date.now() - codeSentAt : 0
+        const expired = !isTestAccount(otpEmail) && ageMs > CODE_LIFETIME_MS
+        setError(
+          expired
+            ? 'That code has expired. Send a new one below.'
+            : 'That code is not right. Check it and type it again.',
+        )
       } else if (c === 'over_request_rate_limit' || c === 'over_email_send_rate_limit') {
         setError('Too many tries. Wait a minute, then send a new code.')
       } else {
