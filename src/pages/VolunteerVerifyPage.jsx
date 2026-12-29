@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { loadSession, ensureFreshSession, signOut, signIn, fetchMyRole, requestEmailCode, verifyEmailCode } from '../utils/supabaseAuth'
-import { startVolunteerDeskSession, forgetVolunteerSession } from '../utils/volunteerSession'
+import { startVolunteerDeskSession, forgetVolunteerSession, myVolunteerLogin } from '../utils/volunteerSession'
 import { recordDeskSignin } from '../utils/gateService'
 import fullAccessList from '../config/fullAccess.json'
 import GateScanDesk from '../components/GateScanDesk'
@@ -252,16 +252,22 @@ export default function VolunteerVerifyPage() {
           next = await signIn(`${typed.toLowerCase()}@volunteers.yuktitsm.local`, password)
         }
         const row = await fetchMyRole(next.access_token)
+        // A volunteer login made in the console is a real auth account but not a
+        // console role, so it is checked against volunteer_logins instead.
+        let volunteerRow = null
         if (!fullAccess && (!row || !ALLOWED_ROLES.includes(row.role))) {
-          await signOut(next)
-          throw new Error(WRONG_ROLE)
+          volunteerRow = await myVolunteerLogin(next.access_token)
+          if (!volunteerRow || volunteerRow.active === false) {
+            await signOut(next)
+            throw new Error(WRONG_ROLE)
+          }
         }
         setSession(next)
-        setRole(row.role)
+        setRole(row?.role || 'volunteer')
         setPassword('')
         // Mint this device's session: one live session per volunteer login.
         const desk = await startVolunteerDeskSession(next.access_token, typed)
-        setVolunteerRole(desk?.role || '')
+        setVolunteerRole(desk?.role || volunteerRow?.role || '')
         const person = { name: myName.trim(), regno: myRegno.trim(), username: typed.toLowerCase() }
         setWho(person)
         try {
