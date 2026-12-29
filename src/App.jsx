@@ -1288,7 +1288,10 @@ export default function App() {
             <button className="modal-close" onClick={() => setModalData(null)}>×</button>
             <div className="mono gold">{modalData.domain || modalData.category}</div>
             <h2>{modalData.title}</h2>
-            <p>{modalData.shortDesc}</p>
+            {/* pre-line keeps the committee's own line breaks, headings and
+                numbered lists in a long event description, without changing the
+                layout for the one-line descriptions. */}
+            <p style={{ whiteSpace: 'pre-line' }}>{modalData.shortDesc}</p>
 
             {modalData.scheduleMeta?.date && (() => {
               const [y, m, d] = modalData.scheduleMeta.date.split('-').map(Number)

@@ -116,9 +116,16 @@ export function buildReceiptPdf(r: Receipt): Uint8Array {
   pdf.line(L, y, R, y, RULE, 0.7)
   y -= 16
 
-  const rows = r.payments.length
-    ? r.payments
-    : [{ amount: 0, method: '—', utr: '—', status: '', at: '' }]
+  // An acknowledgement has no payment line to show: printing an empty row that
+  // reads Rs. 0 next to a real amount submitted is the thing that confused the
+  // delegate in the first place.
+  const rows = r.payments.length ? r.payments : []
+  if (rows.length === 0) {
+    pdf.text('No payment is recorded against this docket yet.', L, y, 10, { color: MUTED })
+    y -= 13
+    pdf.line(L, y + 6, R, y + 6, RULE, 0.4)
+    y -= 8
+  }
   for (const p of rows) {
     pdf.text(pdf.fit(p.method || 'UPI', 95, 10), L, y, 10)
     pdf.text(pdf.fit(p.utr || '—', 175, 10), L + 110, y, 10)
