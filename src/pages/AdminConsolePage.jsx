@@ -2188,7 +2188,11 @@ export default function AdminConsolePage() {
               )}
               {[detail.level, detail.stream, detail.course].filter(Boolean).length > 0 && (
                 <div style={{ color: '#8d81a0', fontSize: '0.78rem' }}>
-                  {[detail.level, detail.stream, detail.course].filter(Boolean).join(' \u00b7 ')}
+                  {[
+                    levelLabel(detail.level) || detail.level,
+                    streamLabel(detail.level, detail.stream) || detail.stream,
+                    (coursesFor(detail.stream).find((c) => c.id === detail.course) || {}).label || detail.course,
+                  ].filter(Boolean).join(' \u00b7 ')}
                 </div>
               )}
             </div>
