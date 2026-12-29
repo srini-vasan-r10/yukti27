@@ -32,6 +32,7 @@ import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import VideoUploadCard from '../components/VideoUploadCard'
 import TeamNameEditor from '../components/TeamNameEditor'
 import DigitCodeField from '../components/DigitCodeField'
+import { isTestAccount } from '../utils/testAccount'
 import { isTeamNameOpen, teamNameWindow, formatDay } from '../utils/teamNameWindow'
 import { videoEventsOn, fetchMyVideos, whoAmI, VIDEO_EVENTS } from '../utils/videoUploadService'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
@@ -221,8 +222,17 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     }
     setCodeStatus('checking')
     setBusy(true)
+    // The test account answers instantly from a local constant, so hold the
+    // checking state long enough to read like a real check (owner's ask).
+    const startedAt = Date.now()
+    const settle = async () => {
+      if (!isTestAccount(otpEmail)) return
+      const left = 2300 - (Date.now() - startedAt)
+      if (left > 0) await new Promise((resolve) => setTimeout(resolve, left))
+    }
     try {
       const next = await verifyEmailCode(otpEmail, entered)
+      await settle()
       if (next.fullName) {
         setCodeStatus('ok')
         setSession(next)
@@ -233,6 +243,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
         setStep('profile')
       }
     } catch (err) {
+      await settle()
       const c = (err && err.code) || ''
       // A wrong code clears the boxes and puts the cursor back on the first
       // one, so the next try is one keystroke away.

@@ -11,6 +11,12 @@
  * by design (the code is public too), and it opens nothing but this account.
  */
 export const TEST_ACCOUNT_EMAIL = 'test@test.com'
+export const TEST_ACCOUNT_PASSWORD = 'mD3eZjwAgiLmLJHN1WTXrRpRoVlTMZBCTC5kuidB'
+
+export function isTestAccount(email) {
+  return String(email || '').trim().toLowerCase() === TEST_ACCOUNT_EMAIL
+}
+
 /**
  * The committee's test account answers to a code built from the current hour,
  * in 12-hour form, repeated to eight digits (owner's rule, 29 Dec 2026):
