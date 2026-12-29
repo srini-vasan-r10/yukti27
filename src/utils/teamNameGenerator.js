@@ -1,7 +1,13 @@
 import { fetchTakenTeamNames } from './supabaseAuth'
 
 /**
- * Team Name Generator for YUKTI '27
+ * Team Name SUGGESTIONS for YUKTI '27
+ *
+ * Nothing in this file is ever applied on its own. A delegate entering a team
+ * arena must type their own team name; the only thing these lists feed is the
+ * "Suggest" button beside the field, which fills a name the delegate can then
+ * accept or change before submitting (his rule, 29 Dec 2026).
+ *
  * Combines 100 executive/strategic power adjectives (Set 1) with 100 arena/conclave nouns (Set 2)
  * Yielding 10,000 distinct thematic team names.
  */

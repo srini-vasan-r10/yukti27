@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import ReceiptModal from './ReceiptModal'
 import UpiPaymentPanel from './UpiPaymentPanel'
-import { generateRandomTeamName, suggestUniqueTeamName } from '../utils/teamNameGenerator'
+import { suggestUniqueTeamName } from '../utils/teamNameGenerator'
 import { submitToGoogleSheets } from '../utils/googleSheetsService'
 import { submitToPostgres } from '../utils/postgresService'
 import {
@@ -154,6 +154,12 @@ export default function RegistrationSection({
   // Set while a delegate is changing an existing docket, so the write lands on
   // that docket instead of opening a second one for the same person.
   const [editRegId, setEditRegId] = useState(null)
+  // Where the team name in the box came from, and whether the delegate has
+  // said yes to it. A typed name is theirs; a generated one waits for an
+  // explicit "keep it" before the form will submit.
+  const [nameSource, setNameSource] = useState('typed')
+  const [nameConfirmed, setNameConfirmed] = useState(true)
+  const [nameBusy, setNameBusy] = useState(false)
 
   useEffect(() => {
     if (onReceiptModalToggle) onReceiptModalToggle(showReceipt)
@@ -297,6 +303,11 @@ export default function RegistrationSection({
 
   const handleField = (event) => {
     const { name, value } = event.target
+    if (name === 'teamName') {
+      // Typing makes the name the delegate's own, so it needs no confirmation.
+      setNameSource('typed')
+      setNameConfirmed(true)
+    }
     setForm((prev) => ({ ...prev, [name]: value }))
   }
 
@@ -367,7 +378,10 @@ export default function RegistrationSection({
       phone: (form.phone || delegate?.phone || '').trim(),
       college: (form.college || delegate?.college || '').trim(),
       year: form.year,
-      teamName: teamName || form.teamName.trim() || generateRandomTeamName(),
+      // The delegate names their own team. Nothing here invents one: a team
+      // arena without a typed name never reaches this point (validate refuses
+      // it), and a solo-only docket carries no team name at all.
+      teamName: (teamName || form.teamName || '').trim(),
       members: [...everyMember],
       participants: docketPeople(),
       payableAmount: total,
@@ -402,6 +416,17 @@ export default function RegistrationSection({
     if (leadPhone.replace(/[^0-9]/g, '').length < 10) return 'Add a phone number to your account so we can reach you.'
     if (!leadCollege) return 'Add your college to your account so it goes on the pass.'
 
+    // A team arena needs the team's own name. The site never makes one up.
+    const teamArena = selectedEvents.find((event) => teamRange(event).isTeam)
+    if (teamArena) {
+      const typed = form.teamName.trim()
+      if (!typed) return `Type your team name for ${teamArena.title}, or generate one and keep it.`
+      if (typed.length < 2) return 'A team name needs at least two characters.'
+      if (nameSource === 'generated' && !nameConfirmed) {
+        return 'Say whether the generated team name is the one you want, or type your own.'
+      }
+    }
+
     for (const event of selectedEvents) {
       const range = teamRange(event)
       if (!range.isTeam) continue
@@ -434,6 +459,33 @@ export default function RegistrationSection({
     if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  // Fills the box with a name nobody has taken. It is only a starting point:
+  // the delegate can reroll as often as they like, edit it, or keep it, and
+  // the form will not submit a generated name until they say they want it.
+  const generateTeamName = async () => {
+    setNameBusy(true)
+    try {
+      const suggestion = await suggestUniqueTeamName()
+      setForm((prev) => ({ ...prev, teamName: suggestion }))
+      setNameSource('generated')
+      setNameConfirmed(false)
+    } finally {
+      setNameBusy(false)
+    }
+  }
+
+  const keepGeneratedName = () => {
+    setNameConfirmed(true)
+  }
+
+  const typeOwnName = () => {
+    setForm((prev) => ({ ...prev, teamName: '' }))
+    setNameSource('typed')
+    setNameConfirmed(true)
+    const field = document.querySelector('input[name="teamName"]')
+    if (field) field.focus()
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     const problem = validate()
@@ -445,8 +497,8 @@ export default function RegistrationSection({
     setPhase('paying')
 
     const regId = editRegId || newDocketId()
-    // A blank name gets a suggestion nobody else is using.
-    const teamName = form.teamName.trim() || (await suggestUniqueTeamName())
+    // Exactly what the delegate typed, or nothing at all. No fallback name.
+    const teamName = form.teamName.trim()
     const dossier = buildDossier(regId, teamName)
     const pending = {
       ...dossier,
@@ -935,21 +987,43 @@ export default function RegistrationSection({
                   </select>
                 </div>
                 <div className="field-group">
-                  <label className="mono">Team name (optional)</label>
+                  <label className="mono">{teamEvents.length > 0 ? 'Team name *' : 'Team name (optional)'}</label>
                   <div className="reg-name-row">
-                    <input className="portal-input" name="teamName" value={form.teamName} onChange={handleField} placeholder="Leave blank and we will name you" />
+                    <input
+                      className="portal-input"
+                      name="teamName"
+                      value={form.teamName}
+                      onChange={handleField}
+                      maxLength={40}
+                      aria-required={teamEvents.length > 0}
+                      placeholder={teamEvents.length > 0 ? 'Type your team name' : 'Only for team arenas'}
+                    />
                     <button
                       type="button"
-                      className="reg-dice"
-                      title="Generate a team name"
-                      onClick={async () => {
-                        const suggestion = await suggestUniqueTeamName()
-                        setForm((prev) => ({ ...prev, teamName: suggestion }))
-                      }}
+                      className="reg-suggest"
+                      title="Fill the box with a name you can reroll or edit"
+                      disabled={nameBusy}
+                      onClick={generateTeamName}
                     >
-                      &#9889;
+                      {nameBusy ? 'Naming\u2026' : form.teamName.trim() ? 'Reroll' : 'Generate a name'}
                     </button>
                   </div>
+                  {nameSource === 'generated' && !nameConfirmed ? (
+                    <div className="reg-name-confirm">
+                      <span>Is this name okay, or would you rather set your own?</span>
+                      <div className="reg-name-confirm-actions">
+                        <button type="button" className="btn" onClick={keepGeneratedName}>Keep this name</button>
+                        <button type="button" className="btn ghost" disabled={nameBusy} onClick={generateTeamName}>Try another</button>
+                        <button type="button" className="delegate-link" onClick={typeOwnName}>I&rsquo;ll type my own</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <span style={{ display: 'block', marginTop: '4px', fontSize: '0.72rem', color: '#94a3b8' }}>
+                      {teamEvents.length > 0
+                        ? 'You name your team. Generate fills the box; you can reroll it, edit it, or type your own.'
+                        : 'Only needed if you add a team arena.'}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -1074,6 +1148,7 @@ export default function RegistrationSection({
           </aside>
         </form>
       </div>
+
     </section>
   )
 }

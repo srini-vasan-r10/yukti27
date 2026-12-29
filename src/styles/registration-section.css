@@ -200,6 +200,25 @@
   border-color: var(--gold-figure);
 }
 
+/* Explicit "Suggest" control next to the team name box. It only fills the
+   field the delegate can edit; nothing is generated without that click. */
+.reg-suggest {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(77, 29, 100, 0.4);
+  color: var(--bright-spark);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.reg-suggest:hover {
+  border-color: var(--gold-figure);
+}
+
 .reg-textarea {
   resize: vertical;
   min-height: 84px;
@@ -792,4 +811,30 @@
   letter-spacing: 0.18em;
   color: #38f3ff;
   text-shadow: -1px 0 rgba(255, 61, 240, 0.7), 1px 0 rgba(56, 243, 255, 0.7);
+}
+
+/* The generated-name confirmation. It sits right under the box: a generated
+   name is never accepted silently, and rerolling is one press away. */
+.reg-name-confirm {
+  display: block;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(245, 215, 127, 0.38);
+  border-radius: 10px;
+  background: rgba(197, 155, 60, 0.08);
+  font-size: 0.78rem;
+  color: #e7dcc8;
+}
+
+.reg-name-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.reg-name-confirm-actions .btn {
+  padding: 6px 12px;
+  font-size: 0.78rem;
 }
