@@ -160,10 +160,6 @@ export default function VolunteerVerifyPage() {
     }
   })
   const [dutyPick, setDutyPick] = useState(IS_VERIFY_HOST ? 'payments' : 'entry')
-  // The counter the desk actually shows: the login's role wins over anything
-  // remembered on the device, and it is derived at render time so a race between
-  // the sign-in and the role can never leave a spot login on the gate desk.
-  const counter = dutyForRole(volunteerRole) || duty
   // The volunteer login's own role, once we know it. Empty for committee and
   // shared logins, which keep the counter picker.
   // The role is remembered with the session, so a reload lands on the right
@@ -175,6 +171,10 @@ export default function VolunteerVerifyPage() {
       return ''
     }
   })
+  // The counter the desk actually shows: the login's role wins over anything
+  // remembered on the device, and it is derived at render time so a race between
+  // the sign-in and the role can never leave a spot login on the gate desk.
+  const counter = dutyForRole(volunteerRole) || duty
   const fullAccess = isFullAccess(session?.email || usernameToEmail(username))
   // Each volunteer has their own login now, so a personal username needs no name
   // and register number. The old shared Volunteer_N logins still do.
