@@ -1,0 +1,23 @@
+/* Moving between screens: the one you are leaving slides out to the left and
+   the next one comes in from the right, so a step change reads as a move
+   rather than a repaint. Applied on mount only, so nothing animates on load. */
+@keyframes screen-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.screen-slide {
+  animation: screen-slide-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-slide {
+    animation: none;
+  }
+}

@@ -32,6 +32,7 @@ import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import VideoUploadCard from '../components/VideoUploadCard'
 import TeamNameEditor from '../components/TeamNameEditor'
 import DigitCodeField from '../components/DigitCodeField'
+import '../styles/screen-slide.css'
 import { isTestAccount } from '../utils/testAccount'
 import { isTeamNameOpen, teamNameWindow, formatDay } from '../utils/teamNameWindow'
 import { videoEventsOn, fetchMyVideos, whoAmI, VIDEO_EVENTS } from '../utils/videoUploadService'
@@ -235,6 +236,8 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
       await settle()
       if (next.fullName) {
         setCodeStatus('ok')
+        // Three green pulses before the app opens (owner's ask).
+        await new Promise((resolve) => setTimeout(resolve, 1150))
         setSession(next)
         setCode('')
       } else {
@@ -381,7 +384,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   /* ── the test delegate's password door ──────────────────────────── */
   if (!session && testLogin) {
     return (
-      <div className="page-container reveal in" style={{ position: 'relative', zIndex: 10, paddingTop: '130px', paddingBottom: '140px' }}>
+      <div key="app" className="page-container reveal in screen-slide" style={{ position: 'relative', zIndex: 10, paddingTop: '130px', paddingBottom: '140px' }}>
         <div style={{ maxWidth: '520px', margin: '0 auto', padding: '0 5vw' }}>
           <div className="about-frosted-container" style={{ padding: '28px 26px' }}>
             <span className="mono gold">TEST DELEGATE</span>
@@ -721,7 +724,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   }
 
   return (
-    <div className="page-container reveal in" style={{ position: 'relative', zIndex: 10, paddingTop: '120px', paddingBottom: '90px' }}>
+    <div key="signin" className="page-container reveal in screen-slide" style={{ position: 'relative', zIndex: 10, paddingTop: '120px', paddingBottom: '90px' }}>
       {/* Someone arriving from a search result for "YUKTI 27 registration" gets
           the page search promised, not only a sign-in box: what registration
           covers, how it works, what it costs. The sign-in below is the first

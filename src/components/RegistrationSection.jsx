@@ -34,6 +34,7 @@ import {
   isBookable,
 } from '../utils/registrationEvents'
 import '../styles/registration-section.css'
+import '../styles/screen-slide.css'
 
 /**
  * YUKTI '27 — registration, inside the homepage.
@@ -892,7 +893,7 @@ export default function RegistrationSection({
         <form className="reg-grid" onSubmit={handleSubmit}>
           <div className="reg-main">
             {screen === 'arenas' && (
-            <div className="reg-block">
+            <div className="reg-block screen-slide" key="arenas">
               <div className="reg-block-head">
                 <div>
                   <span className="mono gold">Step 01</span>
@@ -960,7 +961,7 @@ export default function RegistrationSection({
 
             {screen === 'details' && (
             <>
-            <div className="reg-block">
+            <div className="reg-block screen-slide" key="details">
               <div className="reg-block-head">
                 <div>
                   <span className="mono gold">Step 02</span>

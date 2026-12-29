@@ -47,6 +47,19 @@
   border-color: #3ddc84;
   color: #3ddc84;
   box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.45), 0 0 18px rgba(61, 220, 132, 0.35);
+  /* Three green pulses, then the screen moves on. The wait in the login page
+     is timed to these three. */
+  animation: digit-code-green 0.36s ease-in-out 3;
+}
+
+@keyframes digit-code-green {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.45), 0 0 12px rgba(61, 220, 132, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 2px rgba(61, 220, 132, 0.85), 0 0 26px rgba(61, 220, 132, 0.65);
+  }
 }
 
 .digit-code.is-error input {
