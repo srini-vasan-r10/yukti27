@@ -27,6 +27,8 @@ export type Receipt = {
   paid: number
   balance: number
   status: string
+  /** True once the money is verified: before that this document is an acknowledgement. */
+  verified: boolean
   issued_at: string
   payments: ReceiptPayment[]
 }
@@ -60,7 +62,10 @@ export function buildReceiptPdf(r: Receipt): Uint8Array {
   pdf.text('Thiagarajar School of Management, Madurai', L, PAGE_H - 98, 9, { color: MUTED })
   pdf.text('28-30 January 2027', L, PAGE_H - 112, 9, { color: MUTED })
 
-  pdf.textRight('PAYMENT RECEIPT', R, PAGE_H - 74, 10, { font: 'bold', color: GOLD })
+  // A document handed out before the money is verified is not a receipt, and
+  // must not be titled like one: it would say a delegate still owes money on a
+  // payment that was already checked.
+  pdf.textRight(r.verified ? 'PAYMENT RECEIPT' : 'PAYMENT ACKNOWLEDGEMENT', R, PAGE_H - 74, 10, { font: 'bold', color: GOLD })
   pdf.textRight(`Issued ${shortDate(r.issued_at)} ${shortTime(r.issued_at)}`, R, PAGE_H - 90, 8.5, { color: MUTED })
   pdf.textRight(r.status || '', R, PAGE_H - 104, 8.5, { color: MUTED })
 
@@ -69,7 +74,12 @@ export function buildReceiptPdf(r: Receipt): Uint8Array {
   /* ── docket facts ───────────────────────────────────────────────── */
   let y = PAGE_H - 158
   pdf.text('DOCKET', L, y, 8, { font: 'bold', color: MUTED })
-  pdf.text(r.code || r.reg_id, L, y - 16, 13, { font: 'bold' })
+  // The docket reference is the line a delegate recognises and quotes; the pass
+  // code is a different thing and gets its own line.
+  pdf.text(r.reg_id, L, y - 16, 13, { font: 'bold' })
+  if (r.code && r.code !== r.reg_id) {
+    pdf.text(`Pass code ${r.code}`, L, y - 30, 9, { color: MUTED })
+  }
 
   const col2 = L + 210
   pdf.text('DELEGATE', col2, y, 8, { font: 'bold', color: MUTED })
@@ -129,20 +139,32 @@ export function buildReceiptPdf(r: Receipt): Uint8Array {
   pdf.text('Payable', totX, y, 10, { color: MUTED })
   pdf.textRight(rupees(r.payable), R, y, 10)
   y -= 16
-  pdf.text('Paid', totX, y, 10, { color: MUTED })
-  pdf.textRight(rupees(r.paid), R, y, 10, { font: 'bold' })
+  pdf.text(r.verified ? 'Paid' : 'Amount submitted', totX - 40, y, 10, { color: MUTED })
+  pdf.textRight(rupees(r.verified ? r.paid : r.payable), R, y, 10, { font: 'bold' })
   y -= 18
-  pdf.line(totX, y + 8, R, y + 8, GOLD, 1.2)
-  pdf.text(r.balance > 0 ? 'Balance due' : 'Balance', totX, y - 6, 11, { font: 'bold' })
-  pdf.textRight(rupees(r.balance), R, y - 6, 11, { font: 'bold', color: r.balance > 0 ? INK : GOLD })
+  pdf.line(totX - 40, y + 8, R, y + 8, GOLD, 1.2)
+  if (r.verified) {
+    pdf.text(r.balance > 0 ? 'Balance due' : 'Balance', totX - 40, y - 6, 11, { font: 'bold' })
+    pdf.textRight(rupees(r.balance), R, y - 6, 11, { font: 'bold', color: r.balance > 0 ? INK : GOLD })
+  } else {
+    pdf.text('Verified', totX - 40, y - 6, 11, { font: 'bold' })
+    pdf.textRight('Not yet', R, y - 6, 11, { font: 'bold', color: INK })
+  }
 
   /* ── what to do with it ─────────────────────────────────────────── */
   y -= 34
   pdf.line(L, y + 18, R, y + 18, RULE, 0.7)
   y -= 2
-  pdf.text('KEEP THIS RECEIPT', L, y, 8, { font: 'bold', color: MUTED })
+  pdf.text(r.verified ? 'KEEP THIS RECEIPT' : 'THIS IS AN ACKNOWLEDGEMENT, NOT A RECEIPT', L, y, 8, { font: 'bold', color: MUTED })
   y -= 14
-  pdf.text('The desk matches it against your delegate pass on all three days.', L, y, 9.5)
+  pdf.text(
+    r.verified
+      ? 'The desk matches it against your delegate pass on all three days.'
+      : 'We have your payment details and are checking them. Your receipt is issued the moment the payment is verified.',
+    L,
+    y,
+    9.5,
+  )
   y -= 13
   const contact = [r.email, r.phone].filter(Boolean).join('  ·  ')
   if (contact) pdf.text(pdf.fit(contact, R - L, 9.5), L, y, 9.5, { color: MUTED })
@@ -158,9 +180,15 @@ export function buildReceiptPdf(r: Receipt): Uint8Array {
   /* ── footer, right under the content ────────────────────────────── */
   y -= 26
   pdf.line(L, y + 12, R, y + 12, RULE, 0.7)
-  pdf.text('Computer-generated receipt. No signature is required.', L, y - 2, 8, { color: MUTED })
   pdf.text(
-    pdf.fit(`Verify at the desk against docket ${r.code || r.reg_id}.`, R - L, 8),
+    r.verified ? 'Computer-generated receipt. No signature is required.' : 'Computer-generated acknowledgement. No signature is required.',
+    L,
+    y - 2,
+    8,
+    { color: MUTED },
+  )
+  pdf.text(
+    pdf.fit(`Verify at the desk against docket ${r.reg_id}${r.code && r.code !== r.reg_id ? ` (pass code ${r.code})` : ''}.`, R - L, 8),
     L,
     y - 13,
     8,

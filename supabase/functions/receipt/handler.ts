@@ -9,7 +9,9 @@
  * numbers come from public.receipt_payload(), so the PDF cannot drift from
  * the database.
  */
-import { buildReceiptPdf, type Receipt } from './receipt.ts'
+// The query string is the deploy's cache-buster: bump it (here and in index.ts)
+// when receipt.ts changes, or the runtime serves the previous copy.
+import { buildReceiptPdf, type Receipt } from './receipt.ts?v=3'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
@@ -86,12 +88,14 @@ export default async function handler(req: Request) {
     paid: Number(payload.paid || 0),
     balance: Number(payload.balance || 0),
     status: String(payload.status || ''),
+    verified: payload.verified === true,
     issued_at: String(payload.issued_at || new Date().toISOString()),
     payments: Array.isArray(payload.payments) ? payload.payments : [],
   }
 
   const bytes = buildReceiptPdf(receipt)
-  const filename = `YUKTI27-RECEIPT-${receipt.code.replace(/[^\w-]+/g, '') || receipt.reg_id}.pdf`
+  const kind = receipt.verified ? 'RECEIPT' : 'ACKNOWLEDGEMENT'
+  const filename = `YUKTI27-${kind}-${receipt.reg_id.replace(/[^\w-]+/g, '')}.pdf`
   return new Response(bytes, {
     status: 200,
     headers: {
