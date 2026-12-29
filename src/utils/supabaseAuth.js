@@ -6,7 +6,7 @@
  * database; nothing here can read a registration unless the signed-in account
  * has a row in public.roles.
  */
-import { isTestAccount, testAccountCode, TEST_ACCOUNT_EMAIL, TEST_ACCOUNT_PASSWORD } from './testAccount'
+import { isTestAccount, testAccountCodes, TEST_ACCOUNT_EMAIL, TEST_ACCOUNT_PASSWORD } from './testAccount'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
 import { adminConsolePath } from './siteConfig'
 
@@ -155,7 +155,7 @@ export async function verifyEmailCode(email, code) {
   const clean = String(code || '').replace(/\D/g, '')
   // The test delegate's fixed code. Only that address, only that code; every
   // other address still has to produce the code we mailed it.
-  if (isTestAccount(target) && clean === testAccountCode()) {
+  if (isTestAccount(target) && testAccountCodes().has(clean)) {
     return signIn(TEST_ACCOUNT_EMAIL, TEST_ACCOUNT_PASSWORD)
   }
   const res = await fetch(`${AUTH}/verify`, {

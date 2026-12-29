@@ -25,17 +25,39 @@ export const TEST_ACCOUNT_EMAIL = 'test@test.com'
  * the build machine is set to.
  */
 export function testAccountCode(now = new Date()) {
+  const hour = istHour12(now)
+  const base = String(hour)
+  // xyxyxyxy: the tens digit and the units digit alternating, four times.
+  return base.repeat(Math.ceil(8 / base.length)).slice(0, 8)
+}
+
+function istParts(now) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Kolkata',
     hour: 'numeric',
+    minute: 'numeric',
     hour12: true,
   }).formatToParts(now)
-  const hour = Number((parts.find((part) => part.type === 'hour') || {}).value) || 12
-  const base = String(hour === 0 ? 12 : hour)
-  return base.repeat(Math.ceil(8 / base.length)).slice(0, 8)
+  const get = (type) => Number((parts.find((part) => part.type === type) || {}).value)
+  const hour = get('hour')
+  return { hour: hour === 0 ? 12 : hour, minute: get('minute') || 0 }
 }
-export const TEST_ACCOUNT_PASSWORD = 'mD3eZjwAgiLmLJHN1WTXrRpRoVlTMZBCTC5kuidB'
 
-export function isTestAccount(email) {
-  return String(email || '').trim().toLowerCase() === TEST_ACCOUNT_EMAIL
+function istHour12(now) {
+  return istParts(now).hour
+}
+
+/**
+ * The codes the test account accepts right now.
+ *
+ * The hour is read when the check runs, so the code rolls over on the hour by
+ * itself. A request typed at 11:59:59 that lands at 12:00:00 is still accepted:
+ * during the first two minutes of a new hour the previous hour's code stays
+ * valid. Test account only, so the grace costs nothing.
+ */
+export function testAccountCodes(now = new Date()) {
+  const codes = new Set([testAccountCode(now)])
+  const { minute } = istParts(now)
+  if (minute < 2) codes.add(testAccountCode(new Date(now.getTime() - 60 * 60 * 1000)))
+  return codes
 }

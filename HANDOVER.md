@@ -219,10 +219,12 @@ Still to do, in order:
   with `Authorization: Bearer <token>` and `{"query": "..."}`.
 - Vercel: nothing to do. It deploys `main` automatically; a push is the release.
 - Test delegate: `test@test.com`. Its fixed code is not a stored constant: it is the
-  current IST hour in 12-hour form, repeated to eight digits (7 PM -> 77777777,
-  10 -> 10101010, 11 -> 11111111, 12 -> 12121212, 1 -> 11111111), worked out when
-  the code is checked by `testAccountCode()` in `src/utils/testAccount.js`. Do not
-  put a fixed code back. To skip the emailed code,
+  current IST hour in 12-hour form, digits alternating four times (7 PM ->
+  77777777, 10 -> 10101010, 11 -> 11111111, 12 -> 12121212, 1 -> 11111111),
+  worked out when the code is checked by `testAccountCodes()` in
+  `src/utils/testAccount.js`. During the first two minutes of an hour the previous
+  hour's code is still accepted, for a request typed at 11:59:59 that lands at
+  12:00:00. Do not put a fixed code back. To skip the emailed code,
   POST `/auth/v1/token?grant_type=password` with that password and set
   `localStorage['yukti_console_session']` to {access_token, refresh_token,
   expires_at, email, fullName, phone, college} before loading `/register`.
