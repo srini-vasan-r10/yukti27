@@ -1060,7 +1060,7 @@ export default function RegistrationSection({
                 Each answer narrows the next. The arenas you qualify for move to the top; nothing is hidden.
               </span>
 
-              <div className="fields-row-2">
+              <div>
                 <div className="field-group">
                   <label className="mono">{teamEvents.length > 0 ? 'Team name *' : 'Team name (optional)'}</label>
                   <div className="reg-name-row">
