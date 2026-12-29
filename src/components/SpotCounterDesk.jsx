@@ -36,7 +36,8 @@ const button = { padding: '12px 18px', borderRadius: '10px', border: 'none', bac
 const ghost = { padding: '9px 14px', borderRadius: '9px', border: `1px solid ${LINE}`, background: 'transparent', color: GOLD, fontWeight: 700, cursor: 'pointer', fontSize: '0.84rem' }
 const money = (n) => `\u20b9${Number(n || 0).toLocaleString('en-IN')}`
 
-const BLANK = { lead_name: '', phone: '', email: '', college: '', amount: '', method: 'UPI', utr: '', note: '', receipt_ref: '' }
+// UPI only: the site takes no cash anywhere, the spot counter included.
+const BLANK = { lead_name: '', phone: '', email: '', college: '', amount: '', utr: '', note: '', receipt_ref: '' }
 
 export default function SpotCounterDesk({ session }) {
   const token = session?.access_token
@@ -136,8 +137,8 @@ export default function SpotCounterDesk({ session }) {
     if (chosen.length === 0) return setError('Pick at least one arena.')
     const amount = Number(form.amount || suggested)
     if (!(amount > 0)) return setError('Enter the amount you took.')
-    if (form.method === 'UPI' && String(form.utr).replace(/\D/g, '').length < 6) {
-      return setError('A UPI payment needs its UTR from the payer.')
+    if (String(form.utr).replace(/[^0-9A-Za-z]/g, '').length < 6) {
+      return setError('Type the UTR (or UPI reference) from the payer.')
     }
 
     setBusy('save')
@@ -157,7 +158,7 @@ export default function SpotCounterDesk({ session }) {
           participants: people,
           amount,
           receipt_ref: form.receipt_ref.trim(),
-          method: form.method,
+          method: 'UPI',
           utr: form.utr.trim(),
           note: form.note.trim(),
           items,
@@ -197,7 +198,7 @@ export default function SpotCounterDesk({ session }) {
         <div style={{ color: '#cbb9a0', fontSize: '0.9rem', lineHeight: 1.7 }}>
           <div>Receipt <strong style={{ color: '#EDE6F5' }}>{done.receipt_no}</strong></div>
           <div>Pass code <strong style={{ color: '#EDE6F5', letterSpacing: '0.06em' }}>{done.code}</strong></div>
-          <div>{money(done.amount)} taken by {done.method === 'Cash' ? 'cash' : 'UPI'}, {done.people} {done.people === 1 ? 'person' : 'people'}</div>
+          <div>{money(done.amount)} by UPI, {done.people} {done.people === 1 ? 'person' : 'people'}</div>
           <div>{done.arenas}</div>
           <div style={{ marginTop: '8px', color: done.mail && done.mail.sent ? '#9be3a8' : '#ffb4a2' }}>
             {done.mail && done.mail.sent
@@ -300,30 +301,23 @@ export default function SpotCounterDesk({ session }) {
         </div>
 
         <label style={label}>Money taken</label>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
-          <input
-            style={input}
-            type="number"
-            min="0"
-            value={form.amount}
-            onChange={set('amount')}
-            placeholder={suggested ? String(suggested) : '0'}
-          />
-          <select style={input} value={form.method} onChange={set('method')}>
-            <option value="UPI" style={{ background: '#1b1226' }}>UPI</option>
-            <option value="Cash" style={{ background: '#1b1226' }}>Cash</option>
-          </select>
-        </div>
+        <input
+          style={input}
+          type="number"
+          min="0"
+          value={form.amount}
+          onChange={set('amount')}
+          placeholder={suggested ? String(suggested) : '0'}
+        />
         <p style={{ color: DIM, fontSize: '0.76rem', margin: '6px 0 0' }}>
           The arena fees come to {money(suggested)}. Leave the box empty to use that, or type what you actually took.
         </p>
 
-        {form.method === 'UPI' && (
-          <>
-            <label style={label}>UTR from the payer</label>
-            <input style={input} value={form.utr} onChange={set('utr')} inputMode="numeric" autoComplete="off" />
-          </>
-        )}
+        <label style={label}>UTR or UPI reference from the payer</label>
+        <input style={input} value={form.utr} onChange={set('utr')} inputMode="numeric" autoComplete="off" />
+        <p style={{ color: DIM, fontSize: '0.76rem', margin: '6px 0 0' }}>
+          The counter takes UPI only, like the rest of the site. No cash.
+        </p>
 
         <label style={label}>Receipt reference on the slip (optional)</label>
         <input

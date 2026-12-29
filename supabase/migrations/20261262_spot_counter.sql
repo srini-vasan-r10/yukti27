@@ -75,10 +75,9 @@ begin
   end if;
   if jsonb_array_length(v_items) = 0 then raise exception 'pick at least one arena'; end if;
   if v_amount <= 0 then raise exception 'the amount taken has to be more than zero'; end if;
-  if v_method not in ('Upi', 'Cash') then raise exception 'say whether it was UPI or cash'; end if;
-  if v_method = 'Upi' and (v_utr is null or length(v_utr) < 6) then
-    raise exception 'a UPI payment needs its UTR';
-  end if;
+  -- UPI only: the site takes no cash, the spot counter included.
+  if v_method <> 'Upi' then raise exception 'the spot counter takes UPI only'; end if;
+  if v_utr is null or length(v_utr) < 6 then raise exception 'a UPI payment needs its UTR'; end if;
 
   -- The same person already holding one of these arenas is the mistake this
   -- counter makes most often, so it is refused here, by phone or by email.
