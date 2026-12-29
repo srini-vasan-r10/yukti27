@@ -33,6 +33,7 @@ import { useEdition, editionBadge, datesLong, rupees } from './utils/editionStor
 import { loadNotifications, isAnnouncementNotification } from './utils/notificationsStore'
 import { loadSponsors } from './utils/sponsorsStore'
 import TeamJoinPage from './pages/TeamJoinPage'
+import AboutPage from './pages/AboutPage'
 
 /**
  * The page a deep link asks for, worked out before the first render.
@@ -63,6 +64,10 @@ function pageFromLocation() {
   const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
   if (path === AI_CHAT_PATH) return 'aichat'
   if (path === '/') return 'home'
+  // The About page: the copy the home page's crawler HTML has carried all
+  // along, now a page of its own. The footer's "Summit Philosophy" link and
+  // the header tab both land here.
+  if (path === '/about') return 'about'
   // A shared arena link lands on the arena's own card on its events page.
   if (path.startsWith('/arena/')) {
     const id = path.replace('/arena/', '').replace(/\/+$/, '')
@@ -270,6 +275,7 @@ export default function App() {
       const path = window.location.pathname.toLowerCase()
       if (path.replace(/\/+$/, '') === AI_CHAT_PATH) setCurrentPage('aichat')
       else if (path === '/' || path === '') setCurrentPage('home')
+      else if (path.replace(/\/+$/, '') === '/about') setCurrentPage('about')
       else if (path.includes('management')) setCurrentPage('management')
       else if (path.includes('cultural')) setCurrentPage('cultural')
       else if (path.includes('register') || path.includes('portal') || path.includes('login')) {
@@ -360,6 +366,7 @@ export default function App() {
 
     const pathMap = {
       home: '/',
+      about: '/about',
       management: '/events/management',
       cultural: '/events/cultural',
       portal: '/register',
@@ -548,6 +555,13 @@ export default function App() {
             onClick={(e) => { e.preventDefault(); navigateTo('cultural') }}
           >
             Cultural Events
+          </a>
+          <a
+            href="/about"
+            className={currentPage === 'about' ? 'active-nav-link' : ''}
+            onClick={(e) => { e.preventDefault(); navigateTo('about') }}
+          >
+            About
           </a>
           <a
             href="/sponsorship"
@@ -756,6 +770,18 @@ export default function App() {
           description={`YUKTI is the ${edition.number}th national management and cultural fest at TSM Madurai, ${datesLong(edition)}: ${counts.man} management events, ${counts.cul} cultural events, ${counts.total} arenas in all.`}
           path="/"
         />
+      )}
+
+      {currentPage === 'about' && (
+        <>
+          <SEOHead
+            image={edition.og_image_url || undefined}
+            title="About YUKTI ’27 & TSM Madurai | YUKTI ’27"
+            description={`About YUKTI, the ${edition.number}th national management and cultural fest at TSM Madurai, and the institution that hosts it: ${counts.man} management events, ${counts.cul} cultural events, ${counts.total} arenas in all.`}
+            path="/about"
+          />
+          <AboutPage onBackToHome={() => navigateTo('home')} onOpenRegister={() => navigateTo('portal')} />
+        </>
       )}
 
       {currentPage === 'management' && (
@@ -1202,7 +1228,7 @@ export default function App() {
                   <span className="footer-link-inert" aria-disabled="true">Registration Portal</span>
                 )}
                 <a href="/sponsorship" onClick={(e) => { e.preventDefault(); navigateTo('sponsorship') }}>Sponsorship</a>
-                <a href="#about" onClick={(e) => { e.preventDefault(); document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' }) }}>Summit Philosophy</a>
+                <a href="/about" onClick={(e) => { e.preventDefault(); navigateTo('about') }}>Summit Philosophy</a>
                 <a href="#sponsors" onClick={(e) => { e.preventDefault(); document.getElementById('sponsors')?.scrollIntoView({ behavior: 'smooth' }) }}>Corporate Partners</a>
               </div>
 

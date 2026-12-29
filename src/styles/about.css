@@ -1,0 +1,51 @@
+/* YUKTI '27 — About page.
+   Layout only. Every colour, border, radius and type style comes from the
+   site's existing classes (about-frosted-container, about-split-grid,
+   about-quote, about-pillars-row, why-card, subpage-*), so the page reads as
+   the same site and nothing else on it changes. */
+
+.about-page .about-stack{display:flex;flex-direction:column;gap:44px}
+
+.about-page .about-frosted-container{
+  max-width:1120px;
+  margin:0 auto;
+  width:100%;
+  padding:46px 44px;
+}
+.about-page .about-title{margin:8px 0 26px}
+
+/* The pull quote keeps the site's tint and rule; only the side padding is
+   brought in so a phone does not lose a third of its line length to it. */
+.about-page .about-quote{padding:24px 30px 24px 34px;margin-bottom:26px}
+.about-page .about-description:last-child{margin-bottom:0}
+
+.about-page .about-why{max-width:1120px;margin:0 auto;width:100%}
+.about-page .about-why-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:22px;
+  align-items:stretch;
+}
+.about-page .about-why-grid .why-card{padding:28px 22px}
+
+.about-page .about-cta{margin-top:44px}
+
+@media(max-width:1024px){
+  .about-page .about-why-grid{grid-template-columns:repeat(2,1fr)}
+}
+
+@media(max-width:850px){
+  .about-page .about-frosted-container{padding:34px 26px}
+  .about-page .about-stack{gap:32px}
+  .about-page .about-crest-showcase{padding:20px 12px}
+}
+
+@media(max-width:640px){
+  .about-page .about-frosted-container{padding:26px 20px;border-radius:20px}
+  .about-page .about-stack{gap:26px}
+  .about-page .about-quote{padding:20px 20px 20px 24px;font-size:.96rem}
+  .about-page .about-why-grid{grid-template-columns:1fr;gap:16px}
+  .about-page .about-why-grid .why-card{padding:24px 20px}
+  .about-page .about-cta{margin-top:32px;padding:26px 22px}
+  .about-page .about-cta h3{font-size:1.5rem}
+}

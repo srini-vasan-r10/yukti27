@@ -83,7 +83,8 @@ const navBlock = `
         <nav aria-label="Main Navigation">
           <a href="/">Home</a> ·
           <a href="/events/management">Management Events</a> ·
-          <a href="/events/cultural">Cultural Events</a>${REGISTRATION_OPEN ? ` ·
+          <a href="/events/cultural">Cultural Events</a> ·
+          <a href="/about">About</a>${REGISTRATION_OPEN ? ` ·
           <a href="/register">Delegate Registration</a>` : ''}
         </nav>`
 
@@ -158,6 +159,32 @@ ${hackathonBlock}
       <h2>The ${culturalEvents.length} Cultural Events</h2>
       ${eventList(culturalEvents)}
       ${REGISTRATION_OPEN ? '<p><a href="/register">Register for the cultural events</a></p>' : ''}`,
+  },
+  {
+    path: 'about',
+    outputPath: 'about/index.html',
+    title: "About YUKTI ’27 & TSM Madurai | YUKTI ’27",
+    description: "About YUKTI, the 29th national management and cultural fest at TSM Madurai, and the institution that hosts it: 11 management events, 10 cultural events, 22 arenas in all.",
+    canonical: `${siteUrl}/about`,
+    heading: "About YUKTI ’27",
+    content: `
+      <p>For more than two decades, YUKTI has stood as South India's hallmark national summit where ambitious business scholars, startup innovators, and elite creative performers unite.</p>
+      <h2>The summit</h2>
+      <p>YUKTI ’27 creates a dynamic platform for students to participate in management competitions, celebrate cultural talent, and interact with industry professionals. It empowers emerging talent to explore ideas, showcase their abilities, strengthen their confidence, and build meaningful connections with students from diverse institutions.</p>
+      <p>Conceived and hosted by Thiagarajar School of Management (TSM), Madurai — an autonomous institution established in 1962 and accredited NAAC A+ and NBA — YUKTI ’27 explores the thematic crucible of INTANGIBLES — Infinite Possibilities.</p>
+      <p>We examine the critical inflection point where data intelligence intersects human intuition, testing how future corporate leaders harness unseen value, reputational capital, and adaptive resilience in high-stakes corporate environments.</p>
+      <h2>About TSM</h2>
+      <p>Thiagarajar School of Management (TSM), established in 1962, is one of India's reputed management institutions, with a legacy of academic excellence, industry relevance and leadership development.</p>
+      <p>Spread across a 17-acre fully residential campus in Madurai, TSM consistently ranks among the top 100 B-schools in India (NIRF) and holds an A+ accreditation from NAAC, reinforcing its reputation for quality.</p>
+      <p>With strong corporate-linked MBA and PGDM programmes, global collaborations, and specialisations in high-demand areas such as Finance, Operations, HR, Marketing, Analytics and Entrepreneurship, TSM attracts ambitious students from across the country.</p>
+      <h2>Why students enter</h2>
+      <ul>
+        <li>Over 1,800 delegates representing 60+ premier B-schools and undergraduate institutions converge for three days of intense competition, boardroom simulations, and cultural mastery.</li>
+        <li>${managementEvents.length} management events, ${culturalEvents.length} cultural events and the hackathon: 22 arenas in all.</li>
+        <li>Prizes are worth ₹3,50,000 in all, and every registered participant gets a complimentary ₹50 food coupon (single use).</li>
+        <li>The delegate pass with its scannable gate entry QR, the preliminary problem brief for each arena you enter, the delegate kit, and the ₹50 food coupon.</li>
+      </ul>
+      ${REGISTRATION_OPEN ? '<p><a href="/register">Register as a delegate</a> · <a href="/events/management">See the management arenas</a> · <a href="/events/cultural">See the cultural events</a></p>' : ''}`,
   },
   {
     path: 'register',

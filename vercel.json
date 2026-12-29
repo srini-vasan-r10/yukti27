@@ -183,6 +183,10 @@
       "destination": "/events/cultural/index.html"
     },
     {
+      "source": "/about",
+      "destination": "/about/index.html"
+    },
+    {
       "source": "/pass",
       "destination": "/pass/index.html"
     },
