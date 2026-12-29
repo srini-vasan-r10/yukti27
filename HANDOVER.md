@@ -218,7 +218,7 @@ Still to do, in order:
   trick), then `POST https://api.supabase.com/v1/projects/ospfuodcoyybtdgxbhar/database/query`
   with `Authorization: Bearer <token>` and `{"query": "..."}`.
 - Vercel: nothing to do. It deploys `main` automatically; a push is the release.
-- Test delegate: `test@test.com`, fixed code `11111111`. To skip the emailed code,
+- Test delegate: `test@test.com`, fixed code `40729518`. To skip the emailed code,
   POST `/auth/v1/token?grant_type=password` with that password and set
   `localStorage['yukti_console_session']` to {access_token, refresh_token,
   expires_at, email, fullName, phone, college} before loading `/register`.

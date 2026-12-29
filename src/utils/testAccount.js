@@ -11,7 +11,7 @@
  * by design (the code is public too), and it opens nothing but this account.
  */
 export const TEST_ACCOUNT_EMAIL = 'test@test.com'
-export const TEST_ACCOUNT_CODE = '11111111'
+export const TEST_ACCOUNT_CODE = '40729518'
 export const TEST_ACCOUNT_PASSWORD = 'mD3eZjwAgiLmLJHN1WTXrRpRoVlTMZBCTC5kuidB'
 
 export function isTestAccount(email) {
