@@ -339,8 +339,10 @@ export default function VolunteerVerifyPage() {
     recordDeskSignin({ duty: picked, name: myName, regno: myRegno, host: HOST }, session.access_token)
       .then(finish)
       .catch(finish)
+    // volunteerRole is in the list because the role arrives a moment after the
+    // session does: without it the picker's default would win over the role.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, role])
+  }, [session, role, volunteerRole])
 
   const openDocket = async (docket) => {
     setError('')
