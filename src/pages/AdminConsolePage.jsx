@@ -86,6 +86,32 @@ const TAB_TITLES = {
   videos: 'Video uploads',
 }
 
+// How the committee thinks about the console: one dropdown, grouped, instead of
+// fourteen buttons in a row. A tab missing from every group still shows up in
+// More, so adding a section can never hide it.
+const TAB_GROUPS = [
+  { label: 'Registrations', tabs: ['registrations', 'accounts'] },
+  { label: 'Money', tabs: ['money', 'finance', 'collections', 'handles'] },
+  { label: 'Events', tabs: ['events', 'eventlist'] },
+  { label: 'Communication', tabs: ['bell', 'sponsors', 'videos'] },
+  { label: 'Team', tabs: ['volunteers'] },
+  { label: 'Admin', tabs: ['audit', 'settings'] },
+]
+
+const sectionSelectStyle = {
+  width: '100%',
+  padding: '12px 40px 12px 14px',
+  borderRadius: '10px',
+  border: '1px solid rgba(197,155,60,0.45)',
+  background:
+    '#1b1226 url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'8\'%3E%3Cpath d=\'M1 1l5 5 5-5\' fill=\'none\' stroke=\'%23C59B3C\' stroke-width=\'2\'/%3E%3C/svg%3E") no-repeat right 14px center',
+  color: '#f3ecff',
+  fontSize: '1rem',
+  appearance: 'none',
+  WebkitAppearance: 'none',
+  cursor: 'pointer',
+}
+
 
 /** True below the phone breakpoint, where a wide table cannot be read. */
 function useNarrow(breakpoint = 720) {
@@ -1006,6 +1032,19 @@ export default function AdminConsolePage() {
     { id: 'sponsors', show: rolesWith(CAN_EVENTS) },
     { id: 'videos', show: rolesWith(CAN_EVENTS) },
   ].filter((t) => t.show)
+
+  // Only the groups this role can see, and never a tab left out of a group.
+  const groupedTabs = (() => {
+    const seen = new Set()
+    const groups = TAB_GROUPS.map((g) => {
+      const items = tabs.filter((t) => g.tabs.includes(t.id))
+      items.forEach((t) => seen.add(t.id))
+      return { label: g.label, items }
+    }).filter((g) => g.items.length)
+    const rest = tabs.filter((t) => !seen.has(t.id))
+    if (rest.length) groups.push({ label: 'More', items: rest })
+    return groups
+  })()
 
   // A tab this role cannot see must never stay open: signing out of one account
   // and into another keeps the page mounted, and the last tab would otherwise
@@ -2325,21 +2364,34 @@ export default function AdminConsolePage() {
         </div>
       </header>
 
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            style={activeTab === t.id ? button : ghostButton}
-            onClick={() => {
-              setTab(t.id)
-              pushConsoleState({ tab: t.id, detailRegId: null })
-              if (t.id === 'collections' && !report) loadReport()
-            }}
-          >
-            {TAB_TITLES[t.id]}
-          </button>
-        ))}
+      <div style={{ marginBottom: '16px', maxWidth: '440px' }}>
+        <label
+          htmlFor="console-section"
+          style={{ display: 'block', fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '6px' }}
+        >
+          Section
+        </label>
+        <select
+          id="console-section"
+          value={activeTab}
+          onChange={(e) => {
+            const next = e.target.value
+            setTab(next)
+            pushConsoleState({ tab: next, detailRegId: null })
+            if (next === 'collections' && !report) loadReport()
+          }}
+          style={sectionSelectStyle}
+        >
+          {groupedTabs.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.items.map((t) => (
+                <option key={t.id} value={t.id} style={{ background: '#1b1226', color: '#f3ecff' }}>
+                  {TAB_TITLES[t.id]}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
       </div>
 
       {error && <p style={{ color: '#ff9b9b', fontSize: '0.88rem', marginBottom: '12px' }}>{error}</p>}
