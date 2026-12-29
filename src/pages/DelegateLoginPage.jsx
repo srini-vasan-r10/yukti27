@@ -30,6 +30,8 @@ import { eventById, REGISTRATION_EVENTS, teamRange } from '../utils/registration
 import { EDITION_DEFAULTS } from '../utils/editionStore'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import VideoUploadCard from '../components/VideoUploadCard'
+import TeamNameEditor from '../components/TeamNameEditor'
+import { isTeamNameOpen, teamNameWindow, formatDay } from '../utils/teamNameWindow'
 import { videoEventsOn, fetchMyVideos, whoAmI, VIDEO_EVENTS } from '../utils/videoUploadService'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
 
@@ -104,6 +106,8 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const [formKey, setFormKey] = useState(0)
   // Set while the delegate is adding arenas to a docket they already paid for.
   const [addRoot, setAddRoot] = useState('')
+  // The docket whose team name is being changed, if the window is open.
+  const [teamEdit, setTeamEdit] = useState(null)
 
   useEffect(() => {
     document.title = "Delegate Registration | YUKTI ’27 · TSM Madurai"
@@ -527,6 +531,24 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                     ₹{Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')}
                     {row.participants ? ` · ${row.participants} participant${row.participants > 1 ? 's' : ''}` : ''}
                   </div>
+                  {(row.items || []).some((item) => teamRange(eventById(item && item.event_id) || {}).isTeam) && (
+                    <div style={{ marginTop: '6px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+                      {isTeamNameOpen(row.items) ? (
+                        <>
+                          <button type="button" className="delegate-link" style={{ fontSize: '0.76rem' }} onClick={() => setTeamEdit(row)}>
+                            {row.team_name ? 'Change team name' : 'Name your team'}
+                          </button>
+                          <span style={{ color: '#8b7fa6', fontSize: '0.72rem' }}>
+                            Open until 11:59 PM, {formatDay(teamNameWindow(row.items).day)}
+                          </span>
+                        </>
+                      ) : (
+                        <span style={{ color: '#8b7fa6', fontSize: '0.72rem' }}>
+                          Team name locked: the window closed at 11:59 PM on {formatDay(teamNameWindow(row.items).day)}.
+                        </span>
+                      )}
+                    </div>
+                  )}
                   {String(row.status || '').toLowerCase().includes('verified') && row.payment_code && (
                     <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                       <a className="btn" href={`/p/${encodeURIComponent(row.payment_code)}`} style={{ textDecoration: 'none' }}>
@@ -618,6 +640,15 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                 </div>
               ))}
             </div>
+          )}
+
+          {teamEdit && (
+            <TeamNameEditor
+              session={session}
+              row={teamEdit}
+              onClose={() => setTeamEdit(null)}
+              onSaved={() => { setTeamEdit(null); setDocketTick((n) => n + 1) }}
+            />
           )}
 
           {REGISTRATION_OPEN ? (

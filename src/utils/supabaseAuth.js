@@ -342,6 +342,23 @@ export async function fetchTakenTeamNames() {
   }
 }
 
+/**
+ * Renames the team on one of the delegate's own dockets. The server checks that
+ * the caller's email owns the docket and that the name is still inside the
+ * window (23:59 the night before the team's first event day); its refusal
+ * sentence is what the delegate sees.
+ */
+export async function setTeamName(session, regId, name) {
+  if (!session || !session.access_token) throw new Error('Sign in first.')
+  const res = await fetch(`${REST}/rpc/set_team_name`, {
+    method: 'POST',
+    headers: authHeaders(session.access_token),
+    body: JSON.stringify({ p_reg_id: regId, p_name: name }),
+  })
+  if (!res.ok) throw await authError(res, 'Could not change the team name.')
+  return res.json()
+}
+
 /** Whether another docket already carries this team name. */
 export async function teamNameTaken(name) {
   const clean = String(name || '').trim()
