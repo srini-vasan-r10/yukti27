@@ -45,6 +45,14 @@ const dutiesFor = (full) => (full ? ALL_DUTIES : HOST_DUTIES)
 // desk any more: the role decides it, so a food volunteer cannot open the gate.
 const DUTY_FOR_ROLE = { gate: 'entry', food: 'food', arena: 'arena', spot: 'spot' }
 const ROLE_TEXT = { gate: 'Gate entry', food: 'Food token', arena: 'Arena', spot: 'Spot registration' }
+// The desk's own heading, so a food volunteer is not told they scan passes.
+const COUNTER_TITLE = {
+  entry: 'Gate entry counter',
+  food: 'Food token counter',
+  arena: 'Arena counter',
+  spot: 'Spot registration',
+  payments: 'Payments to check',
+}
 const dutyForRole = (role) => DUTY_FOR_ROLE[String(role || '').toLowerCase()] || ''
 
 // Each host admits only its own kind of account. A desk login cannot work the
@@ -155,6 +163,10 @@ export default function VolunteerVerifyPage() {
   // shared logins, which keep the counter picker.
   const [volunteerRole, setVolunteerRole] = useState('')
   const fullAccess = isFullAccess(session?.email || usernameToEmail(username))
+  // Each volunteer has their own login now, so a personal username needs no name
+  // and register number. The old shared Volunteer_N logins still do.
+  const typedUsername = String(username || '').trim()
+  const sharedLogin = otpSent || typedUsername.includes('@') || typedUsername === ''
 
   // The desk is its own page: the marketing header and footer would only get in
   // the way of a volunteer working through a queue.
@@ -219,8 +231,8 @@ export default function VolunteerVerifyPage() {
     event.preventDefault()
     setError('')
     setNotice('')
-    if (!myName.trim() || !myRegno.trim()) {
-      setError('Put your name and your register number in, so the payment shows who checked it.')
+    if (sharedLogin && (!myName.trim() || !myRegno.trim())) {
+      setError('Put your name and your register number in, so the record shows who checked it.')
       return
     }
     const typed = String(username || '').trim()
@@ -268,7 +280,11 @@ export default function VolunteerVerifyPage() {
         // Mint this device's session: one live session per volunteer login.
         const desk = await startVolunteerDeskSession(next.access_token, typed)
         setVolunteerRole(desk?.role || volunteerRow?.role || '')
-        const person = { name: myName.trim(), regno: myRegno.trim(), username: typed.toLowerCase() }
+        const person = {
+          name: myName.trim() || typed.toLowerCase(),
+          regno: myRegno.trim(),
+          username: typed.toLowerCase(),
+        }
         setWho(person)
         try {
           sessionStorage.setItem('yk27.volunteer.who', JSON.stringify(person))
@@ -295,7 +311,11 @@ export default function VolunteerVerifyPage() {
       }
       setRole(row.role)
       setCode('')
-      const person = { name: myName.trim(), regno: myRegno.trim(), username: username.trim().toLowerCase() }
+      const person = {
+        name: myName.trim() || username.trim().toLowerCase(),
+        regno: myRegno.trim(),
+        username: username.trim().toLowerCase(),
+      }
       setWho(person)
       try {
         sessionStorage.setItem('yk27.volunteer.who', JSON.stringify(person))
@@ -336,7 +356,7 @@ export default function VolunteerVerifyPage() {
         /* private mode: the pick lasts for this visit */
       }
     }
-    recordDeskSignin({ duty: picked, name: myName, regno: myRegno, host: HOST }, session.access_token)
+    recordDeskSignin({ duty: picked, name: myName || who?.name || '', regno: myRegno, host: HOST }, session.access_token)
       .then(finish)
       .catch(finish)
     // volunteerRole is in the list because the role arrives a moment after the
@@ -414,7 +434,7 @@ export default function VolunteerVerifyPage() {
           <div style={label}>YUKTI &rsquo;27 &middot; TSM Madurai</div>
           <h1 style={{ fontSize: '1.5rem', margin: '6px 0 4px', color: GOLD }}>Volunteer desk</h1>
           <p style={{ color: '#b9aecb', fontSize: '0.86rem', margin: '0 0 20px' }}>
-            Volunteer sign-in. Scan passes at the gate, and approve the payments you have checked.
+            Sign in with the username and password the committee gave you. Your counter opens with your role.
           </p>
           {volunteerRole ? (
             <p style={{ color: '#b9aecb', fontSize: '0.86rem', margin: '4px 0 12px' }}>
@@ -466,23 +486,27 @@ export default function VolunteerVerifyPage() {
           <div style={{ color: '#b9aecb', fontSize: '0.78rem', margin: '10px 0 0' }}>
             {otpSent ? 'Type the code we mailed to your volunteer address.' : String(username || '').includes('@') ? 'We mail a sign-in code to that address.' : 'Use the password that came with your volunteer username.'}
           </div>
-          <div style={{ color: '#b9aecb', fontSize: '0.78rem', margin: '14px 0 8px' }}>
-            The login is shared, so say who you are. This is what the sheet records.
-          </div>
-          <input
-            value={myName}
-            onChange={(e) => setMyName(e.target.value)}
-            placeholder="Your name"
-            autoComplete="name"
-            style={inputStyle}
-          />
-          <input
-            value={myRegno}
-            onChange={(e) => setMyRegno(e.target.value)}
-            placeholder="Register number"
-            autoComplete="off"
-            style={{ ...inputStyle, marginTop: '10px' }}
-          />
+          {sharedLogin && (
+            <>
+              <div style={{ color: '#b9aecb', fontSize: '0.78rem', margin: '14px 0 8px' }}>
+                The login is shared, so say who you are. This is what the sheet records.
+              </div>
+              <input
+                value={myName}
+                onChange={(e) => setMyName(e.target.value)}
+                placeholder="Your name"
+                autoComplete="name"
+                style={inputStyle}
+              />
+              <input
+                value={myRegno}
+                onChange={(e) => setMyRegno(e.target.value)}
+                placeholder="Register number"
+                autoComplete="off"
+                style={{ ...inputStyle, marginTop: '10px' }}
+              />
+            </>
+          )}
           {error && <div style={{ color: '#ffb4a2', fontSize: '0.8rem', marginTop: '12px' }}>{error}</div>}
           <button type="submit" disabled={busy === 'signin'} style={buttonStyle}>
             {busy === 'signin' ? 'Signing in…' : 'Sign in'}
@@ -501,7 +525,7 @@ export default function VolunteerVerifyPage() {
           <div>
             <div style={label}>YUKTI &rsquo;27 &middot; TSM Madurai</div>
             <h1 style={{ fontSize: '1.6rem', margin: '6px 0 2px', color: GOLD }}>
-              {tab === 'scan' ? 'Gate scan' : 'Payments to check'}
+              {tab === 'scan' ? COUNTER_TITLE[duty] || 'Gate scan' : 'Payments to check'}
             </h1>
             <div style={{ color: '#b9aecb', fontSize: '0.84rem' }}>
               {tab === 'scan'
