@@ -1,16 +1,17 @@
 /**
  * The committee's test delegate.
  *
- * test@test.com is the only address that accepts a fixed sign-in code, and it
- * exists for one thing: to prove a video upload works, any day, whatever the
- * payment state or the deadline. It has no docket, no console role, no money
+ * yukti@tsm.ac.in is the only address that accepts a fixed sign-in code, and it
+ * exists for one thing: to prove the delegate flow works, any day, whatever the
+ * payment state or the deadline. It is the YUKTI mailbox the committee can open,
+ * so a test receipt or pass lands somewhere a person can read. It has no docket, no console role, no money
  * view and no way to touch a real delegate's reference. The committee removes it
  * before the fest.
  *
  * The password below is what the fixed code trades for a session. It is public
  * by design (the code is public too), and it opens nothing but this account.
  */
-export const TEST_ACCOUNT_EMAIL = 'test@test.com'
+export const TEST_ACCOUNT_EMAIL = 'yukti@tsm.ac.in'
 export const TEST_ACCOUNT_PASSWORD = 'mD3eZjwAgiLmLJHN1WTXrRpRoVlTMZBCTC5kuidB'
 
 export function isTestAccount(email) {
