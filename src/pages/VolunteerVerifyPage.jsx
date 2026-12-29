@@ -241,7 +241,16 @@ export default function VolunteerVerifyPage() {
           setBusy('')
           return
         }
-        const next = await signIn(mail, password)
+        // The console makes volunteer accounts on volunteers.yuktitsm.com; the
+        // oldest shared logins were made by hand on volunteers.yuktitsm.local.
+        // Try the current one first, then the old one, so both still sign in.
+        let next = null
+        try {
+          next = await signIn(mail, password)
+        } catch (err) {
+          if (String(typed).includes('@')) throw err
+          next = await signIn(`${typed.toLowerCase()}@volunteers.yuktitsm.local`, password)
+        }
         const row = await fetchMyRole(next.access_token)
         if (!fullAccess && (!row || !ALLOWED_ROLES.includes(row.role))) {
           await signOut(next)

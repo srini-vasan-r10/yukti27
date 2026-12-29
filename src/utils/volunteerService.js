@@ -13,7 +13,11 @@ import { sendPass } from './passService'
 const REST = `${SUPABASE_URL}/rest/v1`
 
 /** Volunteers have a username, not a mailbox. Auth still needs an address. */
-export const VOLUNTEER_DOMAIN = 'volunteers.yuktitsm.local'
+// The domain the committee console creates volunteer accounts on. The first
+// shared logins were made by hand on a .local domain that cannot receive mail;
+// they still sign in, which is why the desk also tries that one.
+export const VOLUNTEER_DOMAIN = 'volunteers.yuktitsm.com'
+export const LEGACY_VOLUNTEER_DOMAIN = 'volunteers.yuktitsm.local'
 export const usernameToEmail = (username) => {
   const name = String(username || '').trim().toLowerCase()
   if (!name) return ''
