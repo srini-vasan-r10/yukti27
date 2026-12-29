@@ -43,6 +43,18 @@ export const voidDocket = (regId, reason, actorName, token) =>
     p_actor_name: actorName || null,
   }, token)
 
+/**
+ * Fills in a docket's own details (college, team, level/stream/course, contact).
+ * Never money, never status: the database refuses anything else and writes the
+ * before and after into the audit trail.
+ */
+export const updateDocketDetails = (regId, fields, actorName, token) =>
+  rpc('console_update_docket', {
+    p_reg_id: regId,
+    p: fields || {},
+    p_actor_name: actorName || null,
+  }, token)
+
 /** Records that a CSV left the building: who, which file, how many rows. */
 export const logExport = (kind, rows, detail, actorName, token) =>
   rpc('log_console_export', {

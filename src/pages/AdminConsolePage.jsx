@@ -23,7 +23,8 @@ import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminServi
 import { auditSummary, financeSummary, accountActivity } from '../utils/reportsService'
 import ConsoleVolunteerLogins from '../components/ConsoleVolunteerLogins'
 import { entriesCsv, financeCsv, collectionCsv, downloadCsv, isVoided } from '../utils/consoleExport'
-import { voidDocket, logExport, fetchConsoleAudit } from '../utils/consoleAuditService'
+import { voidDocket, logExport, fetchConsoleAudit, updateDocketDetails } from '../utils/consoleAuditService'
+import { LEVELS, streamsFor, coursesFor, levelLabel, streamLabel } from '../config/profileOptions'
 import { EVENTS } from '../utils/eventsStore'
 import { isTestAccount } from '../utils/testAccount'
 import { sendVideoUploadMail } from '../utils/videoMailService'
@@ -64,6 +65,9 @@ const CAN_CHECK_IN = ['super_admin', 'president', 'vice_president', 'events', 'o
 // enforces the same two roles in void_docket and log_console_export.
 const CAN_VOID = ['super_admin', 'treasurer']
 const CAN_EXPORT = ['super_admin', 'treasurer']
+// Filling in a docket's own details later: the committee, never money or status.
+// console_update_docket enforces the same list and audits every change.
+const CAN_EDIT_DOCKET = ['super_admin', 'president', 'vice_president', 'events', 'operations']
 // The edition record: leadership only, since it changes what the whole site says.
 const CAN_SETTINGS = ['super_admin', 'president', 'vice_president']
 // The event list itself: the events team, plus leadership.
@@ -327,6 +331,12 @@ export default function AdminConsolePage() {
   const [audit, setAudit] = useState({ people: [], recent: [] })
   const [consoleLog, setConsoleLog] = useState([])
   const [voidReason, setVoidReason] = useState('')
+  // Filling in what the spot counter skipped: the fields a delegate would have
+  // typed, never money.
+  const [editOpen, setEditOpen] = useState(false)
+  const [editForm, setEditForm] = useState(null)
+  const [editBusy, setEditBusy] = useState(false)
+  const [editError, setEditError] = useState('')
   const [voidConfirm, setVoidConfirm] = useState(false)
   const [exportBusy, setExportBusy] = useState('')
   const [finance, setFinance] = useState(null)
@@ -670,6 +680,45 @@ export default function AdminConsolePage() {
   const isVerified = (row) => {
     const status = String(row?.status || '').toLowerCase()
     return status.includes('verified') || status.includes('confirmed') || Boolean(row?.paid_at)
+  }
+
+  const openEdit = (row) => {
+    setEditError('')
+    setEditForm({
+      lead_name: row.lead_name || '',
+      email: row.email || '',
+      phone: row.phone || '',
+      college: row.college || '',
+      team_name: row.team_name || '',
+      team_members: row.team_members || '',
+      level: row.level || '',
+      stream: row.stream || '',
+      course: row.course || '',
+    })
+    setEditOpen(true)
+  }
+
+  const saveEdit = async () => {
+    if (!editForm || !detail) return
+    setEditBusy(true)
+    setEditError('')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      const out = await updateDocketDetails(detail.reg_id, editForm, role?.display_name || session?.email || '', fresh.access_token)
+      if (!out || out.changed === 0) {
+        setActionNotice('Nothing changed.')
+        setEditOpen(false)
+        return
+      }
+      setActionNotice('Details saved. The audit tab has the before and after.')
+      setEditOpen(false)
+      await refresh()
+      setDetail((prev) => (prev ? { ...prev, ...editForm } : prev))
+    } catch (err) {
+      setEditError(err.message)
+    } finally {
+      setEditBusy(false)
+    }
   }
 
   const openRow = async (row) => {
@@ -2301,6 +2350,94 @@ export default function AdminConsolePage() {
               <div style={{ color: '#8d81a0', fontSize: '0.78rem', marginTop: '4px' }}>
                 Out of every list, and its pass no longer opens the gate.
               </div>
+            </div>
+          )}
+
+          {rolesWith(CAN_EDIT_DOCKET) && !isVoided(detail) && (
+            <div style={{ borderTop: '1px solid rgba(197,155,60,0.25)', paddingTop: '12px', marginTop: '2px' }}>
+              {!editOpen ? (
+                <>
+                  <div style={{ color: '#b9aecb', fontSize: '0.78rem', lineHeight: 1.5, marginBottom: '8px' }}>
+                    Fill in what the counter skipped: college, team, level, contact. Money and status are not touched here.
+                  </div>
+                  <button type="button" style={{ ...ghostButton, width: '100%' }} onClick={() => openEdit(detail)}>
+                    Edit details
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '8px' }}>
+                    Docket details
+                  </div>
+                  {[
+                    { key: 'lead_name', label: 'Delegate name' },
+                    { key: 'phone', label: 'Phone' },
+                    { key: 'email', label: 'Email' },
+                    { key: 'college', label: 'College' },
+                    { key: 'team_name', label: 'Team name' },
+                    { key: 'team_members', label: 'Team members (comma separated)' },
+                  ].map((f) => (
+                    <label key={f.key} style={{ display: 'block', marginBottom: '8px' }}>
+                      <span style={{ display: 'block', fontSize: '0.68rem', color: '#8d81a0', marginBottom: '3px' }}>{f.label}</span>
+                      <input
+                        style={fieldStyle}
+                        value={editForm?.[f.key] || ''}
+                        onChange={(e) => setEditForm((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                      />
+                    </label>
+                  ))}
+                  <label style={{ display: 'block', marginBottom: '8px' }}>
+                    <span style={{ display: 'block', fontSize: '0.68rem', color: '#8d81a0', marginBottom: '3px' }}>Level</span>
+                    <select
+                      style={fieldStyle}
+                      value={editForm?.level || ''}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, level: e.target.value, stream: '', course: '' }))}
+                    >
+                      <option value="">Not set</option>
+                      {LEVELS.map((l) => (
+                        <option key={l.id} value={l.id}>{l.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {editForm?.level ? (
+                    <label style={{ display: 'block', marginBottom: '8px' }}>
+                      <span style={{ display: 'block', fontSize: '0.68rem', color: '#8d81a0', marginBottom: '3px' }}>Stream</span>
+                      <select
+                        style={fieldStyle}
+                        value={editForm?.stream || ''}
+                        onChange={(e) => setEditForm((prev) => ({ ...prev, stream: e.target.value, course: '' }))}
+                      >
+                        <option value="">Not set</option>
+                        {streamsFor(editForm.level).map((st) => (
+                          <option key={st.id} value={st.id}>{st.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  {editForm?.stream ? (
+                    <label style={{ display: 'block', marginBottom: '8px' }}>
+                      <span style={{ display: 'block', fontSize: '0.68rem', color: '#8d81a0', marginBottom: '3px' }}>Course</span>
+                      <select
+                        style={fieldStyle}
+                        value={editForm?.course || ''}
+                        onChange={(e) => setEditForm((prev) => ({ ...prev, course: e.target.value }))}
+                      >
+                        <option value="">Not set</option>
+                        {coursesFor(editForm.stream).map((c) => (
+                          <option key={c.id} value={c.id}>{c.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  {editError && <div style={{ color: '#ffb4a2', fontSize: '0.8rem', marginTop: '6px' }}>{editError}</div>}
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' }}>
+                    <button type="button" style={{ ...button, flex: 1 }} disabled={editBusy} onClick={saveEdit}>
+                      {editBusy ? 'Saving\u2026' : 'Save details'}
+                    </button>
+                    <button type="button" style={ghostButton} onClick={() => setEditOpen(false)} disabled={editBusy}>Cancel</button>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
