@@ -2191,7 +2191,7 @@ export default function AdminConsolePage() {
                   {[
                     levelLabel(detail.level) || detail.level,
                     streamLabel(detail.level, detail.stream) || detail.stream,
-                    (coursesFor(detail.stream).find((c) => c.id === detail.course) || {}).label || detail.course,
+                    detail.course,
                   ].filter(Boolean).join(' \u00b7 ')}
                 </div>
               )}
@@ -2428,7 +2428,7 @@ export default function AdminConsolePage() {
                       >
                         <option value="">Not set</option>
                         {coursesFor(editForm.stream).map((c) => (
-                          <option key={c.id} value={c.id}>{c.label}</option>
+                          <option key={c} value={c}>{c}</option>
                         ))}
                       </select>
                     </label>
