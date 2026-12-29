@@ -1,0 +1,92 @@
+/* The sign-in code, one box per digit.
+   Red until the code is complete, green as each digit lands, a red/green neon
+   blink while the check is in flight, then solid green or solid red. The blink
+   is the only "loading" state: there is never a spinner. */
+.digit-code {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.digit-code input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 52px;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.15rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 90, 90, 0.55);
+  background: rgba(11, 5, 20, 0.55);
+  color: #ff6b6b;
+  outline: none;
+  transition: border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.digit-code input.is-filled {
+  border-color: rgba(61, 220, 132, 0.5);
+  color: #3ddc84;
+}
+
+.digit-code input:focus {
+  border-color: rgba(245, 215, 127, 0.7);
+  box-shadow: 0 0 0 2px rgba(245, 215, 127, 0.16);
+}
+
+.digit-code input:disabled {
+  opacity: 0.9;
+  cursor: default;
+}
+
+/* The check is in flight: red and green taking turns, with a soft glow. */
+.digit-code.is-checking input {
+  animation: digit-code-blink 1.4s steps(1, end) infinite;
+}
+
+.digit-code.is-ok input {
+  border-color: #3ddc84;
+  color: #3ddc84;
+  box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.45), 0 0 18px rgba(61, 220, 132, 0.35);
+}
+
+.digit-code.is-error input {
+  border-color: #ff5a5a;
+  color: #ff6b6b;
+  box-shadow: 0 0 18px rgba(255, 90, 90, 0.35);
+}
+
+@keyframes digit-code-blink {
+  0%,
+  49.99% {
+    border-color: #3ddc84;
+    color: #3ddc84;
+    box-shadow: 0 0 16px rgba(61, 220, 132, 0.4);
+  }
+  50%,
+  100% {
+    border-color: #ff5a5a;
+    color: #ff6b6b;
+    box-shadow: 0 0 16px rgba(255, 90, 90, 0.4);
+  }
+}
+
+/* Motion-sensitive visitors get a steady gold ring while the check runs,
+   which still reads as "working" without anything flashing. */
+@media (prefers-reduced-motion: reduce) {
+  .digit-code.is-checking input {
+    animation: none;
+    border-color: #f5d77f;
+    color: #f5d77f;
+    box-shadow: 0 0 14px rgba(245, 215, 127, 0.3);
+  }
+}
+
+@media (max-width: 380px) {
+  .digit-code {
+    gap: 5px;
+  }
+  .digit-code input {
+    height: 46px;
+    font-size: 1rem;
+  }
+}

@@ -31,6 +31,7 @@ import { EDITION_DEFAULTS } from '../utils/editionStore'
 import { MANAGEMENT_EVENTS, CULTURAL_EVENTS } from '../utils/confluenceData'
 import VideoUploadCard from '../components/VideoUploadCard'
 import TeamNameEditor from '../components/TeamNameEditor'
+import DigitCodeField from '../components/DigitCodeField'
 import { isTeamNameOpen, teamNameWindow, formatDay } from '../utils/teamNameWindow'
 import { videoEventsOn, fetchMyVideos, whoAmI, VIDEO_EVENTS } from '../utils/videoUploadService'
 import { REGISTRATION_OPEN } from '../utils/featureFlags'
@@ -88,6 +89,8 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
   const [email, setEmail] = useState('')
   const [otpEmail, setOtpEmail] = useState('')
   const [code, setCode] = useState('')
+  // 'idle' | 'checking' | 'ok' | 'error' - drives the digit field's colours.
+  const [codeStatus, setCodeStatus] = useState('idle')
   const [cooldown, setCooldown] = useState(0)
   const [fullName, setFullName] = useState('')
   const [contactConsent, setContactConsent] = useState(false)
@@ -205,18 +208,23 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
     }
   }
 
-  const verifyCode = async (event) => {
-    event.preventDefault()
+  // Called by the digit field the moment the last digit lands: there is no
+  // verify button. `override` is that completed code.
+  const verifyCode = async (event, override) => {
+    if (event && event.preventDefault) event.preventDefault()
+    const entered = String(override || code).replace(/\D/g, '')
     setError('')
     setNotice('')
-    if (String(code).replace(/\D/g, '').length !== CODE_LENGTH) {
+    if (entered.length !== CODE_LENGTH) {
       setError(`Type all ${CODE_LENGTH} digits from the mail.`)
       return
     }
+    setCodeStatus('checking')
     setBusy(true)
     try {
-      const next = await verifyEmailCode(otpEmail, code)
+      const next = await verifyEmailCode(otpEmail, entered)
       if (next.fullName) {
+        setCodeStatus('ok')
         setSession(next)
         setCode('')
       } else {
@@ -226,6 +234,10 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
       }
     } catch (err) {
       const c = (err && err.code) || ''
+      // A wrong code clears the boxes and puts the cursor back on the first
+      // one, so the next try is one keystroke away.
+      setCodeStatus('error')
+      setCode('')
       if (c === 'otp_expired') {
         setError('That code has expired. Send a new one below.')
       } else if (c === 'over_request_rate_limit' || c === 'over_email_send_rate_limit') {
@@ -769,29 +781,30 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
               <strong style={{ color: '#F5D77F' }}>{otpEmail}</strong>.
             </p>
             <div style={{ marginBottom: '16px' }}>
-              <label style={labelStyle} htmlFor="dl-code">Code from the mail</label>
-              <input
-                id="dl-code"
-                style={{ ...fieldStyle, letterSpacing: '0.4em', fontFamily: "'JetBrains Mono',monospace", fontSize: '1.15rem' }}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={CODE_LENGTH}
+              <label style={labelStyle}>Code from the mail</label>
+              <DigitCodeField
+                length={CODE_LENGTH}
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
-                placeholder={'0'.repeat(CODE_LENGTH)}
+                onChange={(digits) => {
+                  setCode(digits)
+                  if (codeStatus === 'error') setCodeStatus('idle')
+                }}
+                onComplete={(digits) => verifyCode(null, digits)}
+                status={codeStatus}
+                disabled={busy}
               />
               <p style={{ color: '#94a3b8', fontSize: '0.78rem', lineHeight: 1.55, margin: '10px 0 0' }}>
+                {codeStatus === 'checking'
+                  ? 'Checking the code…'
+                  : codeStatus === 'ok'
+                    ? 'Code accepted.'
+                    : codeStatus === 'error'
+                      ? 'That code did not work. Try again below, or send a new one.'
+                      : `All ${CODE_LENGTH} digits and you are in; there is nothing else to press.`}
+              </p>
+              <p style={{ color: '#94a3b8', fontSize: '0.78rem', lineHeight: 1.55, margin: '6px 0 0' }}>
                 If the code has not arrived in a minute or two, check your spam or junk folder.
               </p>
-              <button
-                type="button"
-                className="btn"
-                style={{ width: '100%', justifyContent: 'center', marginTop: '12px' }}
-                onClick={verifyCode}
-                disabled={busy}
-              >
-                {busy ? 'Checking…' : 'Sign in with the code'}
-              </button>
             </div>
             <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, margin: '0 0 16px' }}>
               A code works once and expires within the hour. Still nothing? Send a new code below.
