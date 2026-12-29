@@ -172,3 +172,55 @@ run wrote. This needs the edge function deployed and the migration run first, so
 - The reminder and receipt edge functions are imported by `index.ts` from the `main` branch of
   GitHub, the same pattern `pass-mail` uses. **They do nothing until those files are pushed**, so
   the deploy order is: push, then deploy the functions, then run the migrations.
+
+---
+
+## 7. Queue after the 29 December changes (profile, team name)
+
+Live as of main `52a1dd4`: the profile step is four narrowing dropdowns (Level ->
+Stream -> Course -> Year 1st..6th, lists in `src/config/profileOptions.js`),
+`level`/`stream`/`course` are stored on the docket and shown in the console, the
+team name is mandatory for team arenas with generate / reroll / keep, and the
+delegate can change a team name from their docket until 23:59 the night before
+their first event day. Migration `supabase/migrations/20261252_profile_and_team_name.sql`
+is already applied to project `ospfuodcoyybtdgxbhar`.
+
+Still to do, in order:
+
+1. **Login OTP digit field.** One component, 8 boxes, login only. Red outline and
+   red characters while incomplete; characters turn green left to right; the 8th
+   digit auto-submits (there is NO Verify button and the send-code button is the
+   only button in the flow); the field blinks red/green with a soft neon glow
+   while the request is in flight, then settles solid green on success; on
+   failure it glows red, clears, puts the cursor back on the first box and shows
+   "Try again". No dead spinner. Used by the delegate login and the console login.
+   Do not restyle the UTR field.
+2. **UTR.** The OCR in `src/components/UpiPaymentPanel.jsx` still fills a UTR box
+   that the no-UTR flow no longer submits, so the value is dropped. Store the
+   extracted UTR on the docket at payment submission (`registrations.utr` already
+   exists), show it in the console docket detail and the finance list, allow
+   searching by it, and show "no UTR" plainly when OCR finds nothing. Never block
+   on OCR.
+3. **Android back.** Console screens are not history entries, so the phone's back
+   gesture leaves the console for the home page. Give each console screen a real
+   history entry (login, registrations list, docket detail, tabs), and check the
+   delegate registration stepper the same way. Chrome on Android maps system back
+   to history back; an installed PWA needs the back press caught. A real device
+   cannot be tested from here - say so rather than claiming it works.
+
+### Working on the live project from a fresh agent
+
+- Repo: `github.com/srini-vasan-r10/yukti27`. The token is in the vault as
+  "GitHub token yukti27"; `tools vault write-file --name "GitHub token yukti27"
+  --key password` writes it to a file in the sandbox (never print it), then
+  `git clone https://x-access-token:$(cat <path>)@github.com/srini-vasan-r10/yukti27.git`.
+- Supabase SQL: vault entry "YUKTI '27 Supabase access token" (same write-file
+  trick), then `POST https://api.supabase.com/v1/projects/ospfuodcoyybtdgxbhar/database/query`
+  with `Authorization: Bearer <token>` and `{"query": "..."}`.
+- Vercel: nothing to do. It deploys `main` automatically; a push is the release.
+- Test delegate: `test@test.com`, fixed code `11111111`. To skip the emailed code,
+  POST `/auth/v1/token?grant_type=password` with that password and set
+  `localStorage['yukti_console_session']` to {access_token, refresh_token,
+  expires_at, email, fullName, phone, college} before loading `/register`.
+- Cancel any test docket afterwards: `POST /rest/v1/rpc/cancel_pending_docket`
+  `{"p_reg_id": "..."}` with the delegate's access token.
