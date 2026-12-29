@@ -36,7 +36,7 @@ const button = { padding: '12px 18px', borderRadius: '10px', border: 'none', bac
 const ghost = { padding: '9px 14px', borderRadius: '9px', border: `1px solid ${LINE}`, background: 'transparent', color: GOLD, fontWeight: 700, cursor: 'pointer', fontSize: '0.84rem' }
 const money = (n) => `\u20b9${Number(n || 0).toLocaleString('en-IN')}`
 
-const BLANK = { lead_name: '', phone: '', email: '', college: '', participants: 1, amount: '', method: 'UPI', utr: '', note: '' }
+const BLANK = { lead_name: '', phone: '', email: '', college: '', amount: '', method: 'UPI', utr: '', note: '', receipt_ref: '' }
 
 export default function SpotCounterDesk({ session }) {
   const token = session?.access_token
@@ -76,6 +76,9 @@ export default function SpotCounterDesk({ session }) {
     [arenas, picked],
   )
   const suggested = chosen.reduce((sum, a) => sum + Number(a.fee_amount || 0) * (Number(picked[a.id]) || 1), 0)
+  // How many people the docket carries is the largest team the picked arenas ask
+  // for; the counter is not asked to think about it.
+  const people = chosen.reduce((max, a) => Math.max(max, Number(a.team_min) || 1), 1)
 
   const rpc = async (name, body) => {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
@@ -151,8 +154,9 @@ export default function SpotCounterDesk({ session }) {
           phone: form.phone.trim(),
           email: form.email.trim(),
           college: form.college.trim(),
-          participants: Number(form.participants) || 1,
+          participants: people,
           amount,
+          receipt_ref: form.receipt_ref.trim(),
           method: form.method,
           utr: form.utr.trim(),
           note: form.note.trim(),
@@ -172,7 +176,7 @@ export default function SpotCounterDesk({ session }) {
         mail,
         email: form.email.trim(),
         arenas: chosen.map((a) => a.title).join(', '),
-        people: Number(form.participants) || 1,
+        people,
       })
       setForm(BLANK)
       setPicked({})
@@ -251,6 +255,9 @@ export default function SpotCounterDesk({ session }) {
 
       <div style={{ ...CARD, marginTop: '12px' }}>
         <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C' }}>The walk-in</div>
+        <p style={{ color: DIM, fontSize: '0.8rem', margin: '6px 0 0' }}>
+          Only what a pass needs. The rest can be filled in from the console after the queue moves.
+        </p>
         <label style={label}>Name</label>
         <input style={input} value={form.lead_name} onChange={set('lead_name')} autoComplete="off" />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
@@ -261,16 +268,6 @@ export default function SpotCounterDesk({ session }) {
           <div>
             <label style={label}>Email (for the receipt)</label>
             <input style={input} value={form.email} onChange={set('email')} inputMode="email" autoComplete="off" />
-          </div>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
-          <div>
-            <label style={label}>College</label>
-            <input style={input} value={form.college} onChange={set('college')} autoComplete="off" />
-          </div>
-          <div>
-            <label style={label}>People</label>
-            <input style={input} type="number" min="1" value={form.participants} onChange={set('participants')} />
           </div>
         </div>
 
@@ -328,8 +325,22 @@ export default function SpotCounterDesk({ session }) {
           </>
         )}
 
-        <label style={label}>Note (optional)</label>
-        <input style={input} value={form.note} onChange={set('note')} placeholder="Anything the console should know" autoComplete="off" />
+        <label style={label}>Receipt reference on the slip (optional)</label>
+        <input
+          style={input}
+          value={form.receipt_ref}
+          onChange={set('receipt_ref')}
+          placeholder="Leave empty and one is made"
+          autoComplete="off"
+        />
+
+        <details style={{ marginTop: '12px' }}>
+          <summary style={{ color: GOLD, fontSize: '0.84rem', cursor: 'pointer' }}>More details, if they are to hand (optional)</summary>
+          <label style={label}>College</label>
+          <input style={input} value={form.college} onChange={set('college')} autoComplete="off" />
+          <label style={label}>Note for the console</label>
+          <input style={input} value={form.note} onChange={set('note')} autoComplete="off" />
+        </details>
 
         {error && <div style={{ color: '#ffb4a2', fontSize: '0.85rem', marginTop: '12px' }}>{error}</div>}
         {notice && <div style={{ color: '#9be3a8', fontSize: '0.85rem', marginTop: '12px' }}>{notice}</div>}

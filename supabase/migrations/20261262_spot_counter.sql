@@ -97,8 +97,12 @@ begin
   end if;
 
   v_reg := public.spot_new_reg_id();
-  v_receipt := 'SPOT-' || to_char(now() at time zone 'Asia/Kolkata', 'YYYYMMDD') || '-' ||
-               upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 4));
+  -- The slip the volunteer wrote on wins; otherwise one is made here.
+  v_receipt := coalesce(
+    nullif(left(trim(coalesce(p->>'receipt_ref', '')), 40), ''),
+    'SPOT-' || to_char(now() at time zone 'Asia/Kolkata', 'YYYYMMDD') || '-' ||
+      upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 4))
+  );
 
   insert into public.registrations (
     reg_id, event_id, event_title, fee_amount, payable_amount, participants,
