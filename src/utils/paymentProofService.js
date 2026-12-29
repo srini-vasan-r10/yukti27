@@ -170,7 +170,29 @@ export async function attachProof({ regId, path, utr = '', token }) {
     body: JSON.stringify({ p_reg_id: regId, p_path: path, p_utr: utr || null }),
   })
   if (!res.ok) throw new Error(await failMessage(res, 'Could not attach the payment proof'))
-  return res.json()
+  const out = await res.json()
+  // Copy the picture into the committee's Drive as well. The function holds the
+  // webhook key, so it never reaches a browser, and it is fire and forget: the
+  // proof is already attached and the delegate's payment is not waiting on it.
+  mirrorProofToDrive(regId, token)
+  return out
+}
+
+/**
+ * Ask the edge function to put a copy of the proof in the owner's Drive. Never
+ * throws: a mirror that fails leaves the Supabase copy as the only one, which is
+ * exactly how it worked before.
+ */
+export async function mirrorProofToDrive(regId, token) {
+  try {
+    await fetch(`${SUPABASE_URL}/functions/v1/mirror-proof`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reg_id: regId }),
+    })
+  } catch {
+    /* the proof is safe in storage; the nightly move will copy it */
+  }
 }
 
 /** A short-lived link to the screenshot, for a committee member's eyes only. */
