@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { loadSession, ensureFreshSession, signOut, signIn, fetchMyRole, requestEmailCode, verifyEmailCode } from '../utils/supabaseAuth'
-import { startVolunteerDeskSession, forgetVolunteerSession, myVolunteerLogin, SESSION_ENDED } from '../utils/volunteerSession'
+import { startVolunteerDeskSession, forgetVolunteerSession, myVolunteerLogin, rememberedVolunteerSession, SESSION_ENDED } from '../utils/volunteerSession'
 import SpotCounterDesk from '../components/SpotCounterDesk'
 import { recordDeskSignin } from '../utils/gateService'
 import fullAccessList from '../config/fullAccess.json'
@@ -162,7 +162,15 @@ export default function VolunteerVerifyPage() {
   const [dutyPick, setDutyPick] = useState(IS_VERIFY_HOST ? 'payments' : 'entry')
   // The volunteer login's own role, once we know it. Empty for committee and
   // shared logins, which keep the counter picker.
-  const [volunteerRole, setVolunteerRole] = useState('')
+  // The role is remembered with the session, so a reload lands on the right
+  // counter straight away instead of flashing the gate.
+  const [volunteerRole, setVolunteerRole] = useState(() => {
+    try {
+      return rememberedVolunteerSession()?.role || ''
+    } catch {
+      return ''
+    }
+  })
   const fullAccess = isFullAccess(session?.email || usernameToEmail(username))
   // Each volunteer has their own login now, so a personal username needs no name
   // and register number. The old shared Volunteer_N logins still do.
@@ -296,7 +304,20 @@ export default function VolunteerVerifyPage() {
         setPassword('')
         // Mint this device's session: one live session per volunteer login.
         const desk = await startVolunteerDeskSession(next.access_token, typed)
-        setVolunteerRole(desk?.role || volunteerRow?.role || '')
+        const role_ = desk?.role || volunteerRow?.role || ''
+        setVolunteerRole(role_)
+        // Set the counter here, in the same breath as the role: waiting for an
+        // effect to notice left the desk on the gate counter now and then.
+        const forced = dutyForRole(role_)
+        if (forced) {
+          setDuty(forced)
+          setTab(forced === 'payments' ? 'payments' : 'scan')
+          try {
+            localStorage.setItem('yk27.desk.duty', forced)
+          } catch {
+            /* private mode */
+          }
+        }
         const person = {
           name: myName.trim() || typed.toLowerCase(),
           regno: myRegno.trim(),
