@@ -204,10 +204,20 @@ export async function mailDocuments(regId, wants, token, email) {
   }
 
   let claimed = false
+  let passAlready = false
   if (wants.pass) {
     const claim = await claimPassSend(regId, email || (pass && pass.email) || '', token)
-    if (!claim || claim.sent !== true) return { sent: false, already: true, reason: 'already_sent' }
-    claimed = true
+    if (!claim || claim.sent !== true) {
+      // The pass went out once already. A receipt ticked at the same time still
+      // goes: refusing both would block a receipt the delegate has never had.
+      passAlready = true
+      const withoutPass = files.filter((f) => !/PASS/i.test(f.filename))
+      files.length = 0
+      files.push(...withoutPass)
+      if (!wants.receipt || files.length === 0) return { sent: false, already: true, reason: 'already_sent' }
+    } else {
+      claimed = true
+    }
   }
 
   const res = await fetch(PASS_MAIL, {
@@ -226,7 +236,7 @@ export async function mailDocuments(regId, wants, token, email) {
     }
     return { sent: false, reason: (body && body.error) || `http_${res.status}` }
   }
-  return { sent: true, to: body.to || email || '', count: files.length }
+  return { sent: true, to: body.to || email || '', count: files.length, passAlready }
 }
 
 /**

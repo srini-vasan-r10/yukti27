@@ -695,7 +695,9 @@ export default function AdminConsolePage() {
       const out = await mailDocuments(detail.reg_id, mailTicks, fresh.access_token, detail.email)
       if (out.sent) {
         setActionNotice(
-          `Mailed ${out.count === 2 ? 'the pass and the receipt' : mailTicks.pass ? 'the pass' : 'the receipt'} to ${out.to}.`,
+          out.passAlready
+            ? `Mailed the receipt to ${out.to}. The pass went out earlier and is never mailed twice.`
+            : `Mailed ${out.count === 2 ? 'the pass and the receipt' : mailTicks.pass ? 'the pass' : 'the receipt'} to ${out.to}.`,
         )
         setMailTicks({ receipt: false, pass: false })
         await refresh()
