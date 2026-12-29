@@ -21,6 +21,7 @@ import { fetchPassByCode, passUrl, startPassSend, checkInPass } from '../utils/p
 import { collectionHandles, collectionReport, saveHandle, setCurrentHandle } from '../utils/upiHandleService'
 import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminService'
 import { auditSummary, financeSummary, accountActivity } from '../utils/reportsService'
+import ConsoleVolunteerLogins from '../components/ConsoleVolunteerLogins'
 import { entriesCsv, financeCsv, collectionCsv, downloadCsv, isVoided } from '../utils/consoleExport'
 import { voidDocket, logExport, fetchConsoleAudit } from '../utils/consoleAuditService'
 import { EVENTS } from '../utils/eventsStore'
@@ -77,6 +78,7 @@ const TAB_TITLES = {
   handles: 'Collection handles',
   collections: 'Collections',
   accounts: 'Accounts',
+  volunteers: 'Volunteer logins',
   settings: 'Settings',
   eventlist: 'Event list',
   bell: 'Bell',
@@ -993,6 +995,7 @@ export default function AdminConsolePage() {
     { id: 'audit', show: rolesWith(CAN_AUDIT) },
     { id: 'finance', show: rolesWith(CAN_REPORTS) },
     { id: 'accounts', show: role?.role === 'super_admin' },
+    { id: 'volunteers', show: ['super_admin', 'president', 'vice_president'].includes(role?.role) },
     { id: 'settings', show: rolesWith(CAN_SETTINGS) },
     { id: 'eventlist', show: rolesWith(CAN_EVENTS) },
     { id: 'bell', show: rolesWith(CAN_EVENTS) },
@@ -2351,6 +2354,13 @@ export default function AdminConsolePage() {
       {activeTab === 'collections' && collectionsView}
       {activeTab === 'audit' && auditView}
       {activeTab === 'finance' && financeView}
+      {activeTab === 'volunteers' && (
+        <ConsoleVolunteerLogins
+          token={session?.access_token}
+          canEdit={role?.role === 'super_admin'}
+          onNotice={setNotice}
+        />
+      )}
       {activeTab === 'accounts' && accountsView}
       {activeTab === 'settings' && <ConsoleSettings session={session} />}
       {activeTab === 'eventlist' && <ConsoleEventList session={session} />}
