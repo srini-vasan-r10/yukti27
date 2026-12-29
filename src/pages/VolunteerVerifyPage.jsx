@@ -160,6 +160,10 @@ export default function VolunteerVerifyPage() {
     }
   })
   const [dutyPick, setDutyPick] = useState(IS_VERIFY_HOST ? 'payments' : 'entry')
+  // The counter the desk actually shows: the login's role wins over anything
+  // remembered on the device, and it is derived at render time so a race between
+  // the sign-in and the role can never leave a spot login on the gate desk.
+  const counter = dutyForRole(volunteerRole) || duty
   // The volunteer login's own role, once we know it. Empty for committee and
   // shared logins, which keep the counter picker.
   // The role is remembered with the session, so a reload lands on the right
@@ -563,7 +567,7 @@ export default function VolunteerVerifyPage() {
           <div>
             <div style={label}>YUKTI &rsquo;27 &middot; TSM Madurai</div>
             <h1 style={{ fontSize: '1.6rem', margin: '6px 0 2px', color: GOLD }}>
-              {tab === 'scan' ? COUNTER_TITLE[duty] || 'Gate scan' : 'Payments to check'}
+              {tab === 'scan' ? COUNTER_TITLE[counter] || 'Gate scan' : 'Payments to check'}
             </h1>
             <div style={{ color: '#b9aecb', fontSize: '0.84rem' }}>
               {tab === 'scan'
@@ -612,9 +616,9 @@ export default function VolunteerVerifyPage() {
         <div style={{ display: 'flex', gap: '8px', marginTop: '18px', flexWrap: 'wrap' }}>
           {(fullAccess
             ? [{ id: 'scan', text: 'Gate scan' }, { id: 'payments', text: 'Payments to check' }]
-            : duty === 'payments'
+            : counter === 'payments'
               ? [{ id: 'payments', text: 'Payments to check' }]
-              : [{ id: 'scan', text: duty ? `${duty.charAt(0).toUpperCase()}${duty.slice(1)} counter` : 'Gate scan' }]
+              : [{ id: 'scan', text: counter ? `${counter.charAt(0).toUpperCase()}${counter.slice(1)} counter` : 'Gate scan' }]
           ).map((t) => (
             <button
               key={t.id}
@@ -636,9 +640,9 @@ export default function VolunteerVerifyPage() {
           ))}
         </div>
 
-        {tab === 'scan' && duty === 'spot' && <SpotCounterDesk session={session} />}
+        {tab === 'scan' && counter === 'spot' && <SpotCounterDesk session={session} />}
 
-        {tab === 'scan' && duty !== 'spot' && <GateScanDesk session={session} who={who} duty={fullAccess ? '' : duty} />}
+        {tab === 'scan' && counter !== 'spot' && <GateScanDesk session={session} who={who} duty={fullAccess ? '' : counter} />}
 
         {tab === 'payments' && (
           <>
