@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { loadSession, ensureFreshSession, signOut, signIn, fetchMyRole, requestEmailCode, verifyEmailCode } from '../utils/supabaseAuth'
-import { startVolunteerDeskSession, forgetVolunteerSession, myVolunteerLogin } from '../utils/volunteerSession'
+import { startVolunteerDeskSession, forgetVolunteerSession, myVolunteerLogin, SESSION_ENDED } from '../utils/volunteerSession'
 import { recordDeskSignin } from '../utils/gateService'
 import fullAccessList from '../config/fullAccess.json'
 import GateScanDesk from '../components/GateScanDesk'
@@ -167,6 +167,22 @@ export default function VolunteerVerifyPage() {
   // and register number. The old shared Volunteer_N logins still do.
   const typedUsername = String(username || '').trim()
   const sharedLogin = otpSent || typedUsername.includes('@') || typedUsername === ''
+
+  // A login used on another device stops this desk: back to the sign-in screen,
+  // with the reason, instead of a button that silently does nothing.
+  useEffect(() => {
+    const onEnded = () => {
+      setSession(null)
+      setRole(null)
+      setVolunteerRole('')
+      setDuty('')
+      setTab('scan')
+      setError(SESSION_ENDED)
+      forgetVolunteerSession()
+    }
+    window.addEventListener('yk27:session-ended', onEnded)
+    return () => window.removeEventListener('yk27:session-ended', onEnded)
+  }, [])
 
   // The desk is its own page: the marketing header and footer would only get in
   // the way of a volunteer working through a queue.

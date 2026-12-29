@@ -100,5 +100,12 @@ export async function assertVolunteerSession(token) {
   const ok = await rpc('volunteer_session_ok', { p_username: held.username, p_session: held.session }, token)
   if (ok === true) return true
   write(null)
+  // The page listens for this and returns to the sign-in screen with the reason,
+  // so the desk does not just go quiet on the volunteer.
+  try {
+    window.dispatchEvent(new CustomEvent('yk27:session-ended'))
+  } catch {
+    /* no window (tests): the throw below is still the stop */
+  }
   throw new Error(SESSION_ENDED)
 }
