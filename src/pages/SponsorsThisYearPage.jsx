@@ -67,11 +67,32 @@ export default function SponsorsThisYearPage({ onBackToHome }) {
                   <div className="tile-ambient-glow" style={{ background: 'rgba(255,255,255,0.06)' }} />
                   <div className="marquee-tile-content">
                     <div className="marquee-tile-logo-frame">
-                      <img src={sp.logo_url} alt={sp.name} className="marquee-sponsor-img" loading="lazy" decoding="async" />
+                      {sp.logo_url ? (
+                        <img src={sp.logo_url} alt={sp.name} className="marquee-sponsor-img" loading="lazy" decoding="async" />
+                      ) : (
+                        <span className="marquee-sp-name" style={{ padding: '0 8px', textAlign: 'center' }}>{sp.name}</span>
+                      )}
                     </div>
                     <div className="marquee-tile-info">
                       <span className="marquee-sp-name">{sp.name}</span>
-                      {sp.partner_type ? <span className="marquee-sp-name" style={{ opacity: 0.6, fontSize: '0.72em' }}>{sp.partner_type}</span> : null}
+                      {sp.tier || sp.partner_type ? (
+                        <span
+                          className="mono"
+                          style={{
+                            display: 'inline-block',
+                            marginTop: '4px',
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            border: '1px solid rgba(245,215,127,0.45)',
+                            color: '#F5D77F',
+                            fontSize: '0.66rem',
+                            letterSpacing: '0.08em',
+                            textTransform: 'uppercase',
+                          }}
+                        >
+                          {sp.tier || sp.partner_type}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </div>
