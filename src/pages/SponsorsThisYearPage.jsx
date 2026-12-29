@@ -66,13 +66,13 @@ export default function SponsorsThisYearPage({ onBackToHome }) {
                 <div key={`${sp.id}-${idx}`} className="marquee-sponsor-tile">
                   <div className="tile-ambient-glow" style={{ background: 'rgba(255,255,255,0.06)' }} />
                   <div className="marquee-tile-content">
-                    <div className="marquee-tile-logo-frame">
-                      {sp.logo_url ? (
+                    {/* No logo yet: the tile carries the name and tier alone, which
+                        reads better than a white empty frame. */}
+                    {sp.logo_url ? (
+                      <div className="marquee-tile-logo-frame">
                         <img src={sp.logo_url} alt={sp.name} className="marquee-sponsor-img" loading="lazy" decoding="async" />
-                      ) : (
-                        <span className="marquee-sp-name" style={{ padding: '0 8px', textAlign: 'center' }}>{sp.name}</span>
-                      )}
-                    </div>
+                      </div>
+                    ) : null}
                     <div className="marquee-tile-info">
                       <span className="marquee-sp-name">{sp.name}</span>
                       {sp.tier || sp.partner_type ? (
