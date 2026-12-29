@@ -282,6 +282,9 @@ export default function AdminConsolePage() {
     return () => window.removeEventListener('popstate', onPop)
   }, [session, registrations])
   const [proofUrl, setProofUrl] = useState('')
+  // The nightly move deletes the Supabase object once the Drive copy is a day old;
+  // the picture then fails to load and the panel shows the Drive link instead.
+  const [proofGone, setProofGone] = useState(false)
   const [passPreview, setPassPreview] = useState(null)
   const [passLink, setPassLink] = useState('')
   const [driveLink, setDriveLink] = useState('')
@@ -649,6 +652,7 @@ export default function AdminConsolePage() {
     setVoidReason('')
     setVoidConfirm(false)
     setProofUrl('')
+    setProofGone(false)
     setPassPreview(null)
     setPassLink('')
     setActionError('')
@@ -2145,10 +2149,23 @@ export default function AdminConsolePage() {
           </div>
 
           <div style={{ marginTop: '12px' }}>
-            {proofUrl ? (
+            {proofUrl && !proofGone ? (
               <a href={proofUrl} target="_blank" rel="noreferrer">
-                <img src={proofUrl} alt="Payment screenshot" style={{ width: '100%', borderRadius: '12px', border: '1px solid rgba(197,155,60,0.35)' }} />
+                <img
+                  src={proofUrl}
+                  alt="Payment screenshot"
+                  onError={() => setProofGone(true)}
+                  style={{ width: '100%', borderRadius: '12px', border: '1px solid rgba(197,155,60,0.35)' }}
+                />
               </a>
+            ) : detail.proof_drive_url ? (
+              <div style={{ color: '#cbb9a0', fontSize: '0.84rem', lineHeight: 1.5 }}>
+                Screenshot archived to the committee&apos;s Drive
+                {detail.proof_archived_at ? ` on ${when(detail.proof_archived_at)}` : ''}.{' '}
+                <a href={detail.proof_drive_url} target="_blank" rel="noreferrer" style={{ color: '#C59B3C' }}>
+                  Open in Drive
+                </a>
+              </div>
             ) : (
               <div style={{ color: '#8d81a0', fontSize: '0.8rem' }}>
                 {detail.payment_proof_path

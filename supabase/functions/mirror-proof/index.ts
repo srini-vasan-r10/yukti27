@@ -1,5 +1,6 @@
-// The logic lives in handler.ts in this repo, imported remotely so the
-// dashboard editor only has to carry these three lines.
-import handler from 'https://raw.githubusercontent.com/srini-vasan-r10/yukti27/main/supabase/functions/mirror-proof/handler.ts?v=1'
+// Supabase's deploy API takes one file, so the deployed copy is handler.ts with
+// these two lines appended (see README.md here). Kept separate so the logic is
+// readable in the repo.
+import handler from './handler.ts'
 
 Deno.serve(handler)
