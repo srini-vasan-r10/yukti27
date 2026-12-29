@@ -7,6 +7,7 @@
  * day rule is enforced by the unique index rather than by this page.
  */
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
+import { assertVolunteerSession } from './volunteerSession'
 
 const REST = `${SUPABASE_URL}/rest/v1`
 
@@ -28,6 +29,9 @@ async function failMessage(res, fallback) {
 }
 
 const rpc = async (fn, body, token) => {
+  // One live session per volunteer login: a desk that was replaced stops here,
+  // before it can record anything.
+  await assertVolunteerSession(token)
   const res = await fetch(`${REST}/rpc/${fn}`, {
     method: 'POST',
     headers: authHeaders(token),

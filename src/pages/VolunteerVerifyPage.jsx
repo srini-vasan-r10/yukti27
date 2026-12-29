@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { loadSession, ensureFreshSession, signOut, signIn, fetchMyRole, requestEmailCode, verifyEmailCode } from '../utils/supabaseAuth'
+import { startVolunteerDeskSession, forgetVolunteerSession } from '../utils/volunteerSession'
 import { recordDeskSignin } from '../utils/gateService'
 import fullAccessList from '../config/fullAccess.json'
 import GateScanDesk from '../components/GateScanDesk'
@@ -39,6 +40,12 @@ const ALL_DUTIES = [
   { id: 'payments', text: 'Payments to check' },
 ]
 const dutiesFor = (full) => (full ? ALL_DUTIES : HOST_DUTIES)
+
+// A volunteer login carries one of four roles. The counter is not chosen on the
+// desk any more: the role decides it, so a food volunteer cannot open the gate.
+const DUTY_FOR_ROLE = { gate: 'entry', food: 'food', arena: 'arena', spot: 'spot' }
+const ROLE_TEXT = { gate: 'Gate entry', food: 'Food token', arena: 'Arena', spot: 'Spot registration' }
+const dutyForRole = (role) => DUTY_FOR_ROLE[String(role || '').toLowerCase()] || ''
 
 // Each host admits only its own kind of account. A desk login cannot work the
 // payment queue, and a verification login cannot open a scan counter.
@@ -144,6 +151,9 @@ export default function VolunteerVerifyPage() {
     }
   })
   const [dutyPick, setDutyPick] = useState(IS_VERIFY_HOST ? 'payments' : 'entry')
+  // The volunteer login's own role, once we know it. Empty for committee and
+  // shared logins, which keep the counter picker.
+  const [volunteerRole, setVolunteerRole] = useState('')
   const fullAccess = isFullAccess(session?.email || usernameToEmail(username))
 
   // The desk is its own page: the marketing header and footer would only get in
@@ -240,6 +250,9 @@ export default function VolunteerVerifyPage() {
         setSession(next)
         setRole(row.role)
         setPassword('')
+        // Mint this device's session: one live session per volunteer login.
+        const desk = await startVolunteerDeskSession(next.access_token, typed)
+        setVolunteerRole(desk?.role || '')
         const person = { name: myName.trim(), regno: myRegno.trim(), username: typed.toLowerCase() }
         setWho(person)
         try {
@@ -283,8 +296,21 @@ export default function VolunteerVerifyPage() {
   }
 
   useEffect(() => {
-    if (!session || !role || duty) return
-    const picked = dutyPick
+    if (!session || !role) return
+    const forced = dutyForRole(volunteerRole)
+    if (forced && forced !== duty) {
+      // A remembered counter from another login never wins over this role.
+      setDuty(forced)
+      setTab(forced === 'payments' ? 'payments' : 'scan')
+      try {
+        localStorage.setItem('yk27.desk.duty', forced)
+      } catch {
+        /* private mode */
+      }
+      return
+    }
+    if (duty) return
+    const picked = forced || dutyPick
     const finish = () => {
       startShift()
       setDuty(picked)
@@ -373,16 +399,25 @@ export default function VolunteerVerifyPage() {
           <p style={{ color: '#b9aecb', fontSize: '0.86rem', margin: '0 0 20px' }}>
             Volunteer sign-in. Scan passes at the gate, and approve the payments you have checked.
           </p>
-          <div style={{ ...label, marginTop: '4px', marginBottom: '6px' }}>Which counter are you on?</div>
-          <select
-            value={dutyPick}
-            onChange={(e) => setDutyPick(e.target.value)}
-            style={{ ...inputStyle, marginBottom: '12px' }}
-          >
-            {dutiesFor(isFullAccess(usernameToEmail(username))).map((d) => (
-              <option key={d.id} value={d.id}>{d.text}</option>
-            ))}
-          </select>
+          {volunteerRole ? (
+            <p style={{ color: '#b9aecb', fontSize: '0.86rem', margin: '4px 0 12px' }}>
+              Your counter: <strong style={{ color: GOLD }}>{ROLE_TEXT[volunteerRole] || volunteerRole}</strong>
+              {' '}· it is set by your login, so there is nothing to choose here.
+            </p>
+          ) : (
+            <>
+              <div style={{ ...label, marginTop: '4px', marginBottom: '6px' }}>Which counter are you on?</div>
+              <select
+                value={dutyPick}
+                onChange={(e) => setDutyPick(e.target.value)}
+                style={{ ...inputStyle, marginBottom: '12px' }}
+              >
+                {dutiesFor(isFullAccess(usernameToEmail(username))).map((d) => (
+                  <option key={d.id} value={d.id}>{d.text}</option>
+                ))}
+              </select>
+            </>
+          )}
           <input
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -469,6 +504,8 @@ export default function VolunteerVerifyPage() {
               type="button"
               onClick={async () => {
                 await signOut(session)
+                forgetVolunteerSession()
+                setVolunteerRole('')
                 setSession(null)
                 setRole(null)
                 setDuty('')
@@ -520,7 +557,17 @@ export default function VolunteerVerifyPage() {
           ))}
         </div>
 
-        {tab === 'scan' && <GateScanDesk session={session} who={who} duty={fullAccess ? '' : duty} />}
+        {tab === 'scan' && duty === 'spot' && (
+          <div style={{ ...CARD, padding: '18px', marginTop: '18px' }}>
+            <div style={{ ...label, marginBottom: '6px' }}>Spot registration</div>
+            <p style={{ color: '#cbb9a0', fontSize: '0.9rem', lineHeight: 1.6, margin: 0 }}>
+              Your login is the spot registration counter. Walk-in entries are taken at the spot counter in the
+              committee console; this desk stays shut for it so nothing is recorded twice.
+            </p>
+          </div>
+        )}
+
+        {tab === 'scan' && duty !== 'spot' && <GateScanDesk session={session} who={who} duty={fullAccess ? '' : duty} />}
 
         {tab === 'payments' && (
           <>
