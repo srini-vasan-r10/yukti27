@@ -253,9 +253,21 @@ export default function AdminConsolePage() {
 
   useEffect(() => {
     if (!session) return undefined
+    // The entry the console opened on is labelled, so a docket opened from it
+    // has somewhere to go back to.
+    try {
+      if (!window.history.state || window.history.state.console !== true) {
+        window.history.replaceState({ console: true, tab: 'registrations', detailRegId: null }, '')
+      }
+    } catch {
+      /* history refused: the console still works, only Back cannot undo it */
+    }
     const onPop = (event) => {
       const state = event.state
-      if (!state || state.console !== true) return
+      if (!state || state.console !== true) {
+        setDetail(null)
+        return
+      }
       setTab(state.tab || 'registrations')
       if (state.detailRegId) {
         const row = registrations.find((entry) => entry.reg_id === state.detailRegId)

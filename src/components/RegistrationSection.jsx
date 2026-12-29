@@ -177,9 +177,19 @@ export default function RegistrationSection({
   // Back from the details step returns to the arenas instead of leaving the
   // form. Nothing is unmounted, so every answer typed is still there.
   useEffect(() => {
+    // The entry the form opened on says "arenas", so the first push has
+    // something to come back to and Back never lands on an unlabelled entry.
+    try {
+      window.history.replaceState({ regStep: 'arenas' }, '')
+    } catch {
+      /* history refused: the step still works, only Back cannot undo it */
+    }
     const onPop = (event) => {
       const state = event.state
-      if (!state || !state.regStep) return
+      if (!state || !state.regStep) {
+        setScreen('arenas')
+        return
+      }
       setScreen(state.regStep === 'details' ? 'details' : 'arenas')
     }
     window.addEventListener('popstate', onPop)
