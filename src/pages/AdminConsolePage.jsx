@@ -17,7 +17,7 @@ import {
 import DelegatePassCard from '../components/DelegatePassCard'
 import { verifyPaymentRpc, proofSignedUrl, recordPayment, forwardProofToDrive, fetchPayments } from '../utils/paymentProofService'
 import { downloadPassPdf } from '../utils/passPdf'
-import { fetchPassByCode, passUrl, startPassSend, checkInPass } from '../utils/passService'
+import { fetchPassByCode, passUrl, startPassSend, checkInPass, mailDocuments } from '../utils/passService'
 import { collectionHandles, collectionReport, saveHandle, setCurrentHandle } from '../utils/upiHandleService'
 import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminService'
 import { auditSummary, financeSummary, accountActivity } from '../utils/reportsService'
@@ -337,6 +337,8 @@ export default function AdminConsolePage() {
   const [editForm, setEditForm] = useState(null)
   const [editBusy, setEditBusy] = useState(false)
   const [editError, setEditError] = useState('')
+  // What the one Send button will mail: the receipt, the pass, or both.
+  const [mailTicks, setMailTicks] = useState({ receipt: false, pass: false })
   const [voidConfirm, setVoidConfirm] = useState(false)
   const [exportBusy, setExportBusy] = useState('')
   const [finance, setFinance] = useState(null)
@@ -680,6 +682,35 @@ export default function AdminConsolePage() {
   const isVerified = (row) => {
     const status = String(row?.status || '').toLowerCase()
     return status.includes('verified') || status.includes('confirmed') || Boolean(row?.paid_at)
+  }
+
+  const sendTicked = async () => {
+    if (!detail) return
+    if (!mailTicks.receipt && !mailTicks.pass) return
+    setActionBusy('mail')
+    setActionError('')
+    setActionNotice('')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      const out = await mailDocuments(detail.reg_id, mailTicks, fresh.access_token, detail.email)
+      if (out.sent) {
+        setActionNotice(
+          `Mailed ${out.count === 2 ? 'the pass and the receipt' : mailTicks.pass ? 'the pass' : 'the receipt'} to ${out.to}.`,
+        )
+        setMailTicks({ receipt: false, pass: false })
+        await refresh()
+      } else {
+        setActionError(
+          out.reason === 'already_sent'
+            ? 'The pass was already mailed once; the database only lets it go once.'
+            : `The mail did not go (${out.reason}). Nothing was marked as sent.`,
+        )
+      }
+    } catch (err) {
+      setActionError(err.message)
+    } finally {
+      setActionBusy('')
+    }
   }
 
   const openEdit = (row) => {
@@ -2341,6 +2372,44 @@ export default function AdminConsolePage() {
               Already sent. A pass is never mailed twice for the same docket.
             </div>
           )}
+          {isVerified(detail) && (
+            <div style={{ borderTop: '1px solid rgba(197,155,60,0.25)', paddingTop: '12px', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#C59B3C', marginBottom: '8px' }}>
+                Mail to the delegate
+              </div>
+              {[
+                { key: 'receipt', label: 'Receipt' },
+                { key: 'pass', label: 'Pass' },
+              ].map((box) => (
+                <label key={box.key} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(mailTicks[box.key])}
+                    onChange={(e) => setMailTicks((prev) => ({ ...prev, [box.key]: e.target.checked }))}
+                    style={{ width: '18px', height: '18px', accentColor: '#C59B3C' }}
+                  />
+                  <span style={{ color: '#cbb9a0', fontSize: '0.86rem' }}>{box.label}</span>
+                </label>
+              ))}
+              <button
+                type="button"
+                style={{ ...ghostButton, width: '100%', marginTop: '8px' }}
+                disabled={actionBusy === 'mail' || (!mailTicks.receipt && !mailTicks.pass)}
+                onClick={sendTicked}
+              >
+                {actionBusy === 'mail'
+                  ? 'Mailing\u2026'
+                  : mailTicks.receipt && mailTicks.pass
+                    ? 'Send 2 mails'
+                    : mailTicks.pass
+                      ? 'Send the pass'
+                      : mailTicks.receipt
+                        ? 'Send the receipt'
+                        : 'Tick what to send'}
+              </button>
+            </div>
+          )}
+
           {isVerified(detail) && rolesWith(CAN_CHECK_IN) && (
             <button type="button" style={ghostButton} disabled={actionBusy !== ''} onClick={() => doCheckIn(detail)}>
               {detail.checked_in_at ? 'Checked in already' : 'Mark checked in at the desk'}

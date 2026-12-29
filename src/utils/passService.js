@@ -171,6 +171,65 @@ export async function startPassSend(regId, token, email) {
 }
 
 /**
+ * The console's one Send: the documents the operator ticked, in one mail.
+ *
+ * The pass PDF is drawn here as always; the receipt PDF comes from the receipt
+ * function so it carries the verified figures. The pass send is claimed only when
+ * the pass is ticked, and given back if the mail fails.
+ */
+export async function mailDocuments(regId, wants, token, email) {
+  if (!token) return { sent: false, reason: 'signed_out' }
+  if (!wants || (!wants.pass && !wants.receipt)) return { sent: false, reason: 'nothing_ticked' }
+
+  const files = []
+  let pass = null
+  if (wants.pass) {
+    pass = await issuePass(regId, token)
+    const pdf = await renderPassPdf(pass, await passUrl(pass.code || regId))
+    files.push({ filename: pdf.filename || `YUKTI27-PASS-${regId}.pdf`, base64: pdf.base64 })
+  }
+  if (wants.receipt) {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/receipt`, {
+      method: 'POST',
+      headers: authHeaders(token),
+      body: JSON.stringify({ reg_id: regId }),
+    })
+    if (!res.ok) return { sent: false, reason: 'receipt_failed' }
+    const buf = new Uint8Array(await res.arrayBuffer())
+    let binary = ''
+    for (let i = 0; i < buf.length; i += 0x8000) {
+      binary += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000))
+    }
+    files.push({ filename: `YUKTI27-RECEIPT-${regId}.pdf`, base64: btoa(binary) })
+  }
+
+  let claimed = false
+  if (wants.pass) {
+    const claim = await claimPassSend(regId, email || (pass && pass.email) || '', token)
+    if (!claim || claim.sent !== true) return { sent: false, already: true, reason: 'already_sent' }
+    claimed = true
+  }
+
+  const res = await fetch(PASS_MAIL, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ reg_id: regId, files, kind: wants.receipt && !wants.pass ? 'receipt' : 'mixed' }),
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!(res.ok && body && body.sent === true)) {
+    if (claimed) {
+      try {
+        await releasePassSend(regId, token)
+      } catch {
+        /* the operator can retry */
+      }
+    }
+    return { sent: false, reason: (body && body.error) || `http_${res.status}` }
+  }
+  return { sent: true, to: body.to || email || '', count: files.length }
+}
+
+/**
  * Verify-then-send in one press, waiting for the mail to leave. Kept for callers
  * that want the finished answer rather than the immediate one.
  */
