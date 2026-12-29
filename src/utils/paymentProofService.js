@@ -163,11 +163,11 @@ export async function uploadProof({ file, regId, email, token }) {
 }
 
 /** Ties the uploaded screenshot to the delegate's own docket. */
-export async function attachProof({ regId, path, token }) {
+export async function attachProof({ regId, path, utr = '', token }) {
   const res = await fetch(`${REST}/rpc/attach_payment_proof`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ p_reg_id: regId, p_path: path }),
+    body: JSON.stringify({ p_reg_id: regId, p_path: path, p_utr: utr || null }),
   })
   if (!res.ok) throw new Error(await failMessage(res, 'Could not attach the payment proof'))
   return res.json()

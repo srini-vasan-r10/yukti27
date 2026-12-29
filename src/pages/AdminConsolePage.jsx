@@ -443,7 +443,7 @@ export default function AdminConsolePage() {
     const needle = query.trim().toLowerCase()
     if (!needle) return liveRows
     return liveRows.filter((row) =>
-      [row.reg_id, row.lead_name, row.email, row.college, row.event_title, row.team_name, row.phone, row.transaction_ref, row.status]
+      [row.reg_id, row.lead_name, row.email, row.college, row.event_title, row.team_name, row.phone, row.transaction_ref, row.utr, row.status]
         .filter(Boolean)
         .join(' ')
         .toLowerCase()
@@ -1038,7 +1038,7 @@ export default function AdminConsolePage() {
         </div>
       )}
       <div style={{ flex: 1, minWidth: '220px' }}>
-        <input style={{ ...input, height: '100%' }} placeholder="Search name, docket, event, college, reference" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input style={{ ...input, height: '100%' }} placeholder="Search name, docket, event, college, reference, UTR" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
     </div>
   )
@@ -2034,6 +2034,11 @@ export default function AdminConsolePage() {
             <div>
               <div style={{ fontSize: '1rem' }}>{detail.lead_name}</div>
               <div style={{ color: '#cbb9a0', fontSize: '0.82rem' }}>{detail.college}{detail.academic_year ? ` \u00b7 ${detail.academic_year}` : ''}</div>
+              {showTotals && (
+                <div style={{ fontSize: '0.78rem', marginTop: '2px', color: detail.utr ? '#3ddc84' : '#e8a1a1' }}>
+                  {detail.utr ? `UTR ${detail.utr}` : 'No UTR recorded for this docket'}
+                </div>
+              )}
               {[detail.level, detail.stream, detail.course].filter(Boolean).length > 0 && (
                 <div style={{ color: '#8d81a0', fontSize: '0.78rem' }}>
                   {[detail.level, detail.stream, detail.course].filter(Boolean).join(' \u00b7 ')}

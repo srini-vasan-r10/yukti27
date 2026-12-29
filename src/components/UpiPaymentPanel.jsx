@@ -69,6 +69,25 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
     return buildUpiUri({ vpa: upiHandle, amount, note: regId, payee: payee || 'YUKTI 27 TSM' })
   }, [upiHandle, code, amount, payee, regId])
 
+  // The UTR is read off the screenshot in the background, with no field for the
+  // delegate to fill. It is a convenience for the committee, never a gate: a
+  // read that fails or times out sends the proof with no UTR, exactly as today.
+  const [utrRead, setUtrRead] = useState({ state: 'idle', value: '' })
+
+  const readUtr = async (picked) => {
+    if (!picked || !canReadUtr(picked)) {
+      setUtrRead({ state: 'idle', value: '' })
+      return
+    }
+    setUtrRead({ state: 'reading', value: '' })
+    try {
+      const found = await readUtrFromImage(picked)
+      setUtrRead({ state: found && found.value ? 'found' : 'none', value: (found && found.value) || '' })
+    } catch {
+      setUtrRead({ state: 'none', value: '' })
+    }
+  }
+
   const pickFile = (event) => {
     const picked = event.target.files && event.target.files[0]
     setError('')
@@ -82,6 +101,7 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
       return
     }
     setFile(picked)
+    readUtr(picked)
   }
 
   const submit = async (event) => {
@@ -91,11 +111,22 @@ export default function UpiPaymentPanel({ regId, amount, email, session, onDone,
 
     setBusy(true)
     try {
+      // A read that is still running gets a few seconds to finish, so a delegate
+      // who picks the file and presses send at once still carries the UTR. It
+      // never blocks the proof: past the wait the proof goes without it.
+      if (utrRead.state === 'reading') {
+        const deadline = Date.now() + 6000
+        while (utrRead.state === 'reading' && Date.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, 250))
+        }
+      }
       const fresh = (await ensureFreshSession(session)) || session
       const token = fresh?.access_token
       if (!token) throw new Error('Your session expired. Sign in again and open this reference.')
       const path = await uploadProof({ file, regId, email: email || fresh.email, token })
-      await attachProof({ regId, path, token })
+      // Whatever the reader found goes with the proof. Blank when it found
+      // nothing, which the console shows plainly rather than guessing.
+      await attachProof({ regId, path, utr: utrRead.value || '', token })
       if (onDone) onDone({ status: 'Payment Submitted', code })
     } catch (err) {
       setError(err.message || 'Could not send the payment proof.')
