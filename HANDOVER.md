@@ -237,3 +237,48 @@ Still to do, in order:
   expires_at, email, fullName, phone, college} before loading `/register`.
 - Cancel any test docket afterwards: `POST /rest/v1/rpc/cancel_pending_docket`
   `{"p_reg_id": "..."}` with the delegate's access token.
+
+### Volunteer logins (next run, his ask of 29 Dec)
+
+The desk cannot be used today because nothing creates a volunteer account: the
+only sign-in is an email plus an emailed code, and no path makes that account.
+What he asked for:
+
+- A tab in the super-admin console to create a volunteer login: username,
+  password the super admin sets, and the volunteer's role, all in one form.
+- He can read that password again later, even after the volunteer changes it, so
+  the volunteer's own change must write into the same reversible store.
+- Four roles, picked at creation: gate entry, food token, arena entry, spot
+  registration. Only the super admin changes a role afterwards. The President and
+  Vice President see the list and the roles, and change nothing.
+- One live session per volunteer login: a second sign-in ends the first.
+- The desk knows the volunteer's role when they sign in and lets them do exactly
+  that job.
+
+Design to build on (decisions still open are marked):
+
+1. `volunteer_logins(id, username unique, password_plain, role, active,
+   created_by, created_at, updated_at, session_id, session_started_at)`, RLS on,
+   no policies: only the SECURITY DEFINER functions below touch it. The password
+   is readable by design, so it is stored as typed, never hashed; the table is
+   never exposed to anon or authenticated through PostgREST.
+2. `create_volunteer_login(username, password, role)` and
+   `set_volunteer_password(username, password)` and `set_volunteer_role(...)`:
+   each refuses unless `public.is_super_admin()`.
+3. `volunteer_list()`: super admin, President and Vice President; returns username,
+   role, active, created_at, and the password only to the super admin.
+4. Sign-in: the open question is how the session is minted. Two routes:
+   (a) give each volunteer a real Supabase auth user and have the RPC set its
+       password, then the desk signs in with username -> that email + password.
+       Clean sessions and RLS for free, but a second auth user per volunteer and
+       the password has to be mirrored into `password_plain` anyway.
+   (b) a custom `volunteer_login(username, password)` RPC returning a short-lived
+       token the desk keeps, with the role inside it, and every desk function
+       taking that token. No Supabase auth at all, but the desk's RLS assumptions
+       have to be replaced by checks inside each function.
+   (a) is less work and keeps the desk's existing role checks working; (b) is the
+   only way to get "one live session" without fighting Supabase's token lifetime.
+   Decide with him before building.
+5. One live session: store `session_id` on the row, put it in the token (a claim
+   for (a), the row itself for (b)), and refuse any request whose session id is
+   not the current one. Signing in again overwrites it, which ends the old one.
