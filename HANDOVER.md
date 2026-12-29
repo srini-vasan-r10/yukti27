@@ -175,6 +175,39 @@ run wrote. This needs the edge function deployed and the migration run first, so
 
 ---
 
+## 6b. The volunteer desk, as of 29 December evening
+
+Live on main `93f4b67`:
+
+- **Sign-in.** A volunteer signs in with the username and password the committee
+  issued, on `/yk27-check-4b8e1d`. The address is `<username>@volunteers.yuktitsm.com`
+  (the console creates accounts on that domain); the desk also tries
+  `@volunteers.yuktitsm.local` for the older shared logins made by hand. Mailed-code
+  sign-in still works for committee addresses. A personal login is not asked for a
+  name and register number; the record takes the login name.
+- **One live session per login.** Signing in mints `session_id` on the
+  `volunteer_logins` row (`volunteer_start_session`). Every desk call checks it
+  first (`volunteer_session_ok`, inside `src/utils/gateService.js`), and when it
+  fails the desk raises `yk27:session-ended`, drops the session and returns to the
+  sign-in screen with the reason. A second sign-in therefore stops the first phone.
+- **The counter is the login's role.** `gate` -> gate entry, `food` -> food token,
+  `arena` -> arena, `spot` -> spot registration. The picker is gone for volunteers
+  and the heading follows the counter. Enforced in the database too:
+  `volunteer_role_allows('gate'|'food'|'arena'|'spot')` is checked inside
+  `record_gate_entry`, `issue_food_token` and `record_arena_entry`.
+- **Who counts as a volunteer.** `is_volunteer()` now includes an active row in
+  `volunteer_logins`, not only `public.roles` and the full-access list.
+- **A cancelled or voided docket is not a paid pass.** `docket_is_paid()` treats
+  both as unpaid and `record_arena_entry` uses it, so a docket cancelled after its
+  money came in (paid_at stays set) cannot walk through the gate or into an arena.
+
+Still open: **the spot registration screen** (role `spot` currently sees a line
+saying the spot counter is taken in the console). The planned shape: look a walk-in
+up by phone or email with a duplicate check, pick arenas with their fee, file the
+docket as `Payment Submitted` through `submit_registration` so the console verifies
+the money and issues the pass; no volunteer marks money collected. Waiting on the
+owner: cash at the counter or UPI only, and who confirms it.
+
 ## 7. Queue after the 29 December changes (profile, team name)
 
 Live as of main `52a1dd4`: the profile step is four narrowing dropdowns (Level ->
