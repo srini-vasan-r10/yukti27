@@ -10,6 +10,8 @@
 import React, { useEffect, useState } from 'react'
 import RegistrationSection from '../components/RegistrationSection'
 import UpiPaymentPanel from '../components/UpiPaymentPanel'
+import QuotationRequestPanel from '../components/QuotationRequestPanel'
+import { needsQuotation } from '../utils/quotation'
 import {
   signOut,
   loadSession,
@@ -620,7 +622,9 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                           ? 'Close payment'
                           : String(row.status || '').toLowerCase().includes('submitted')
                             ? 'Send the proof again'
-                            : `Pay \u20b9${Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')} and send the proof`}
+                            : needsQuotation(row.total_amount ?? row.payable_amount ?? 0)
+                              ? `Ask the committee to quote \u20b9${Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')}`
+                              : `Pay \u20b9${Number(row.total_amount ?? row.payable_amount ?? 0).toLocaleString('en-IN')} and send the proof`}
                       </button>
                       <button type="button" className="btn ghost" onClick={() => startEdit(row)}>
                         {row.payment_proof_path ? 'Edit team or details' : 'Resume this docket'}
@@ -648,6 +652,17 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                   )}
                   {payRow === row.reg_id && (
                     <div style={{ marginTop: '14px' }}>
+                      {needsQuotation(row.total_amount ?? row.payable_amount ?? 0) ? (
+                        <QuotationRequestPanel
+                          regId={row.reg_id}
+                          amount={Number(row.total_amount ?? row.payable_amount ?? 0)}
+                          items={row.items}
+                          email={row.email || session.email}
+                          session={session}
+                          onEdit={() => { setPayRow(null); startEdit(row) }}
+                          onBack={() => setPayRow(null)}
+                        />
+                      ) : (
                       <UpiPaymentPanel
                         regId={row.reg_id}
                         amount={Number(row.total_amount ?? row.payable_amount ?? 0)}
@@ -663,6 +678,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                         onEdit={() => { setPayRow(null); startEdit(row) }}
                         onBack={() => setPayRow(null)}
                       />
+                      )}
                     </div>
                   )}
                   {videoEventsOn(row.items)

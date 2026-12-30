@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import ReceiptModal from './ReceiptModal'
 import UpiPaymentPanel from './UpiPaymentPanel'
+import QuotationRequestPanel from './QuotationRequestPanel'
+import { needsQuotation, QUOTATION_LIMIT } from '../utils/quotation'
 import { suggestUniqueTeamName } from '../utils/teamNameGenerator'
 import { submitToGoogleSheets } from '../utils/googleSheetsService'
 import { submitToPostgres } from '../utils/postgresService'
@@ -295,6 +297,9 @@ export default function RegistrationSection({
   )
 
   const razorpayReady = isRazorpayConfigured()
+  // Above ₹2,000 the committee quotes the entry by hand. The site never charges
+  // that total: the pay button becomes a mail button at the payment step.
+  const overQuotationLine = needsQuotation(total)
 
   // Development only: ?closed=1 taps the closed hackathon card and brings the
   // register section into frame, so the refusal can be captured as it happens.
@@ -590,9 +595,11 @@ export default function RegistrationSection({
     submitToGoogleSheets(pending)
     if (editRegId && onDocketEdited) onDocketEdited()
 
-    if (!razorpayReady) {
-      // The docket is written. The delegate now pays: UPI QR with their code,
-      // then a screenshot, which a human verifies.
+    if (!razorpayReady || overQuotationLine) {
+      // The docket is written. Below the quotation line the delegate now pays:
+      // UPI QR with their code, then a screenshot, which a human verifies.
+      // Above it the payment step asks the committee for a quotation instead,
+      // so no order is ever opened for a total the site does not take.
       setResult(pending)
       setPhase('pay')
       return
@@ -789,6 +796,21 @@ export default function RegistrationSection({
       <section className="section reg-section" id="register">
         <div className="reg-wrap">
           <RegStepper step={3} />
+          {needsQuotation(result.payableAmount) ? (
+            <QuotationRequestPanel
+              regId={result.regId}
+              amount={result.payableAmount}
+              items={result.items}
+              email={result.email}
+              session={delegate}
+              onEdit={() => {
+                setEditRegId(result.regId)
+                setError('')
+                setPhase('form')
+              }}
+              onBack={() => setPhase('done')}
+            />
+          ) : (
           <UpiPaymentPanel
             regId={result.regId}
             amount={result.payableAmount}
@@ -810,6 +832,7 @@ export default function RegistrationSection({
             }}
             onBack={() => setPhase('done')}
           />
+          )}
         </div>
       </section>
     )
@@ -1219,9 +1242,11 @@ export default function RegistrationSection({
                       ? 'Saving your docket'
                       : editRegId
                         ? `Update docket and continue \u00b7 ${formatRupees(total)}`
-                        : razorpayReady
-                          ? `Next: pay ${formatRupees(total)}`
-                          : `Next: payment \u00b7 ${formatRupees(total)}`}
+                        : overQuotationLine
+                          ? `Next: request a quotation \u00b7 ${formatRupees(total)}`
+                          : razorpayReady
+                            ? `Next: pay ${formatRupees(total)}`
+                            : `Next: payment \u00b7 ${formatRupees(total)}`}
                   </button>
                   <button
                     type="button"
@@ -1246,9 +1271,11 @@ export default function RegistrationSection({
               )}
 
               <p className="reg-fineprint">
-                {razorpayReady
-                  ? 'Payment runs through Razorpay. Your docket is saved first, so a dropped payment never loses your seats.'
-                  : 'Your docket is saved first, then you pay by UPI QR with a code we give you. A committee member verifies the payment, and the pass then shows in your account: download it as a PDF, or ask for it by mail.'}
+                {overQuotationLine
+                  ? `Your total is above ${formatRupees(QUOTATION_LIMIT)}, so the committee quotes it by hand. Your docket is saved first, then the payment step mails them your arenas, their fees and the total; they reply with the quotation and how to pay.`
+                  : razorpayReady
+                    ? 'Payment runs through Razorpay. Your docket is saved first, so a dropped payment never loses your seats.'
+                    : 'Your docket is saved first, then you pay by UPI QR with a code we give you. A committee member verifies the payment, and the pass then shows in your account: download it as a PDF, or ask for it by mail.'}
               </p>
               <p className="reg-fineprint">
                 {hackathonOnly
