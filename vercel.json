@@ -79,6 +79,14 @@
   ],
   "rewrites": [
     {
+      "source": "/explore-madurai",
+      "destination": "/"
+    },
+    {
+      "source": "/explore-madurai/",
+      "destination": "/"
+    },
+    {
       "source": "/sponsors-2027",
       "destination": "/"
     },
