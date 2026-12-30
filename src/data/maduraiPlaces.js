@@ -159,7 +159,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 16,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Meenakshi%20Amman%20Temple%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJh2nkYYTFADsRA2co5RxiNPE",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/An_aerial_view_of_Madurai_city_from_atop_of_Meenakshi_Amman_temple.jpg/3840px-An_aerial_view_of_Madurai_city_from_atop_of_Meenakshi_Amman_temple.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "/madurai/meenakshi-amman-temple.webp",
+    "image_alt": "Meenakshi Amman Temple in Madurai, Madurai main, around the temple tank",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:An_aerial_view_of_Madurai_city_from_atop_of_Meenakshi_Amman_temple.jpg",
+      "author": "எஸ்ஸார்",
+      "license": "CC BY 3.0"
+    }
   },
   {
     "id": 12,
@@ -173,7 +180,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 14,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Koodal%20Azhagar%20Temple%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJUZYrS4DFADsRZgiZpxfy9-o",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Koodalazhagar_%2813%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "/madurai/koodal-azhagar-temple.webp",
+    "image_alt": "Koodal Azhagar Temple in Madurai, Near Periyar bus stand, Koodal Alagar Perumal Koil Street",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Koodalazhagar_(13).jpg",
+      "author": "Ssriram mt",
+      "license": "CC BY-SA 4.0"
+    }
   },
   {
     "id": 13,
@@ -187,7 +201,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 37,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Kallazhagar%20Temple%2C%20Alagar%20Kovil%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJ5cLP5Tm_ADsRDrhEhSPz0I0",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/b/b5/AzhagarKovil_Madurai.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "/madurai/kallazhagar-temple-alagar-kovil.webp",
+    "image_alt": "Kallazhagar Temple, Alagar Kovil in Madurai, Alagarkovil, Melur road, at the foot of the Alagar hills",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:AzhagarKovil_Madurai.JPG",
+      "author": "TAMIZHU",
+      "license": "CC BY-SA 3.0"
+    }
   },
   {
     "id": 14,
@@ -201,7 +222,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Thirumalai%20Nayakkar%20Mahal%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJK_vuDZ3FADsRCUsHhxe4OdA",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Madurai_Nayak_Palace_Collage.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "/madurai/thirumalai-nayakkar-mahal.webp",
+    "image_alt": "Thirumalai Nayakkar Mahal in Madurai, Madurai main, South Car Street",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Madurai_Nayak_Palace_Collage.jpg",
+      "author": "எஸ்ஸார்",
+      "license": "CC BY-SA 3.0"
+    }
   },
   {
     "id": 15,
@@ -215,7 +243,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 17,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Vandiyur%20Mariamman%20Teppakulam%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJzVPM9wbFADsR9_XEBftZUqY",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Vandiyur_Mariamman_Temple_34.jpg/3840px-Vandiyur_Mariamman_Temple_34.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "/madurai/vandiyur-mariamman-teppakulam.webp",
+    "image_alt": "Vandiyur Mariamman Teppakulam in Madurai, Vandiyur, Kamarajar Salai",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Vandiyur_Mariamman_Temple_34.jpg",
+      "author": "Saurabh Sharan",
+      "license": "CC BY-SA 3.0"
+    }
   },
   {
     "id": 16,
@@ -229,7 +264,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 19,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Gandhi%20Memorial%20Museum%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJbQvbHLzFADsRh3MOwOrofDw",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Gandhi_Memorial_Museum.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "/madurai/gandhi-memorial-museum.webp",
+    "image_alt": "Gandhi Memorial Museum in Madurai, Tamukkam, Alwarpuram",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Gandhi_Memorial_Museum.jpg",
+      "author": "Karthikeyan Balasundaram",
+      "license": "CC0"
+    }
   },
   {
     "id": 17,
@@ -243,7 +285,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 16,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Samanar%20Hills%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJ-_hi5u3OADsR4qZH98sX6gw",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/10th_century_Samanar_Malai_Jain_monuments%2C_Madurai_district%2C_Tamil_Nadu_India_-_01.jpg/3840px-10th_century_Samanar_Malai_Jain_monuments%2C_Madurai_district%2C_Tamil_Nadu_India_-_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "/madurai/samanar-hills.webp",
+    "image_alt": "Samanar Hills in Madurai, Keelakuyilkudi, Nagamalai",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:10th_century_Samanar_Malai_Jain_monuments,_Madurai_district,_Tamil_Nadu_India_-_01.jpg",
+      "author": "Ms Sarah Welch",
+      "license": "CC0"
+    }
   },
   {
     "id": 18,
@@ -299,7 +348,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 13,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=St.%20Mary%27s%20Cathedral%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/ST.MARY%27S_CATHEDRAL_MAIN_ALTAR_VIEW.jpg/3840px-ST.MARY%27S_CATHEDRAL_MAIN_ALTAR_VIEW.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "/madurai/st-mary-s-cathedral.webp",
+    "image_alt": "St. Mary's Cathedral in Madurai, Keela Veli Street, near the east gate",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:ST.MARY%27S_CATHEDRAL_MAIN_ALTAR_VIEW.jpg",
+      "author": "Mamichaelraj",
+      "license": "CC BY-SA 4.0"
+    }
   },
   {
     "id": 22,
@@ -313,7 +369,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 13,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Kazimar%20Big%20Mosque%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://upload.wikimedia.org/wikipedia/commons/9/94/Kazimarbigmosque.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "/madurai/kazimar-big-mosque.webp",
+    "image_alt": "Kazimar Big Mosque in Madurai, Kazimar Street, near Periyar",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Kazimarbigmosque.JPG",
+      "author": "Wasifwasif (talk)",
+      "license": "Public domain"
+    }
   },
   {
     "id": 23,
@@ -341,7 +404,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 29,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Yanaimalai%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Yanaimalai_from_samanar_hills.jpg/3840px-Yanaimalai_from_samanar_hills.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "/madurai/yanaimalai.webp",
+    "image_alt": "Yanaimalai in Madurai, Yanaimalai, Othakadai, north-east of the city",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Yanaimalai_from_samanar_hills.jpg",
+      "author": "Karthik Easvur",
+      "license": "CC BY-SA 4.0"
+    }
   },
   {
     "id": 25,
@@ -453,7 +523,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 163,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Kodaikanal%2C%20Kodaikanal%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Boating_in_Kodaikanal_Lake_with_Mist.jpg/3840px-Boating_in_Kodaikanal_Lake_with_Mist.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "/madurai/kodaikanal.webp",
+    "image_alt": "Kodaikanal in Madurai, Dindigul district",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Boating_in_Kodaikanal_Lake_with_Mist.jpg",
+      "author": "KARTY JazZ",
+      "license": "CC BY-SA 4.0"
+    }
   },
   {
     "id": 33,
@@ -467,7 +544,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 111,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Palani%2C%20Palani%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://upload.wikimedia.org/wikipedia/commons/0/06/Palani_Montage.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "/madurai/palani.webp",
+    "image_alt": "Palani in Madurai, Dindigul district",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Palani_Montage.png",
+      "author": "Adityamadhav83",
+      "license": "CC BY-SA 3.0"
+    }
   },
   {
     "id": 34,
@@ -481,7 +565,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 134,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Srirangam%20%28Trichy%29%2C%20Srirangam%2C%20Trichy%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Aerial_view_of_Sri_Rangam_temple_near_Tiruchirapalli_1.jpg/3840px-Aerial_view_of_Sri_Rangam_temple_near_Tiruchirapalli_1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "/madurai/srirangam-trichy.webp",
+    "image_alt": "Srirangam (Trichy) in Madurai, Srirangam, Tiruchirappalli",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Sri_Rangam_temple_near_Tiruchirapalli_1.jpg",
+      "author": "IM3847",
+      "license": "CC BY-SA 4.0"
+    }
   },
   {
     "id": 35,
@@ -495,7 +586,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 183,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Rameswaram%2C%20Rameswaram%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Rameswaram_Morning.jpg/3840px-Rameswaram_Morning.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "/madurai/rameswaram.webp",
+    "image_alt": "Rameswaram in Madurai, Ramanathapuram district",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Rameswaram_Morning.jpg",
+      "author": "Prasanth C7",
+      "license": "CC0"
+    }
   },
   {
     "id": 36,
@@ -509,7 +607,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 149,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Thanjavur%2C%20Thanjavur%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Thanjavur_2.jpg/3840px-Thanjavur_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "/madurai/thanjavur.webp",
+    "image_alt": "Thanjavur in Madurai, Thanjavur district",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Thanjavur_2.jpg",
+      "author": "Arun2117dts\n5",
+      "license": "CC BY-SA 4.0"
+    }
   },
   {
     "id": 37,
@@ -523,7 +628,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 78,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Vaigai%20Dam%2C%20Vaigai%20Dam%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://upload.wikimedia.org/wikipedia/commons/3/35/Vaigai_Dam_full_view.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "/madurai/vaigai-dam.webp",
+    "image_alt": "Vaigai Dam in Madurai, Andipatti, Theni district",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Vaigai_Dam_full_view.jpg",
+      "author": "Lakshmichandrakanth",
+      "license": "CC BY-SA 4.0"
+    }
   },
   {
     "id": 38,
@@ -537,7 +649,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 39,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Kutladampatti%20Falls%2C%20Kutladampatti%20Falls%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Kutladampatti_Waterfalls%2C_Vadipatti_Madurai.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "/madurai/kutladampatti-falls.webp",
+    "image_alt": "Kutladampatti Falls in Madurai, Vadipatti, north-west of Madurai",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Kutladampatti_Waterfalls,_Vadipatti_Madurai.jpg",
+      "author": "எஸ்ஸார்",
+      "license": "CC BY-SA 3.0"
+    }
   },
   {
     "id": 39,
@@ -551,7 +670,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 137,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Suruli%20Falls%2C%20Suruli%20Falls%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://upload.wikimedia.org/wikipedia/commons/5/5a/Suruli_Falls.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "/madurai/suruli-falls.webp",
+    "image_alt": "Suruli Falls in Madurai, Uthamapalayam, Theni district",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Suruli_Falls.jpg",
+      "author": "Mprabaharan",
+      "license": "Public domain"
+    }
   },
   {
     "id": 40,
@@ -579,7 +705,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 22,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Athisayam%20Theme%20Park%2C%20Athisayam%20Paravai%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Athisayam_park_madurai.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "/madurai/athisayam-theme-park.webp",
+    "image_alt": "Athisayam Theme Park in Madurai, Paravai, Dindigul main road",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Athisayam_park_madurai.jpg",
+      "author": "TAMIZHU",
+      "license": "CC BY-SA 3.0"
+    }
   }
 ]
 

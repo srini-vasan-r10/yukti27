@@ -104,6 +104,10 @@ export default function ExploreMaduraiPage() {
         .madurai-meta b { color: #cbb9a0; font-weight: 600; }
         .madurai-map { margin-top: auto; padding-top: 10px; font-size: 0.8rem; color: #F5D77F; text-decoration: none; }
         .madurai-map:hover { text-decoration: underline; }
+        .madurai-credit { font-size: 0.68rem; color: #7c8aa0; line-height: 1.4; }
+        .madurai-credit a { color: #9aa8bd; text-decoration: none; }
+        .madurai-credit a:hover { text-decoration: underline; color: #F5D77F; }
+        .madurai-media img { background: #1a0d22; }
         @media (max-width: 640px) {
           .madurai-page { padding-top: 96px; }
           .madurai-grid { grid-template-columns: 1fr; }
@@ -150,11 +154,19 @@ export default function ExploreMaduraiPage() {
         </div>
 
         <div className="madurai-grid">
-          {shown.map((place) => (
+          {shown.map((place, index) => (
             <article className="madurai-card" key={place.id}>
               <div className="madurai-media">
                 {place.image ? (
-                  <img src={place.image} alt={place.name} loading="lazy" />
+                  <img
+                    src={place.image}
+                    alt={place.image_alt || place.name}
+                    width={1000}
+                    height={625}
+                    loading={index < 3 ? 'eager' : 'lazy'}
+                    fetchpriority={index < 3 ? 'high' : 'auto'}
+                    decoding="async"
+                  />
                 ) : (
                   <div
                     className="madurai-tile"
@@ -191,6 +203,21 @@ export default function ExploreMaduraiPage() {
                   <a className="madurai-map" href={place.maps_url} target="_blank" rel="noreferrer">
                     Open in Maps &rarr;
                   </a>
+                )}
+                {place.image && place.image_credit && (
+                  <div className="madurai-credit">
+                    Photo:{' '}
+                    {place.image_credit.page ? (
+                      <a href={place.image_credit.page} target="_blank" rel="noreferrer">
+                        {place.image_credit.author || place.image_credit.source}
+                      </a>
+                    ) : (
+                      place.image_credit.author || place.image_credit.source
+                    )}
+                    {place.image_credit.license ? ` \u00b7 ${place.image_credit.license}` : ''}
+                    {' \u00b7 '}
+                    {place.image_credit.source}
+                  </div>
                 )}
               </div>
             </article>
