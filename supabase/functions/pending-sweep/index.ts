@@ -11,8 +11,12 @@
  * asks for it and sends the mail, so nothing can be swept without a mail going
  * out in the same run.
  *
- * Above Rs 2,000 a docket waits on the committee's quotation, so those are left
- * alone until site_config.sweep_quotation_dockets is set to 'true'.
+ * The window depends on the docket: twelve hours for one at or below Rs 2,000,
+ * forty-eight for one above it, because that docket was waiting on the
+ * committee's quotation rather than on its own payment. Both windows are
+ * site_config keys (sweep_hours_under_2000, sweep_hours_over_2000) and the rule
+ * itself - including which window applies - lives in
+ * public.sweep_stale_pending_dockets().
  *
  * Deployed as this one file; uses the RESEND_API_KEY secret already set for
  * pass-mail.
@@ -62,6 +66,44 @@ function removedHtml(docket: Record<string, unknown>) {
 <p style="font-size:13px;color:#52525b;border-top:1px solid #ece7dc;padding-top:12px;margin-top:18px"><strong>If you did pay</strong> - for example you paid by UPI and never sent the screenshot - reply to this mail with the screenshot and the committee will sort it out. Do not pay twice.</p>
 <p style="font-size:11px;color:#71717a">Reference ${esc(regId)} &middot; ${esc(amount)} &middot; YUKTI &rsquo;27, TSM Madurai, 28&ndash;30 January 2027.</p>
 </div>`
+}
+
+function closedHtml(docket: Record<string, unknown>) {
+  const name = text(docket.name) || 'delegate'
+  const regId = text(docket.reg_id)
+  const hours = text(docket.hours) || '48'
+  const amount = rupees(docket.amount)
+  const team = text(docket.team_name)
+  return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:22px;background:#ffffff">
+<div style="font-family:Georgia,serif;font-size:19px;color:#1f0e2c">YUKTI &rsquo;27</div>
+<p style="font-size:14px;color:#3f3f46">Hello ${esc(name)},</p>
+<p style="font-size:14px;color:#3f3f46">Your registration <strong>${esc(regId)}</strong> came to ${esc(amount)}, which is above Rs 2,000, so it was waiting on a quotation from the committee rather than on a payment from you. The request stayed open for ${esc(hours)} hours, so we have closed it and removed the docket. Nothing was charged to you.</p>
+<p style="font-size:14px;color:#3f3f46">You can register again any time, or contact the committee to pick the quotation back up. ${team ? `The team name you used, <strong>${esc(team)}</strong>, is free again.` : ''}</p>
+<p style="font-size:14px;color:#3f3f46"><a href="${SITE}/register" style="color:#8a6d2f">Register again at ${SITE}/register</a> &middot; <a href="mailto:yukti@tsm.ac.in" style="color:#8a6d2f">yukti@tsm.ac.in</a></p>
+<p style="font-size:13px;color:#52525b;border-top:1px solid #ece7dc;padding-top:12px;margin-top:18px"><strong>If you had already agreed a quotation with the committee</strong>, reply to this mail and they will reopen it. Do not pay anything until they confirm.</p>
+<p style="font-size:11px;color:#71717a">Reference ${esc(regId)} &middot; ${esc(amount)} &middot; YUKTI &rsquo;27, TSM Madurai, 28&ndash;30 January 2027.</p>
+</div>`
+}
+
+function closedText(docket: Record<string, unknown>) {
+  const name = text(docket.name) || 'delegate'
+  const regId = text(docket.reg_id)
+  const hours = text(docket.hours) || '48'
+  const team = text(docket.team_name)
+  return [
+    "YUKTI '27",
+    '',
+    `Hello ${name},`,
+    '',
+    `Your registration ${regId} came to ${rupees(docket.amount)}, which is above Rs 2,000, so it was waiting on a quotation from the committee rather than on a payment from you. The request stayed open for ${hours} hours, so we have closed it and removed the docket. Nothing was charged to you.`,
+    '',
+    `You can register again any time, or contact the committee to pick the quotation back up.${team ? ` The team name you used, ${team}, is free again.` : ''}`,
+    `${SITE}/register - yukti@tsm.ac.in`,
+    '',
+    'If you had already agreed a quotation with the committee, reply to this mail and they will reopen it. Do not pay anything until they confirm.',
+    '',
+    `Reference ${regId} - ${rupees(docket.amount)} - YUKTI '27, TSM Madurai, 28-30 January 2027.`,
+  ].join('\n')
 }
 
 function removedText(docket: Record<string, unknown>) {
@@ -124,21 +166,22 @@ export default async function handler(req: Request) {
       const to = clean(docket.email)
       if (!to) { failed += 1; continue }
       const regId = text(docket.reg_id)
+      const quotation = text(docket.kind) === 'quotation'
+      const hours = text(docket.hours) || (quotation ? '48' : '12')
+      const subject = quotation
+        ? `YUKTI '27 - your quotation request ${regId} was closed (no payment in ${hours} hours)`
+        : `YUKTI '27 - your docket ${regId} was removed (no payment in ${hours} hours)`
+      const html = quotation ? closedHtml(docket) : removedHtml(docket)
+      const plain = quotation ? closedText(docket) : removedText(docket)
       const sent = await fetch(RESEND_ENDPOINT, {
         method: 'POST',
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: FROM,
-          to: [to],
-          subject: `YUKTI '27 - your docket ${regId} was removed (no payment in 12 hours)`,
-          html: removedHtml(docket),
-          text: removedText(docket),
-        }),
+        body: JSON.stringify({ from: FROM, to: [to], subject, html, text: plain }),
       })
       if (sent.ok) mailed += 1
       else failed += 1
       if (samples.length < 3) {
-        samples.push({ reg_id: regId, to, sent: sent.ok, html: removedHtml(docket) })
+        samples.push({ reg_id: regId, to, kind: quotation ? 'quotation' : 'payment', subject, sent: sent.ok, html })
       }
     }
 
@@ -149,8 +192,12 @@ export default async function handler(req: Request) {
         swept: dockets.length,
         mailed,
         failed,
-        quotation_dockets_swept: out?.quotation_dockets_swept === true,
-        detail: { dockets: dockets.map((d) => ({ reg_id: d.reg_id, email: d.email, amount: d.amount })) },
+        quotation_dockets_swept: dockets.some((d) => text(d.kind) === 'quotation'),
+        detail: {
+          hours_under_2000: out?.hours_under_2000,
+          hours_over_2000: out?.hours_over_2000,
+          dockets: dockets.map((d) => ({ reg_id: d.reg_id, email: d.email, amount: d.amount, kind: d.kind })),
+        },
       }]),
     }).catch(() => null)
   }
@@ -158,11 +205,12 @@ export default async function handler(req: Request) {
   return json({
     ok: true,
     dry_run: dryRun,
-    quotation_dockets_swept: out?.quotation_dockets_swept === true,
+    hours_under_2000: out?.hours_under_2000,
+    hours_over_2000: out?.hours_over_2000,
     swept: dockets.length,
     mailed,
     failed,
-    dockets: dockets.map((d) => ({ reg_id: d.reg_id, email: d.email, amount: d.amount, team_name: d.team_name })),
+    dockets: dockets.map((d) => ({ reg_id: d.reg_id, email: d.email, amount: d.amount, kind: d.kind, hours: d.hours, team_name: d.team_name })),
     samples,
   })
 }
