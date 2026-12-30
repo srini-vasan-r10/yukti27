@@ -1,0 +1,202 @@
+import React, { useMemo, useState } from 'react'
+import { MADURAI_PLACES, MADURAI_CATEGORIES } from '../data/maduraiPlaces'
+
+/**
+ * YUKTI '27 — Explore Madurai.
+ *
+ * The committee's own list of places, grouped by the ten categories it came
+ * with. One filter row narrows the page to temples, or food, or day trips; the
+ * cards keep the same dark-and-gold language as the rest of the site. Where a
+ * real photograph of the place exists it is shown; where it does not, the tile
+ * is drawn from the category, so nothing ever renders as a broken image.
+ */
+
+const CATEGORY_MARK = {
+  'non-veg': 'NV',
+  'veg and drinks': 'V',
+  temple: '\u25C8',
+  church: '\u271D',
+  mosque: '\u263E',
+  heritage: '\u25A4',
+  market: '\u25A6',
+  park: '\u2767',
+  'place to see': '\u25C9',
+  'day trip': '\u27A4',
+}
+
+const CATEGORY_TINT = {
+  'non-veg': 'rgba(214,120,90,0.22)',
+  'veg and drinks': 'rgba(140,200,140,0.20)',
+  temple: 'rgba(245,215,127,0.20)',
+  church: 'rgba(170,190,235,0.20)',
+  mosque: 'rgba(150,215,200,0.20)',
+  heritage: 'rgba(205,165,235,0.20)',
+  market: 'rgba(240,190,120,0.20)',
+  park: 'rgba(150,210,160,0.20)',
+  'place to see': 'rgba(200,200,235,0.20)',
+  'day trip': 'rgba(235,190,140,0.20)',
+}
+
+const label = (id) => (MADURAI_CATEGORIES.find((c) => c.id === id) || {}).label || id
+
+const CATEGORY_NOTE = {
+  'non-veg': 'Madurai\u2019s own cooking, best at lunch.',
+  'veg and drinks': 'Vegetarian kitchens and the sweet, cold things.',
+  temple: 'The town is built around these.',
+  church: 'One of the old churches of the city.',
+  mosque: 'The oldest mosque in Madurai.',
+  heritage: 'Palaces, mandapams and the museum.',
+  market: 'Flowers, cloth and the everyday.',
+  park: 'Somewhere to sit down for an hour.',
+  'place to see': 'Worth the walk on its own.',
+  'day trip': 'A half day or a full one, out of town.',
+}
+
+export default function ExploreMaduraiPage() {
+  const [filter, setFilter] = useState(() => {
+    try {
+      const wanted = new URLSearchParams(window.location.search).get('category')
+      return MADURAI_CATEGORIES.some((c) => c.id === wanted) ? wanted : 'all'
+    } catch {
+      return 'all'
+    }
+  })
+
+  const counts = useMemo(() => {
+    const map = { all: MADURAI_PLACES.length }
+    MADURAI_PLACES.forEach((p) => { map[p.category] = (map[p.category] || 0) + 1 })
+    return map
+  }, [])
+
+  const shown = useMemo(
+    () => (filter === 'all' ? MADURAI_PLACES : MADURAI_PLACES.filter((p) => p.category === filter)),
+    [filter],
+  )
+
+  return (
+    <section className="section madurai-page" id="explore-madurai">
+      <style>{`
+        .madurai-page { padding-top: 120px; padding-bottom: 90px; }
+        .madurai-wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+        .madurai-head { max-width: 760px; }
+        .madurai-head h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.05; margin: 10px 0 14px; }
+        .madurai-lead { color: #cbd5e1; font-size: 1rem; line-height: 1.6; margin: 0 0 8px; }
+        .madurai-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 8px; }
+        .madurai-chip { border: 1px solid rgba(245,215,127,0.35); background: rgba(245,215,127,0.06); color: #e7dcc2;
+          border-radius: 999px; padding: 8px 15px; font-size: 0.82rem; cursor: pointer; transition: all .16s ease; }
+        .madurai-chip:hover { border-color: rgba(245,215,127,0.7); color: #F5D77F; }
+        .madurai-chip.is-on { background: #F5D77F; border-color: #F5D77F; color: #1a0d22; font-weight: 700; }
+        .madurai-chip .n { opacity: 0.7; font-size: 0.74rem; margin-left: 5px; }
+        .madurai-count { color: #94a3b8; font-size: 0.78rem; margin: 10px 0 18px; }
+        .madurai-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
+        .madurai-card { border: 1px solid rgba(197,155,60,0.28); border-radius: 14px; overflow: hidden;
+          background: rgba(23,10,34,0.66); display: flex; flex-direction: column; }
+        .madurai-media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
+        .madurai-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .madurai-tile { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+          font-size: 2rem; color: #F5D77F; border-bottom: 1px solid rgba(197,155,60,0.22); }
+        .madurai-cat { position: absolute; top: 10px; left: 10px; background: rgba(12,5,20,0.78); border: 1px solid rgba(245,215,127,0.4);
+          color: #F5D77F; border-radius: 999px; padding: 4px 10px; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; }
+        .madurai-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .madurai-name { font-size: 1.06rem; color: #f8fafc; font-weight: 700; line-height: 1.25; }
+        .madurai-note { color: #cbd5e1; font-size: 0.86rem; line-height: 1.45; }
+        .madurai-meta { display: grid; gap: 4px; font-size: 0.78rem; color: #94a3b8; margin-top: 2px; }
+        .madurai-meta b { color: #cbb9a0; font-weight: 600; }
+        .madurai-map { margin-top: auto; padding-top: 10px; font-size: 0.8rem; color: #F5D77F; text-decoration: none; }
+        .madurai-map:hover { text-decoration: underline; }
+        @media (max-width: 640px) {
+          .madurai-page { padding-top: 96px; }
+          .madurai-grid { grid-template-columns: 1fr; }
+        }
+      `}</style>
+
+      <div className="madurai-wrap">
+        <header className="madurai-head">
+          <div className="mono gold" style={{ fontSize: '0.7rem', letterSpacing: '0.18em' }}>
+            FOR DELEGATES COMING TO TSM
+          </div>
+          <h1>
+            Explore <span className="gold">Madurai.</span>
+          </h1>
+          <p className="madurai-lead">
+            {MADURAI_PLACES.length} places the committee actually sends people to: the temples the town is built
+            around, the messes worth a detour, and the day trips that fit around the fest. Every card carries the
+            note, where it is, when it opens, what it costs, and how far it is from TSM.
+          </p>
+          <p className="madurai-lead" style={{ fontSize: '0.86rem', color: '#94a3b8' }}>
+            Distances and drive times are from the TSM campus, Madurai. Timings change: check before you set out,
+            and open the map link for the way there.
+          </p>
+        </header>
+
+        <div className="madurai-filters">
+          <button type="button" className={`madurai-chip${filter === 'all' ? ' is-on' : ''}`} onClick={() => setFilter('all')}>
+            Everything <span className="n">{counts.all}</span>
+          </button>
+          {MADURAI_CATEGORIES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={`madurai-chip${filter === c.id ? ' is-on' : ''}`}
+              onClick={() => setFilter(c.id)}
+            >
+              {c.label} <span className="n">{counts[c.id] || 0}</span>
+            </button>
+          ))}
+        </div>
+        <div className="madurai-count">
+          {shown.length} {shown.length === 1 ? 'place' : 'places'}
+          {filter !== 'all' ? ` \u00b7 ${CATEGORY_NOTE[filter] || ''}` : ''}
+        </div>
+
+        <div className="madurai-grid">
+          {shown.map((place) => (
+            <article className="madurai-card" key={place.id}>
+              <div className="madurai-media">
+                {place.image ? (
+                  <img src={place.image} alt={place.name} loading="lazy" />
+                ) : (
+                  <div
+                    className="madurai-tile"
+                    style={{ background: `linear-gradient(135deg, ${CATEGORY_TINT[place.category] || 'rgba(245,215,127,0.15)'}, rgba(23,10,34,0.9))` }}
+                    aria-hidden="true"
+                  >
+                    <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ fontFamily: 'Georgia,serif', fontSize: '2.6rem', lineHeight: 1, color: 'rgba(245,215,127,0.55)' }}>
+                        {(place.name || '?').trim().charAt(0)}
+                      </span>
+                      <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.7rem', letterSpacing: '0.24em', opacity: 0.75 }}>
+                        {CATEGORY_MARK[place.category] || '\u25C6'}
+                      </span>
+                    </span>
+                  </div>
+                )}
+                <span className="madurai-cat">{label(place.category)}</span>
+              </div>
+              <div className="madurai-body">
+                <div className="madurai-name">{place.name}</div>
+                {place.note && <div className="madurai-note">{place.note}</div>}
+                <div className="madurai-meta">
+                  {place.area && <div><b>Where</b> {place.area}</div>}
+                  {place.timings && <div><b>Timings</b> {place.timings}</div>}
+                  {place.fee && <div><b>Fee</b> {place.fee}</div>}
+                  {place.distance_km != null && (
+                    <div>
+                      <b>From TSM</b> {place.distance_km} km
+                      {place.drive_time_min != null ? ` \u00b7 about ${place.drive_time_min} min` : ''}
+                    </div>
+                  )}
+                </div>
+                {place.maps_url && (
+                  <a className="madurai-map" href={place.maps_url} target="_blank" rel="noreferrer">
+                    Open in Maps &rarr;
+                  </a>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}

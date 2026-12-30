@@ -10,6 +10,7 @@ const ManagementEventsPage = lazy(() => import('./pages/ManagementEventsPage'))
 const CulturalEventsPage = lazy(() => import('./pages/CulturalEventsPage'))
 const Yukti26SponsorsPage = lazy(() => import('./pages/Yukti26SponsorsPage'))
 const DelegatePassPage = lazy(() => import('./pages/DelegatePassPage'))
+const ExploreMaduraiPage = lazy(() => import('./pages/ExploreMaduraiPage'))
 const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'))
 const VolunteerVerifyPage = lazy(() => import('./pages/VolunteerVerifyPage'))
 const DelegateLoginPage = lazy(() => import('./pages/DelegateLoginPage'))
@@ -78,6 +79,7 @@ function pageFromLocation() {
   if (path.startsWith('/join/')) return 'teamjoin'
   if (path.includes('management')) return 'management'
   if (path.includes('cultural')) return 'cultural'
+  if (path === '/explore-madurai' || path === '/madurai') return 'madurai'
   if (path.includes('register') || path.includes('portal') || path.includes('login')) return REGISTRATION_OPEN ? 'portal' : 'home'
   // Hidden pages: no nav link, no sitemap entry, reachable only by URL.
   if (path === '/sponsorship') return 'sponsorship'
@@ -299,6 +301,7 @@ export default function App() {
         const arenaEv = [...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS].find((e) => e.id === arenaId)
         setCurrentPage(arenaEv && arenaEv.type === 'cul' ? 'cultural' : 'management')
       }
+      else if (path.replace(/\/+$/, '') === '/explore-madurai' || path.replace(/\/+$/, '') === '/madurai') setCurrentPage('madurai')
       else setCurrentPage('404')
     }
 
@@ -564,6 +567,13 @@ export default function App() {
             About
           </a>
           <a
+            href="/explore-madurai"
+            className={currentPage === 'madurai' ? 'active-nav-link' : ''}
+            onClick={(e) => { e.preventDefault(); navigateTo('madurai') }}
+          >
+            Explore Madurai
+          </a>
+          <a
             href="/sponsorship"
             className={currentPage === 'sponsorship' ? 'active-nav-link' : ''}
             onClick={(e) => { e.preventDefault(); navigateTo('sponsorship') }}
@@ -821,6 +831,7 @@ export default function App() {
       )}
 
       {currentPage === 'passview' && <PassViewPage />}
+      {currentPage === 'madurai' && <ExploreMaduraiPage />}
 
       {currentPage === 'portal' && (
         <SEOHead
