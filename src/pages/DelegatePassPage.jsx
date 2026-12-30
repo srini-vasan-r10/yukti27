@@ -5,6 +5,7 @@ import JsBarcode from 'jsbarcode'
 import html2canvas from 'html2canvas'
 import SEOHead from '../utils/SEOHead'
 import { YUKTI_LOGO_DATA_URI, TSM_LOGO_DATA_URI } from '../utils/passLogos'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
 
 /**
  * DelegatePassPage Component
@@ -15,6 +16,9 @@ import { YUKTI_LOGO_DATA_URI, TSM_LOGO_DATA_URI } from '../utils/passLogos'
 export default function DelegatePassPage({ onBackToHome }) {
   const edition = useEdition()
   const [passData, setPassData] = useState(null)
+  // What the database says about this code: found, verified, voided, cancelled.
+  // The page draws its badge from this, never from the URL.
+  const [passState, setPassState] = useState(null)
   const [isDirectAccess, setIsDirectAccess] = useState(false)
   const [typedKeys, setTypedKeys] = useState('')
   const [keystrokes, setKeystrokes] = useState([])
@@ -87,6 +91,49 @@ export default function DelegatePassPage({ onBackToHome }) {
     const params = new URLSearchParams(window.location.search)
     const name = params.get('name')
     const regId = params.get('regId')
+
+    // /p/<code> is the real pass link. The code decides everything here, so the
+    // page asks the database what that code actually is.
+    const pathCode = (window.location.pathname.match(/\/p\/([^/?#]+)/i) || [])[1]
+    if (pathCode) {
+      const code = decodeURIComponent(pathCode).trim().toUpperCase()
+      let cancelled = false
+      ;(async () => {
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/pass_state`, {
+            method: 'POST',
+            headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p_code: code }),
+          })
+          const state = res.ok ? await res.json() : { found: false, code }
+          if (cancelled) return
+          setPassState(state || { found: false, code })
+          if (state && state.found) {
+            setPassData({
+              name: state.name || 'Valued Delegate',
+              college: state.college || 'Thiagarajar School of Management (TSM)',
+              phone: '',
+              email: '',
+              event: (state.arenas || []).map((a) => a.title).join(' \u00b7 ') || 'All-Confluence Arena',
+              teamName: state.team_name || '',
+              regId: state.reg_id || '',
+              year: '',
+              delegationType: 'Delegate Pass',
+              members: [],
+              fee: `\u20b9${Number(state.amount || 0).toLocaleString('en-IN')}`,
+            })
+          } else {
+            setPassData({ name: 'Unknown code', college: '', phone: '', email: '', event: '', teamName: '', regId: code, year: '', delegationType: '', members: [], fee: '' })
+          }
+        } catch {
+          if (!cancelled) {
+            setPassState({ found: false, code })
+            setPassData({ name: 'Unknown code', college: '', phone: '', email: '', event: '', teamName: '', regId: code, year: '', delegationType: '', members: [], fee: '' })
+          }
+        }
+      })()
+      return () => { cancelled = true }
+    }
 
     // If directly accessed without query params or without a valid regId / name
     if (!name && !regId) {
@@ -560,7 +607,25 @@ export default function DelegatePassPage({ onBackToHome }) {
                   includeMargin={false}
                 />
               </div>
-              <div className="pass-verified-badge">PAID & VERIFIED — {passData.fee}</div>
+              {(() => {
+                const dead = passState && (passState.voided || passState.cancelled)
+                const unknown = passState && passState.found === false
+                const label = unknown
+                  ? 'NOT A YUKTI PASS'
+                  : dead
+                    ? (passState.voided ? 'VOIDED \u00b7 NOT VALID FOR ENTRY' : 'CANCELLED \u00b7 NOT VALID FOR ENTRY')
+                    : passState && passState.verified
+                      ? `PAID & VERIFIED \u00b7 ${passData.fee}`
+                      : passState
+                        ? `PAYMENT NOT VERIFIED \u00b7 NOT VALID FOR ENTRY`
+                        : `PAID & VERIFIED \u00b7 ${passData.fee}`
+                const tone = unknown || dead
+                  ? { background: 'rgba(232,80,80,0.22)', borderColor: '#e85050', color: '#ffd9d9' }
+                  : passState && !passState.verified
+                    ? { background: 'rgba(245,215,127,0.18)', borderColor: '#c59b3c', color: '#FFF2A6' }
+                    : undefined
+                return <div className="pass-verified-badge" style={tone}>{label}</div>
+              })()}
             </div>
           </div>
 

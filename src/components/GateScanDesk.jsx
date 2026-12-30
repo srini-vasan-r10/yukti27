@@ -533,7 +533,13 @@ export default function GateScanDesk({ session, who, duty = '' }) {
                   color: pass.verified ? GREEN : RED,
                 }}
               >
-                {pass.verified ? 'PAID \u00b7 VERIFIED' : String(pass.status || 'NOT VERIFIED').toUpperCase()}
+                {/void/i.test(String(pass.status || ''))
+                  ? 'VOIDED \u00b7 NOT VALID'
+                  : /cancel/i.test(String(pass.status || ''))
+                    ? 'CANCELLED \u00b7 NOT VALID'
+                    : pass.verified
+                      ? 'PAID \u00b7 VERIFIED'
+                      : String(pass.status || 'NOT VERIFIED').toUpperCase()}
               </div>
               <div style={{ color: GOLD, fontSize: '1.2rem', fontWeight: 700, marginTop: '8px' }}>{money(pass.amount)}</div>
               <div style={{ color: '#8f83a6', fontSize: '0.74rem' }}>total paid</div>

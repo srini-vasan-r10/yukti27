@@ -64,6 +64,12 @@ export default function TicketPass({ pass, passUrl }) {
   const pendingArenas = Array.isArray(pass.pending_arenas) ? pass.pending_arenas : []
   const code = pass.code || pass.reg_id || ''
   const verified = Boolean(pass.verified)
+  // A dead docket must look dead on the paper itself: a volunteer holding the
+  // pass has to be able to tell it apart from a live one without the desk.
+  const statusText = String(pass.status || '').toLowerCase()
+  const voided = statusText === 'voided'
+  const cancelled = statusText === 'cancelled'
+  const dead = voided || cancelled
   const qr = String(passUrl || '').trim()
 
   return (
@@ -96,8 +102,8 @@ export default function TicketPass({ pass, passUrl }) {
           </div>
           <div
             style={{
-              border: `2px solid ${verified ? GOLD : '#9a8f7d'}`,
-              color: verified ? GOLD : INK_SOFT,
+              border: `2px solid ${dead ? '#b3261e' : verified ? GOLD : '#9a8f7d'}`,
+              color: dead ? '#b3261e' : verified ? GOLD : INK_SOFT,
               borderRadius: '4px',
               padding: '6px 12px',
               fontFamily: mono,
@@ -108,7 +114,11 @@ export default function TicketPass({ pass, passUrl }) {
               whiteSpace: 'nowrap',
             }}
           >
-            {verified ? 'Admit one' : 'Not verified'}
+            {dead
+              ? (voided ? 'Voided · not valid' : 'Cancelled · not valid')
+              : verified
+                ? 'Admit one'
+                : 'Not verified'}
           </div>
         </div>
 
@@ -130,8 +140,10 @@ export default function TicketPass({ pass, passUrl }) {
                 <div style={{ fontFamily: mono, fontSize: '30px', fontWeight: 700, letterSpacing: '3px' }}>{code}</div>
               </div>
               <div>
-                <div style={small}>Paid</div>
-                <div style={{ fontFamily: serif, fontSize: '22px' }}>{rupees(pass.amount)}</div>
+                <div style={small}>{dead ? 'Docket' : verified ? 'Paid' : 'Payable'}</div>
+                <div style={{ fontFamily: serif, fontSize: '22px', color: dead ? '#b3261e' : INK }}>
+                  {dead ? 'Not valid' : verified ? rupees(pass.amount) : `${rupees(pass.amount)} unpaid`}
+                </div>
               </div>
             </div>
 

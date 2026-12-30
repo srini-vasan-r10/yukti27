@@ -506,7 +506,11 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
               <p style={{ color: '#cbd5e1', fontSize: '0.85rem', margin: '6px 0 18px' }}>
                 What you have already registered for, on this account.
               </p>
-              {docket.map((row) => (
+              {docket.map((row) => {
+                // A voided or cancelled docket is closed: nothing on it is live.
+                const dead = /void|cancel/i.test(String(row.status || ''))
+                const verified = String(row.status || '').toLowerCase().includes('verified')
+                return (
                 <div key={row.reg_id} style={{ borderTop: '1px solid rgba(197,155,60,0.22)', padding: '14px 0' }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'baseline', justifyContent: 'space-between' }}>
                     <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.72rem', letterSpacing: '0.1em', color: '#F5D77F' }}>
@@ -597,7 +601,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       )}
                     </div>
                   )}
-                  {String(row.status || '').toLowerCase().includes('verified') && row.payment_code && (
+                  {verified && !dead && row.payment_code && (
                     <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                       <a className="btn" href={`/p/${encodeURIComponent(row.payment_code)}`} style={{ textDecoration: 'none' }}>
                         Open your pass
@@ -610,8 +614,7 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       </span>
                     </div>
                   )}
-                  {!String(row.status || '').toLowerCase().includes('verified') &&
-                    !String(row.status || '').toLowerCase().includes('cancelled') && (
+                  {!verified && !dead && (
                     <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
                       <button
                         type="button"
@@ -645,9 +648,11 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       )}
                     </div>
                   )}
-                  {String(row.status || '').toLowerCase().includes('cancelled') && (
+                  {dead && (
                     <p style={{ color: '#94a3b8', fontSize: '0.78rem', marginTop: '8px' }}>
-                      Cancelled by you. Nothing was charged; start a new docket below if you want to enter again.
+                      {/void/i.test(String(row.status || ''))
+                        ? 'Voided by the committee. Nothing on this docket is live: no payment, no proof, no pass. Start a new docket below if you want to enter again, or write to yukti@tsm.ac.in.'
+                        : 'Cancelled by you. Nothing was charged; start a new docket below if you want to enter again.'}
                     </p>
                   )}
                   {payRow === row.reg_id && (
@@ -691,16 +696,19 @@ export default function DelegateLoginPage({ onReceiptModalToggle, onSessionChang
                       token={session.access_token}
                       existing={videos.find((v) => v.reg_id === row.reg_id && v.event_id === eventId) || null}
                       lockedReason={
-                        String(row.status || '').toLowerCase().includes('verified')
-                          ? ''
-                          : 'The video box opens once the committee approves this payment. Pay, send the proof, then come back here.'
+                        dead
+                          ? 'This docket is closed, so its video box is closed too. Start a new docket to enter again.'
+                          : String(row.status || '').toLowerCase().includes('verified')
+                            ? ''
+                            : 'The video box opens once the committee approves this payment. Pay, send the proof, then come back here.'
                       }
                       onUploaded={() => setDocketTick((n) => n + 1)}
                     />
                     </div>
                   ))}
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
 

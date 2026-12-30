@@ -481,6 +481,20 @@ export default function RegistrationSection({
     if (leadPhone.replace(/[^0-9]/g, '').length < 10) return 'Add a phone number to your account so we can reach you.'
     if (!leadCollege) return 'Add your college to your account so it goes on the pass.'
 
+    // Step 2 will not move on with a half-filled academic profile: the pass
+    // prints it, and an empty box used to slide through without a word.
+    const missingProfile = [
+      ['level', 'your level', form.level],
+      ['stream', 'your stream', form.stream],
+      ['course', 'your course', form.course],
+      ['year', 'your year of study', form.year],
+    ].filter(([, , value]) => !String(value || '').trim())
+    if (missingProfile.length) {
+      const names = missingProfile.map(([, label]) => label)
+      const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+      return `Still needed on the details step: ${list}. Pick ${names.length === 1 ? 'it' : 'them'} above.`
+    }
+
     // A team arena needs the team's own name. The site never makes one up.
     const teamArena = selectedEvents.find((event) => teamRange(event).isTeam)
     if (teamArena) {

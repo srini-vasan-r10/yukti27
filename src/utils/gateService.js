@@ -105,6 +105,8 @@ export async function issueFoodToken({ code, note, who, issued }, token) {
 export const DENY_REASONS = [
   { id: 'wrong_code', label: 'Wrong code', hint: 'The QR is not a YUKTI pass, or it will not read.' },
   { id: 'unpaid', label: 'Not paid', hint: 'The docket is still waiting for its payment to be checked.' },
+  { id: 'voided', label: 'Voided docket', hint: 'The committee voided this docket. The pass is dead; do not admit.' },
+  { id: 'cancelled', label: 'Cancelled docket', hint: 'The delegate cancelled this docket. The pass is dead; do not admit.' },
   { id: 'not_a_delegate', label: 'Not a delegate', hint: 'No docket carries this code.' },
   { id: 'wrong_arena', label: 'Not in this arena', hint: 'The pass does not hold this arena.' },
   { id: 'other', label: 'Other', hint: 'Anything else. Say what in the note.' },
