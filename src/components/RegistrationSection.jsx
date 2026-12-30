@@ -842,6 +842,10 @@ export default function RegistrationSection({
     const statusText = String(result.status || '').toLowerCase()
     const paid = statusText.includes('verified') || statusText.includes('confirmed')
     const submitted = !paid && statusText.includes('submitted')
+    // Above the quotation line nothing is payable on the site, so the reference
+    // page must never tell the delegate to pay by UPI: the next step is the
+    // committee's quotation.
+    const quoted = !paid && !submitted && needsQuotation(result.payableAmount)
     return (
       <section className="section reg-section" id="register">
         <div className="reg-wrap">
@@ -860,6 +864,8 @@ export default function RegistrationSection({
             <p className="reg-done-lead">
               {paid
                 ? 'Your seats are confirmed. Your delegate pass is on its way to the address you registered with.'
+                : quoted
+                  ? `Your selection comes to ${formatRupees(result.payableAmount)}, which is above ${formatRupees(QUOTATION_LIMIT)}, so the committee quotes it by hand. Open this reference and press the mail button: it sends them your arenas, each fee and the total, and they reply with the quotation and how to pay.`
                 : submitted
                   ? 'Your screenshot is with the committee. Nothing confirms automatically: a committee member opens your proof and marks it verified, and your delegate pass is mailed the moment they do. Keep this reference number.'
                   : 'We have your details. Payment is pending verification: pay by UPI QR with your payment code, then upload the screenshot of the payment. Your pass is mailed once a committee member verifies it.'}
