@@ -6,6 +6,7 @@
  * for a project whose table is still empty, so the bell is never blank.
  */
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig'
+import { isNewYearShowing, NEW_YEAR_NOTICE } from './newYear'
 
 /**
  * A few notifications must read plainly: they are the sentences that tell
@@ -68,4 +69,18 @@ export async function loadNotifications() {
   } catch {
     return []
   }
+}
+
+/**
+ * The bell, for the page that draws it.
+ *
+ * The same list as above, plus the New Year row while its window is open (and
+ * while it is being previewed on a laptop): the card and the notice go up and
+ * come down together, and neither needs a deploy or a post in the entry desk at
+ * midnight. The live notice card reads the plain list above, so a seasonal row
+ * never arrives as a corner pop-up.
+ */
+export async function loadBellNotifications() {
+  const rows = await loadNotifications()
+  return isNewYearShowing() ? [NEW_YEAR_NOTICE, ...rows] : rows
 }
