@@ -855,10 +855,9 @@ export default function AdminConsolePage() {
       // The screenshot goes to the committee's Drive first: verifying deletes
       // it from storage, and a failed Drive copy must not lose the evidence.
       if (row.payment_proof_path) {
-        const items = itemsByDocket[row.reg_id] || []
-        const folder = [row.team_name || row.lead_name, items[0]?.event_title || row.event_title]
-          .filter(Boolean)
-          .join(' - ')
+        // One folder for every proof, named by reference ID: no per-team and no
+        // per-event folders.
+        const folder = "YUKTI '27/Payments"
         const moved = await forwardProofToDrive({
           path: row.payment_proof_path,
           token: fresh.access_token,

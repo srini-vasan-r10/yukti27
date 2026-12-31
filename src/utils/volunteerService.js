@@ -100,9 +100,10 @@ const sheetRow = (docket, extra = {}) => ({
  * where it stopped if something fails; nothing is retried silently.
  */
 export async function approvePayment(docket, note, token, who) {
-  const folder = [docket.team_name || docket.name, (docket.arenas || [])[0]?.title || docket.event_title]
-    .filter(Boolean)
-    .join(' - ')
+  // Every payment proof goes into one folder, and the file is named by the
+  // docket's reference ID (the filename forwardProofToDrive already sends). The
+  // committee asked for no per-team and no per-event folders.
+  const folder = "YUKTI '27/Payments"
 
   const moved = await forwardProofToDrive({ path: docket.proof_path, token, folder }).catch(() => ({ ok: false }))
   if (!moved || moved.ok !== true) {
