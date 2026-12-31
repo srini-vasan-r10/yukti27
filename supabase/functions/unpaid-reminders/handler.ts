@@ -1,5 +1,5 @@
 /**
- * YUKTI '27 — the two unpaid-docket reminders.
+ * YUKTI '27 — the one pending-docket reminder.
  *
  * POST {}                       sends every docket that is due now
  * POST { dry_run: true }        returns who would be mailed, sends nothing
@@ -9,16 +9,26 @@
  * delegate-facing endpoint: without that key it answers 401 and does
  * nothing, so it cannot be used to spray mail.
  *
- * Two mails per docket, ever: 24h and 48h. public.claim_reminder() wins
- * the claim before the mail goes out and re-checks that the docket is
- * still unpaid, so a delegate who pays between two runs is never mailed;
- * if Resend refuses, public.release_reminder() hands the claim back and
- * the next run tries again.
+ * ONE mail per docket, ever: at 24 hours. There is no second reminder - the
+ * 48-hour mark belongs to the pending sweep, which closes an unpaid docket
+ * (public.sweep_stale_pending_dockets()). public.claim_reminder() wins the
+ * claim before the mail goes out and re-checks that the docket is still
+ * unpaid, so a delegate who pays between two runs is never mailed; if Resend
+ * refuses, public.release_reminder() hands the claim back and the next run
+ * tries again.
+ *
+ * Wording rule (owner, 31 Dec 2026): the mail thanks them for registering,
+ * says the docket is still pending and the pass is not confirmed, asks them
+ * to complete the payment and pick their arenas, carries the team details for
+ * a team entry, and names the prize pool. It never says a docket was voided or
+ * cancelled - that mail is the sweep's, and it only goes to a docket the
+ * sweep has actually closed.
  */
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
-const FROM = "YUKTI '27 <noreply@yuktitsm.com>"
+const FROM = "YUKTI '27 - TSM Madurai <noreply@yuktitsm.com>"
 const SITE = 'https://www.yuktitsm.com'
 const PORTAL = `${SITE}/register`
+const PRIZE_POOL = "Rs 3,50,000"
 
 // Deno in production, process.env when the local harness imports this file.
 const env = (key: string) =>
@@ -51,51 +61,81 @@ type Due = {
   balance: number
   kind: '24h' | '48h'
   arenas: string
+  team_name?: string
+  participants?: string
+  amount?: number
+  college?: string
 }
 
 const rupees = (n: number) =>
-  '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })
+  'Rs ' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })
 
-/** The mail. Same voice as the pass mail: plain, no hype, no emoji. */
+const esc = (value: unknown) =>
+  String(value ?? '').replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
+
+/** The mail. House letterhead: Georgia wordmark, gold kicker, one gold button. */
 export function mailBody(d: Due) {
-  const name = (d.lead_name || 'there').split(' ')[0]
-  const arenas = (d.arenas || '').trim()
-  const first = d.kind === '24h'
-  const subject = first
-    ? `YUKTI '27 - your docket is still open (${d.code})`
-    : `YUKTI '27 - last reminder about your docket (${d.code})`
+  const first = (d.lead_name || 'there').trim().split(/\s+/)[0]
+  const code = (d.code || d.reg_id || '').trim()
+  const events = (d.arenas || '').trim()
+  const team = (d.team_name || '').trim()
+  const people = (d.participants || '').trim()
+  const payable = Number(d.amount || d.balance || 0)
+  const isTeam = people.split(',').filter((part) => part.trim() !== '').length > 1
 
-  const head = first
-    ? 'You picked your arenas a day ago and the docket is still unpaid, so the seats are not held yet.'
-    : 'This is the second and last reminder about your docket. We will not mail you about it again.'
+  const subject = `YUKTI '27 - your docket ${code} is still pending`
 
-  const html = `<div style="font-family:Arial,sans-serif;max-width:460px;margin:0 auto;padding:20px">
-<div style="font-family:Georgia,serif;font-size:18px;color:#1f0e2c">YUKTI &rsquo;27</div>
-<p style="color:#3f3f46;font-size:14px">Hello ${name},</p>
-<p style="color:#3f3f46;font-size:14px">${head}</p>
-<table style="width:100%;border-collapse:collapse;margin:14px 0">
-<tr><td style="padding:6px 0;color:#71717a;font-size:12px">Docket</td><td style="padding:6px 0;color:#1f0e2c;font-size:13px;text-align:right;font-family:'Courier New',monospace"><strong>${d.code}</strong></td></tr>
-${arenas ? `<tr><td style="padding:6px 0;color:#71717a;font-size:12px;vertical-align:top">Arenas</td><td style="padding:6px 0;color:#1f0e2c;font-size:13px;text-align:right">${arenas}</td></tr>` : ''}
-<tr><td style="padding:6px 0;color:#71717a;font-size:12px">Balance</td><td style="padding:6px 0;color:#1f0e2c;font-size:13px;text-align:right"><strong>${rupees(d.balance)}</strong></td></tr>
+  const row = (label: string, value: string) =>
+    `<tr><td style="padding:6px 0;color:#71717a;font-size:12px;vertical-align:top;width:130px">${esc(label)}</td><td style="padding:6px 0;color:#1f0e2c;font-size:13px">${esc(value)}</td></tr>`
+
+  const details = [
+    isTeam && team ? row('Team', team) : '',
+    row('Docket reference', code),
+    people ? row('Participants', people) : '',
+    events ? row('Events picked', events) : '',
+    row('Amount payable', rupees(payable)),
+  ].filter(Boolean).join('')
+
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;padding:0;background:#ffffff">
+<div style="background:#1f0e2c;padding:18px 22px">
+<div style="font-family:Georgia,serif;font-size:20px;color:#f3e6c8">YUKTI &rsquo;27</div>
+<div style="font-size:11px;letter-spacing:1.5px;color:#c59b3c;text-transform:uppercase;margin-top:3px">Thiagarajar School of Management, Madurai</div>
+</div>
+<div style="padding:22px">
+<p style="color:#3f3f46;font-size:14px;margin:0 0 12px">Hello ${esc(first)},</p>
+<p style="color:#3f3f46;font-size:14px;margin:0 0 12px">Thank you for registering for YUKTI &rsquo;27.</p>
+<p style="color:#3f3f46;font-size:14px;margin:0 0 12px">Your docket is still pending, and your delegate pass is not confirmed yet. To take part, please complete the payment and keep the arenas you want on the docket.</p>
+<table style="width:100%;border-collapse:collapse;margin:14px 0;border-top:1px solid #ece7dc;border-bottom:1px solid #ece7dc">
+${details}
 </table>
-<p style="color:#3f3f46;font-size:14px">Open your docket, pay the balance and upload the reference. Everything you picked is still there.</p>
-<p style="margin:18px 0"><a href="${PORTAL}" style="background:#c59b3c;color:#1f0e2c;text-decoration:none;font-weight:bold;font-size:14px;padding:11px 20px;border-radius:6px;display:inline-block">Open my docket</a></p>
-<p style="color:#52525b;font-size:12px">If you have already paid, ignore this: the desk verifies the reference and the mails stop on their own.</p>
-<p style="color:#52525b;font-size:12px">YUKTI &rsquo;27, TSM Madurai. 28&ndash;30 January 2027, all three days.</p></div>`
+<p style="color:#3f3f46;font-size:14px;margin:0 0 6px">Complete the payment from your docket: the QR and the reference are on the payment step, and the pass comes up as soon as the desk verifies it.</p>
+<p style="margin:18px 0 6px"><a href="${PORTAL}" style="background:#c59b3c;color:#1f0e2c;text-decoration:none;font-weight:bold;font-size:14px;padding:11px 20px;border-radius:6px;display:inline-block">Complete the payment</a></p>
+<p style="color:#52525b;font-size:13px;margin:14px 0 0">YUKTI &rsquo;27 carries a prize pool of up to ${PRIZE_POOL} across the events, so the arenas you pick are worth being in.</p>
+<p style="color:#52525b;font-size:12px;margin:14px 0 0">If you have already paid, ignore this: the desk verifies the reference and the reminders stop on their own.</p>
+<p style="color:#71717a;font-size:11px;border-top:1px solid #ece7dc;padding-top:12px;margin-top:18px">Docket ${esc(code)} &middot; YUKTI &rsquo;27, TSM Madurai, 28&ndash;30 January 2027. Questions: yukti@tsm.ac.in</p>
+</div></div>`
 
   const text = [
-    `Hello ${name},`,
+    `Hello ${first},`,
     '',
-    head,
+    "Thank you for registering for YUKTI '27.",
     '',
-    `Docket: ${d.code}`,
-    arenas ? `Arenas: ${arenas}` : '',
-    `Balance: ${rupees(d.balance)}`,
+    'Your docket is still pending, and your delegate pass is not confirmed yet. To take part, please complete the payment and keep the arenas you want on the docket.',
     '',
-    `Open your docket: ${PORTAL}`,
+    isTeam && team ? `Team: ${team}` : '',
+    `Docket reference: ${code}`,
+    people ? `Participants: ${people}` : '',
+    events ? `Events picked: ${events}` : '',
+    `Amount payable: ${rupees(payable)}`,
     '',
-    "If you have already paid, ignore this: the desk verifies the reference and the mails stop on their own.",
-    "YUKTI '27, TSM Madurai. 28-30 January 2027, all three days.",
+    `Complete the payment: ${PORTAL}`,
+    '',
+    `YUKTI '27 carries a prize pool of up to ${PRIZE_POOL} across the events, so the arenas you pick are worth being in.`,
+    '',
+    'If you have already paid, ignore this: the desk verifies the reference and the reminders stop on their own.',
+    '',
+    "Docket " + code + " - YUKTI '27, TSM Madurai, 28-30 January 2027. Questions: yukti@tsm.ac.in",
   ].filter((line) => line !== '').join('\n')
 
   return { subject, html, text }
@@ -127,22 +167,20 @@ export default async function handler(req: Request) {
   /* ── one docket, named: the local harness uses this ──────────────── */
   if (body.reg_id) {
     const kind = String(body.kind || '24h')
-    if (kind !== '24h' && kind !== '48h') return json({ error: 'bad_kind' }, 400)
+    if (kind !== '24h') return json({ error: 'bad_kind', detail: 'only the 24-hour reminder exists' }, 400)
     const one = await fetch(`${SUPABASE_URL}/rest/v1/rpc/unpaid_reminders_due`, {
       method: 'POST',
       headers: serviceHeaders,
       body: JSON.stringify({ p_limit: 200 }),
     })
     const rows = (await one.json().catch(() => [])) as Due[]
-    const hit = Array.isArray(rows)
-      ? rows.find((r) => r.reg_id === body.reg_id && r.kind === kind)
-      : null
+    const hit = Array.isArray(rows) ? rows.find((r) => r.reg_id === body.reg_id) : null
     if (!hit) return json({ error: 'not_due', reg_id: body.reg_id, kind }, 409)
     if (dryRun) return json({ ok: true, dry_run: true, mail: mailBody(hit) })
     const claimed = await fetch(`${SUPABASE_URL}/rest/v1/rpc/claim_reminder`, {
       method: 'POST',
       headers: serviceHeaders,
-      body: JSON.stringify({ p_reg_id: hit.reg_id, p_kind: hit.kind }),
+      body: JSON.stringify({ p_reg_id: hit.reg_id, p_kind: '24h' }),
     })
     if (!(await claimed.json().catch(() => false))) return json({ error: 'claim_lost' }, 409)
     const sent = await sendMail(hit)
@@ -150,14 +188,14 @@ export default async function handler(req: Request) {
       await fetch(`${SUPABASE_URL}/rest/v1/rpc/release_reminder`, {
         method: 'POST',
         headers: serviceHeaders,
-        body: JSON.stringify({ p_reg_id: hit.reg_id, p_kind: hit.kind }),
+        body: JSON.stringify({ p_reg_id: hit.reg_id, p_kind: '24h' }),
       })
       return json({ error: 'resend_failed', status: sent.status }, 502)
     }
-    return json({ ok: true, sent: 1, reg_id: hit.reg_id, kind: hit.kind, id: sent.id })
+    return json({ ok: true, sent: 1, reg_id: hit.reg_id, kind: '24h', id: sent.id })
   }
 
-  /* ── the hourly sweep ────────────────────────────────────────────── */
+  /* ── the hourly pass ─────────────────────────────────────────────── */
   const dueRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/unpaid_reminders_due`, {
     method: 'POST',
     headers: serviceHeaders,
@@ -172,7 +210,7 @@ export default async function handler(req: Request) {
       ok: true,
       dry_run: true,
       due: due.length,
-      would_mail: due.map((d) => ({ reg_id: d.reg_id, kind: d.kind, to: d.email, balance: d.balance })),
+      would_mail: due.map((d) => ({ reg_id: d.reg_id, to: d.email, balance: d.balance })),
     })
   }
 
@@ -181,11 +219,11 @@ export default async function handler(req: Request) {
     const claimed = await fetch(`${SUPABASE_URL}/rest/v1/rpc/claim_reminder`, {
       method: 'POST',
       headers: serviceHeaders,
-      body: JSON.stringify({ p_reg_id: d.reg_id, p_kind: d.kind }),
+      body: JSON.stringify({ p_reg_id: d.reg_id, p_kind: '24h' }),
     })
     const won = await claimed.json().catch(() => false)
     if (!won) {
-      results.push({ reg_id: d.reg_id, kind: d.kind, skipped: 'paid_or_already_sent' })
+      results.push({ reg_id: d.reg_id, skipped: 'paid_or_already_sent' })
       continue
     }
     const sent = await sendMail(d)
@@ -193,12 +231,12 @@ export default async function handler(req: Request) {
       await fetch(`${SUPABASE_URL}/rest/v1/rpc/release_reminder`, {
         method: 'POST',
         headers: serviceHeaders,
-        body: JSON.stringify({ p_reg_id: d.reg_id, p_kind: d.kind }),
+        body: JSON.stringify({ p_reg_id: d.reg_id, p_kind: '24h' }),
       })
-      results.push({ reg_id: d.reg_id, kind: d.kind, error: 'resend_failed', status: sent.status })
+      results.push({ reg_id: d.reg_id, error: 'resend_failed', status: sent.status })
       continue
     }
-    results.push({ reg_id: d.reg_id, kind: d.kind, sent: sent.id })
+    results.push({ reg_id: d.reg_id, sent: sent.id })
   }
 
   const sentCount = results.filter((r) => r.sent).length

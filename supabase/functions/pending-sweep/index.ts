@@ -1,22 +1,21 @@
 /**
- * YUKTI '27 — the 12-hour pending sweep.
+ * YUKTI '27 — the 48-hour pending sweep.
  *
  * POST { sweep: true, secret }   (called hourly by pg_cron; no user)
  *
- * A docket still Pending Payment twelve hours after it was created, with no
- * payment screenshot, is voided through the console's own path and the delegate
- * is told by mail that it was removed and that they can register again. The
- * rule itself - the twelve hours, the quotation exemption switch, the void and
- * the audit row - lives in public.sweep_stale_pending_dockets(); this function
- * asks for it and sends the mail, so nothing can be swept without a mail going
- * out in the same run.
+ * A docket still Pending Payment forty-eight hours after it was created, with
+ * no payment screenshot, is voided through the console's own path and the
+ * delegate is told by mail that it was removed and that they can register
+ * again. The rule itself - the window, the void and the audit row - lives in
+ * public.sweep_stale_pending_dockets(); this function asks for it and sends the
+ * mail, so nothing can be swept without a mail going out in the same run.
  *
- * The window depends on the docket: twelve hours for one at or below Rs 2,000,
- * forty-eight for one above it, because that docket was waiting on the
- * committee's quotation rather than on its own payment. Both windows are
- * site_config keys (sweep_hours_under_2000, sweep_hours_over_2000) and the rule
- * itself - including which window applies - lives in
- * public.sweep_stale_pending_dockets().
+ * One window for every docket: site_config.sweep_hours (48). There is no
+ * amount split any more - a docket above Rs 2,000 used to wait on the
+ * committee's quotation and got a longer window; that is gone, and every
+ * unpaid docket is treated the same. A docket the committee restores by hand
+ * (registrations.restored_at) gets a fresh window from the moment it was put
+ * back, so a reopened docket is not swept again on the next run.
  *
  * Deployed as this one file; uses the RESEND_API_KEY secret already set for
  * pass-mail.
@@ -56,66 +55,32 @@ const svc = {
 function removedHtml(docket: Record<string, unknown>) {
   const name = text(docket.name) || 'delegate'
   const regId = text(docket.reg_id)
+  const hours = text(docket.hours) || '48'
   const amount = rupees(docket.amount)
+  const team = text(docket.team_name)
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:22px;background:#ffffff">
 <div style="font-family:Georgia,serif;font-size:19px;color:#1f0e2c">YUKTI &rsquo;27</div>
-<p style="font-size:14px;color:#3f3f46">Hello ${esc(name)},</p>
-<p style="font-size:14px;color:#3f3f46">Your registration <strong>${esc(regId)}</strong> was held for twelve hours without a payment screenshot, so we have removed it. Nothing was charged to you.</p>
-<p style="font-size:14px;color:#3f3f46">You can register again any time: pick the arenas you want and pay once for the total. ${text(docket.team_name) ? `The team name you used, <strong>${esc(docket.team_name)}</strong>, is free again.` : ''}</p>
+<div style="font-size:12px;letter-spacing:1px;color:#8a6d2f;text-transform:uppercase;margin-top:2px">Registration closed</div>
+<p style="font-size:14px;color:#3f3f46;margin-top:16px">Hello ${esc(name)},</p>
+<p style="font-size:14px;color:#3f3f46">Your registration <strong>${esc(regId)}</strong> stayed unpaid for ${esc(hours)} hours after you registered, so we have closed it and released the arenas. Nothing was charged to you.</p>
+<p style="font-size:14px;color:#3f3f46">You can register again any time: pick the arenas you want and pay once for the total.${team ? ` The team name you used, <strong>${esc(team)}</strong>, is free again.` : ''}</p>
 <p style="font-size:14px;color:#3f3f46"><a href="${SITE}/register" style="color:#8a6d2f">Register again at ${SITE}/register</a></p>
 <p style="font-size:13px;color:#52525b;border-top:1px solid #ece7dc;padding-top:12px;margin-top:18px"><strong>If you did pay</strong> - for example you paid by UPI and never sent the screenshot - reply to this mail with the screenshot and the committee will sort it out. Do not pay twice.</p>
 <p style="font-size:11px;color:#71717a">Reference ${esc(regId)} &middot; ${esc(amount)} &middot; YUKTI &rsquo;27, TSM Madurai, 28&ndash;30 January 2027.</p>
 </div>`
 }
 
-function closedHtml(docket: Record<string, unknown>) {
-  const name = text(docket.name) || 'delegate'
-  const regId = text(docket.reg_id)
-  const hours = text(docket.hours) || '48'
-  const amount = rupees(docket.amount)
-  const team = text(docket.team_name)
-  return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:22px;background:#ffffff">
-<div style="font-family:Georgia,serif;font-size:19px;color:#1f0e2c">YUKTI &rsquo;27</div>
-<p style="font-size:14px;color:#3f3f46">Hello ${esc(name)},</p>
-<p style="font-size:14px;color:#3f3f46">Your registration <strong>${esc(regId)}</strong> came to ${esc(amount)}, which is above Rs 2,000, so it was waiting on a quotation from the committee rather than on a payment from you. The request stayed open for ${esc(hours)} hours, so we have closed it and removed the docket. Nothing was charged to you.</p>
-<p style="font-size:14px;color:#3f3f46">You can register again any time, or contact the committee to pick the quotation back up. ${team ? `The team name you used, <strong>${esc(team)}</strong>, is free again.` : ''}</p>
-<p style="font-size:14px;color:#3f3f46"><a href="${SITE}/register" style="color:#8a6d2f">Register again at ${SITE}/register</a> &middot; <a href="mailto:yukti@tsm.ac.in" style="color:#8a6d2f">yukti@tsm.ac.in</a></p>
-<p style="font-size:13px;color:#52525b;border-top:1px solid #ece7dc;padding-top:12px;margin-top:18px"><strong>If you had already agreed a quotation with the committee</strong>, reply to this mail and they will reopen it. Do not pay anything until they confirm.</p>
-<p style="font-size:11px;color:#71717a">Reference ${esc(regId)} &middot; ${esc(amount)} &middot; YUKTI &rsquo;27, TSM Madurai, 28&ndash;30 January 2027.</p>
-</div>`
-}
-
-function closedText(docket: Record<string, unknown>) {
-  const name = text(docket.name) || 'delegate'
-  const regId = text(docket.reg_id)
-  const hours = text(docket.hours) || '48'
-  const team = text(docket.team_name)
-  return [
-    "YUKTI '27",
-    '',
-    `Hello ${name},`,
-    '',
-    `Your registration ${regId} came to ${rupees(docket.amount)}, which is above Rs 2,000, so it was waiting on a quotation from the committee rather than on a payment from you. The request stayed open for ${hours} hours, so we have closed it and removed the docket. Nothing was charged to you.`,
-    '',
-    `You can register again any time, or contact the committee to pick the quotation back up.${team ? ` The team name you used, ${team}, is free again.` : ''}`,
-    `${SITE}/register - yukti@tsm.ac.in`,
-    '',
-    'If you had already agreed a quotation with the committee, reply to this mail and they will reopen it. Do not pay anything until they confirm.',
-    '',
-    `Reference ${regId} - ${rupees(docket.amount)} - YUKTI '27, TSM Madurai, 28-30 January 2027.`,
-  ].join('\n')
-}
-
 function removedText(docket: Record<string, unknown>) {
   const name = text(docket.name) || 'delegate'
   const regId = text(docket.reg_id)
+  const hours = text(docket.hours) || '48'
   const team = text(docket.team_name)
   return [
     "YUKTI '27",
     '',
     `Hello ${name},`,
     '',
-    `Your registration ${regId} was held for twelve hours without a payment screenshot, so we have removed it. Nothing was charged to you.`,
+    `Your registration ${regId} stayed unpaid for ${hours} hours after you registered, so we have closed it and released the arenas. Nothing was charged to you.`,
     '',
     `You can register again any time: pick the arenas you want and pay once for the total.${team ? ` The team name you used, ${team}, is free again.` : ''}`,
     `${SITE}/register`,
@@ -166,13 +131,10 @@ export default async function handler(req: Request) {
       const to = clean(docket.email)
       if (!to) { failed += 1; continue }
       const regId = text(docket.reg_id)
-      const quotation = text(docket.kind) === 'quotation'
-      const hours = text(docket.hours) || (quotation ? '48' : '12')
-      const subject = quotation
-        ? `YUKTI '27 - your quotation request ${regId} was closed (no payment in ${hours} hours)`
-        : `YUKTI '27 - your docket ${regId} was removed (no payment in ${hours} hours)`
-      const html = quotation ? closedHtml(docket) : removedHtml(docket)
-      const plain = quotation ? closedText(docket) : removedText(docket)
+      const hours = text(docket.hours) || '48'
+      const subject = `YUKTI '27 - your docket ${regId} was closed (no payment in ${hours} hours)`
+      const html = removedHtml(docket)
+      const plain = removedText(docket)
       const sent = await fetch(RESEND_ENDPOINT, {
         method: 'POST',
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -181,7 +143,7 @@ export default async function handler(req: Request) {
       if (sent.ok) mailed += 1
       else failed += 1
       if (samples.length < 3) {
-        samples.push({ reg_id: regId, to, kind: quotation ? 'quotation' : 'payment', subject, sent: sent.ok, html })
+        samples.push({ reg_id: regId, to, subject, sent: sent.ok, html })
       }
     }
 
@@ -192,11 +154,10 @@ export default async function handler(req: Request) {
         swept: dockets.length,
         mailed,
         failed,
-        quotation_dockets_swept: dockets.some((d) => text(d.kind) === 'quotation'),
+        quotation_dockets_swept: false,
         detail: {
-          hours_under_2000: out?.hours_under_2000,
-          hours_over_2000: out?.hours_over_2000,
-          dockets: dockets.map((d) => ({ reg_id: d.reg_id, email: d.email, amount: d.amount, kind: d.kind })),
+          window_hours: out?.hours,
+          dockets: dockets.map((d) => ({ reg_id: d.reg_id, email: d.email, amount: d.amount })),
         },
       }]),
     }).catch(() => null)
@@ -205,12 +166,11 @@ export default async function handler(req: Request) {
   return json({
     ok: true,
     dry_run: dryRun,
-    hours_under_2000: out?.hours_under_2000,
-    hours_over_2000: out?.hours_over_2000,
+    window_hours: out?.hours,
     swept: dockets.length,
     mailed,
     failed,
-    dockets: dockets.map((d) => ({ reg_id: d.reg_id, email: d.email, amount: d.amount, kind: d.kind, hours: d.hours, team_name: d.team_name })),
+    dockets: dockets.map((d) => ({ reg_id: d.reg_id, email: d.email, amount: d.amount, hours: d.hours, team_name: d.team_name })),
     samples,
   })
 }
