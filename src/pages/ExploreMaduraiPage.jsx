@@ -215,8 +215,9 @@ export default function ExploreMaduraiPage() {
                       place.image_credit.author || place.image_credit.source
                     )}
                     {place.image_credit.license ? ` \u00b7 ${place.image_credit.license}` : ''}
-                    {' \u00b7 '}
-                    {place.image_credit.source}
+                    {place.image_credit.author && place.image_credit.author.toLowerCase() !== place.image_credit.source.toLowerCase()
+                      ? ` \u00b7 ${place.image_credit.source}`
+                      : ''}
                   </div>
                 )}
               </div>
