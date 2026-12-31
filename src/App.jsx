@@ -27,11 +27,12 @@ import { RESULTS_PUBLIC, RESULTS_CARDS_PATH, RESULTS_PUBLIC_PATH, RESULTS_ENTRY_
 import YuktiAssistant from './components/YuktiAssistant'
 import RobotHandWriter from './components/RobotHandWriter'
 import FestCountdown from './components/FestCountdown'
+import NewYearCard from './components/NewYearCard'
 import { primaryLink, splitNotificationLink, scrollToHash } from './utils/notificationLinks'
 import { loadAdminConsolePath, cachedAdminConsolePath, loadVolunteerPath, cachedVolunteerPath } from './utils/siteConfig'
 import { loadEventOverrides, loadEvents, EVENTS } from './utils/eventsStore'
 import { useEdition, editionBadge, datesLong, rupees } from './utils/editionStore'
-import { loadNotifications, isAnnouncementNotification } from './utils/notificationsStore'
+import { loadBellNotifications, isAnnouncementNotification } from './utils/notificationsStore'
 import { loadSponsors } from './utils/sponsorsStore'
 import TeamJoinPage from './pages/TeamJoinPage'
 import AboutPage from './pages/AboutPage'
@@ -228,7 +229,7 @@ export default function App() {
       rows.map((row) => `${row.id}:${row.published}:${row.updated_at || row.date || ''}`).join('|')
     const pull = async () => {
       if (stopped || (typeof document !== 'undefined' && document.hidden)) return
-      const data = await loadNotifications()
+      const data = await loadBellNotifications()
       if (stopped || !Array.isArray(data)) return
       const next = stamp(data)
       if (next === signature) return
@@ -1026,6 +1027,8 @@ export default function App() {
               <div className="hero-countdown">
                 <FestCountdown edition={edition} />
               </div>
+              {/* 1 January only: the window is the clock's, not a switch. */}
+              <NewYearCard placement="column" />
             </div>
 
             <div className="hero-copy">
@@ -1073,6 +1076,10 @@ export default function App() {
 
 
             </div>
+
+            {/* The phone has no left column, so the card takes the stack
+                between the hero card and the clock band. */}
+            <NewYearCard placement="phone" />
 
             <div className="cd-band-phone">
               <FestCountdown edition={edition} threeUnits />
