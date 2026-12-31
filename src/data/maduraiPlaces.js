@@ -19,7 +19,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 16,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Konar%20Kadai%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJHzpQ5Y_FADsRWeAaFtCaQS8",
-    "image": ""
+    "image": "/madurai/konar-kadai.webp",
+    "image_alt": "Mutton kari dosa served on a banana leaf at Konar Kadai, Madurai",
+    "image_credit": {
+      "source": "The Hindu",
+      "page": "https://www.thehindu.com/food/features/meat-meets-dosa/article70266425.ece",
+      "author": "The Hindu"
+    }
   },
   {
     "id": 2,
@@ -47,7 +53,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 20,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Kumar%20Mess%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJ8_v6KL7FADsR5wp9iAeiDuE",
-    "image": ""
+    "image": "/madurai/kumar-mess.webp",
+    "image_alt": "The Kumar Mess shopfront on Alagar Kovil Main Road, Tallakulam, Madurai",
+    "image_credit": {
+      "source": "Chokko-Chokki",
+      "page": "https://chokko-chokki.com/famaous-jigarthanda_kumar-mess_konar-kadai/2424/",
+      "author": "Chokko-Chokki"
+    }
   },
   {
     "id": 4,
@@ -61,7 +73,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 20,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Amma%20Mess%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJY8tnx7_FADsR19xmB6Fvepo",
-    "image": ""
+    "image": "/madurai/amma-mess.webp",
+    "image_alt": "The Amma Mess building in Chinna Chokkikulam, Madurai",
+    "image_credit": {
+      "source": "Zomato",
+      "page": "https://www.zomato.com/madurai/amma-mess-1-kk-nagar",
+      "author": "Zomato"
+    }
   },
   {
     "id": 5,
@@ -75,7 +93,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 19,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Madurai%20Bun%20Parotta%20Kadai%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJI7KkK9jFADsRC18wPgZfJds",
-    "image": ""
+    "image": "/madurai/madurai-bun-parotta-kadai.webp",
+    "image_alt": "Bun parottas being made on a griddle in Madurai",
+    "image_credit": {
+      "source": "Mint Lounge",
+      "page": "https://www.livemint.com/mint-lounge/food/have-you-tasted-the-legendary-parottas-of-madurai-111670223368025.html",
+      "author": "Mint Lounge"
+    }
   },
   {
     "id": 6,
@@ -89,7 +113,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 5,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Moto%20Space%20Restaurant%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJVW2lMnLPADsRlJLaCyZZglk",
-    "image": ""
+    "image": "/madurai/moto-space-restaurant.webp",
+    "image_alt": "The open-air seating and play area at Moto Space Restaurant, Pasumalai, Madurai",
+    "image_credit": {
+      "source": "Zomato",
+      "page": "https://www.zomato.com/madurai/moto-space-restaurant-pasumalai",
+      "author": "Zomato"
+    }
   },
   {
     "id": 7,
@@ -103,7 +133,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 13,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Pechiamman%20Milk%20Depot%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJL_ME7TDOADsR1bVIW9kcJ28",
-    "image": ""
+    "image": "/madurai/pechiamman-milk-depot.webp",
+    "image_alt": "The Pechiamman Milk Depot shopfront in Palanganatham, Madurai",
+    "image_credit": {
+      "source": "The Better India",
+      "page": "https://thebetterindia.com/182440/overcharging-mrp-fine-how-to-file-complaint-consumer-rights-india/",
+      "author": "The Better India"
+    }
   },
   {
     "id": 8,
@@ -117,7 +153,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 13,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Sree%20Sabarees%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJp_5ezYDFADsRBStetvgyRto",
-    "image": ""
+    "image": "/madurai/sree-sabarees.webp",
+    "image_alt": "The Sree Sabarees restaurant front in Madurai",
+    "image_credit": {
+      "source": "Tripadvisor",
+      "page": "https://www.tripadvisor.com/Restaurant_Review-g297677-d1197269-Reviews-Sree_Sabarees-Madurai_Madurai_District_Tamil_Nadu.html",
+      "author": "Tripadvisor"
+    }
   },
   {
     "id": 9,
@@ -131,7 +173,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 14,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Famous%20Jigarthanda%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJn0W2PAXFADsRRrPGpvtBvyo",
-    "image": ""
+    "image": "/madurai/famous-jigarthanda.webp",
+    "image_alt": "A glass of jigarthanda outside the Famous Jigarthanda shop in Madurai",
+    "image_credit": {
+      "source": "Onmanorama",
+      "page": "https://www.onmanorama.com/food/features/2022/10/08/madurai-78-hour-food-trail.html",
+      "author": "Onmanorama"
+    }
   },
   {
     "id": 10,
@@ -145,7 +193,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 4,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Thiruparankundram%20Murugan%20Temple%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJH1q_Cs7PADsRGnweTdvyr2g",
-    "image": ""
+    "image": "/madurai/thiruparankundram-murugan-temple.webp",
+    "image_alt": "The gopuram of the Thiruparankundram Murugan temple with the rock hill behind it",
+    "image_credit": {
+      "source": "Tapioca",
+      "page": "https://tapioca.co.in/famous-24-subramanya-swamymurugantemples-in-tamilnadu",
+      "author": "tapioca.co.in"
+    }
   },
   {
     "id": 11,
@@ -306,7 +360,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 21,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Chandran%20Mess%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image": "/madurai/chandran-mess.webp",
+    "image_alt": "The Chandran Mess shopfront in Tallakulam, Madurai",
+    "image_credit": {
+      "source": "Tripadvisor",
+      "page": "https://www.tripadvisor.in/Restaurant_Review-g297677-d4772079-Reviews-Chandran_Mess-Madurai_Madurai_District_Tamil_Nadu.html",
+      "author": "Tripadvisor"
+    }
   },
   {
     "id": 19,
@@ -320,7 +380,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 13,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Murugan%20Idli%20Shop%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image": "/madurai/murugan-idli-shop.webp",
+    "image_alt": "The Murugan Idli Shop front in Madurai",
+    "image_credit": {
+      "source": "Treebo",
+      "page": "https://www.treebo.com/blog/places-to-visit-in-madurai/",
+      "author": "Treebo"
+    }
   },
   {
     "id": 20,
@@ -334,7 +400,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 42,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Pazhamudhircholai%20Murugan%20Temple%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image": "/madurai/pazhamudhircholai-murugan-temple.webp",
+    "image_alt": "The gopuram of the Pazhamudhircholai Murugan temple near Madurai",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Pazhamudhircholai_Koil.jpg",
+      "author": "Baskaran V",
+      "license": "CC BY-SA 3.0"
+    }
   },
   {
     "id": 21,
@@ -390,7 +463,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Temple%20Art%20Museum%20%28Aayiram%20Kaal%20Mandapam%29%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image": "/madurai/temple-art-museum-aayiram-kaal-mandapam.webp",
+    "image_alt": "The thousand-pillared hall of the Aayiram Kaal Mandapam in Madurai",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Aayiram_kaal_mandapam.jpg",
+      "author": "Anuraga arasi",
+      "license": "CC BY-SA 4.0"
+    }
   },
   {
     "id": 24,
@@ -425,7 +505,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Puthu%20Mandapam%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image": "/madurai/puthu-mandapam.webp",
+    "image_alt": "The carved front of the Puthu Mandapam in Madurai",
+    "image_credit": {
+      "source": "Trawell",
+      "page": "https://www.trawell.in/tamilnadu/madurai/places-to-visit-things-to-do",
+      "author": "Trawell"
+    }
   },
   {
     "id": 26,
@@ -453,7 +539,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 24,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Mattuthavani%20flower%20market%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image": "/madurai/mattuthavani-flower-market.webp",
+    "image_alt": "A flower seller sorting jasmine at a flower market in Madurai",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Flowerseller_in_Madurai_market.jpg",
+      "author": "Bryce Edwards",
+      "license": "CC BY 2.0"
+    }
   },
   {
     "id": 28,
@@ -467,7 +560,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 17,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Vishaal%20De%20Mall%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image": "/madurai/vishaal-de-mall.webp",
+    "image_alt": "The entrance of Vishaal de Mal mall in Madurai",
+    "image_credit": {
+      "source": "Treebo",
+      "page": "https://www.treebo.com/blog/shopping-places-in-madurai/",
+      "author": "Treebo"
+    }
   },
   {
     "id": 29,
@@ -481,7 +580,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 22,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Milan%27em%20Mall%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image": "/madurai/milan-em-mall.webp",
+    "image_alt": "Inside the Milan'em mall in KK Nagar, Madurai",
+    "image_credit": {
+      "source": "Tripxl",
+      "page": "https://tripxl.com/blog/shopping-malls-in-madurai/",
+      "author": "Tripxl"
+    }
   },
   {
     "id": 30,
@@ -495,7 +600,13 @@ export const MADURAI_PLACES = [
     "drive_time_min": 18,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Rajaji%20Park%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image": "/madurai/rajaji-park.webp",
+    "image_alt": "The entrance arch of Rajaji children's park in Madurai",
+    "image_credit": {
+      "source": "ThreeBestRated",
+      "page": "https://threebestrated.in/public-parks-in-madurai-tn",
+      "author": "ThreeBestRated"
+    }
   },
   {
     "id": 31,
@@ -509,7 +620,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 20,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Vandiyur%20Eco%20Park%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image": "/madurai/vandiyur-eco-park.webp",
+    "image_alt": "The lake at Vandiyur, Madurai, where the eco park is",
+    "image_credit": {
+      "source": "Wikimedia Commons",
+      "page": "https://commons.wikimedia.org/wiki/File:Melamadai_Vandiyur_Lake.JPG",
+      "author": "Neethiarasu Arunachalam",
+      "license": "CC BY-SA 4.0"
+    }
   },
   {
     "id": 32,
@@ -691,7 +809,14 @@ export const MADURAI_PLACES = [
     "drive_time_min": 134,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Megamalai%2C%20Meghamalai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image": "/madurai/megamalai.webp",
+    "image_alt": "Tea slopes and the reservoir in the Megamalai hills",
+    "image_credit": {
+      "source": "Pixabay",
+      "page": "https://pixabay.com/photos/meghamalai-hills-theni-hill-station-1927399/",
+      "author": "Pixabay",
+      "license": "Pixabay License"
+    }
   },
   {
     "id": 41,
