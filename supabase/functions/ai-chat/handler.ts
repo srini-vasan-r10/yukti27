@@ -564,6 +564,62 @@ export default async function handler(req: Request) {
   }
 
 
+  // Explore Madurai's itinerary: the same models and keys, a different brief.
+  if ((payload as { mode?: string })?.mode === 'itinerary') {
+    const ask = payload as { days?: unknown; budget?: unknown; interests?: unknown; places?: unknown }
+    const days = Math.min(Math.max(Number(ask.days) || 1, 1), 4)
+    const budget = Math.min(Math.max(Number(ask.budget) || 0, 0), 200000)
+    const interests = Array.isArray(ask.interests)
+      ? ask.interests.slice(0, 8).map((v) => String(v).replace(/[^\p{L} \-&]/gu, '').slice(0, 24)).filter(Boolean)
+      : []
+    const places = Array.isArray(ask.places)
+      ? ask.places.slice(0, 60).map((p: any) => ({
+          name: String(p?.name || '').slice(0, 80),
+          category: String(p?.category || '').slice(0, 20),
+          area: String(p?.area || '').slice(0, 90),
+          timings: String(p?.timings || '').slice(0, 70),
+          fee: String(p?.fee || '').slice(0, 70),
+          km: Number(p?.distance_km) || 0,
+          mins: Number(p?.drive_time_min) || 0,
+        })).filter((p) => p.name)
+      : []
+    if (!places.length) return json({ error: 'There is nothing to plan with.' }, 400, origin)
+
+    const list = places
+      .map((p) => `${p.name} | ${p.category} | ${p.area} | ${p.timings} | ${p.fee} | ${p.km} km, about ${p.mins} min from TSM`)
+      .join('\n')
+
+    const system = `You plan a delegate's free hours around YUKTI '27 at Thiagarajar School of Management (TSM), Madurai.
+
+Use only the PLACES list you are given. Never invent a place, a price, a timing or a distance.
+Build exactly the number of days asked for, each with Morning, Afternoon and Evening.
+Keep the whole plan inside the budget asked for, counting food, tickets and travel.
+Put places that sit near each other in the same half-day, and keep the drive times given.
+Respect the timings given: never send anyone somewhere that is shut at that hour.
+Prefer the interests asked for.
+Write plain text. No markdown, no tables, no emoji, no preamble.
+Each line is one stop: "9:30 am - Name, area - one short reason".
+Finish with one line: "Estimated spend: Rs X".`
+
+    const prompt = `Days: ${days}\nBudget: Rs ${budget}\nInterests: ${interests.join(', ') || 'anything'}\n\nPLACES (name | category | area | timings | fee | distance):\n${list}`
+
+    const cfToken = Deno.env.get('CLOUDFLARE_API_TOKEN')
+    const cfAccount = Deno.env.get('CLOUDFLARE_ACCOUNT_ID')
+    const orKey = Deno.env.get('OPENROUTER_API_KEY')
+    if (!cfToken && !orKey) return json({ error: 'No AI key is set on the server yet.' }, 500, origin)
+
+    const convo: Msg[] = [{ role: 'user', content: prompt }]
+    if (cfToken && cfAccount) {
+      const attempt = await askCloudflare(cfAccount, cfToken, convo, system)
+      if (attempt.answer) return json({ reply: attempt.answer.reply }, 200, origin)
+    }
+    if (orKey) {
+      const attempt = await askOpenRouter(orKey, convo, system)
+      if (attempt.answer) return json({ reply: attempt.answer.reply }, 200, origin)
+    }
+    return json({ error: 'The planner is busy right now. Please try again in a minute.' }, 502, origin)
+  }
+
   const messages = cleanMessages(payload?.messages)
   if (!messages.length) {
     return json({ error: 'There is no question in that request.' }, 400, origin)
