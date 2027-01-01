@@ -168,22 +168,34 @@
     "type": "man",
     "id": "emporia",
     "num": "04",
-    "title": "EMPORIA",
+    "title": "M²UN",
     "domain": "Strategic Marketing & Brand Dominance",
     "club": "Chandhai",
-    "shortDesc": "Navigating market disruption, omnichannel growth hacking, consumer neuromarketing, and brand repositioning.",
+    "shortDesc": "Where markets meet diplomacy to shape the future of global trade!\n\nBusiness no longer stops at borders, so a grasp of global markets and international perspectives has become essential. Emporia brings marketing, international trade, consumer affairs and diplomacy together, giving participants the chance to display strategic thinking, global awareness, confidence and the ability to represent a viewpoint professionally.",
     "rounds": [
       {
-        "name": "Round 1: Consumer Insight Lab",
-        "desc": "Decoding subcultural consumer psychographics and viral marketing mechanics."
+        "name": "Session 1: The Brand Launch",
+        "desc": ""
       },
       {
-        "name": "Round 2: Guerrilla Campaign Launch",
-        "desc": "Designing a 360-degree digital and offline turnaround campaign."
+        "name": "Session 2: The Pitch Floor",
+        "desc": ""
       },
       {
-        "name": "Round 3: Brand War Crucible",
-        "desc": "Live courtroom-style brand defense and counter-positioning warfare."
+        "name": "Session 3: The Bargain Floor",
+        "desc": ""
+      },
+      {
+        "name": "Session 4: Market Shock",
+        "desc": ""
+      },
+      {
+        "name": "Session 5: The Final Deal",
+        "desc": ""
+      },
+      {
+        "name": "Session 6: The Brand Pitch",
+        "desc": ""
       }
     ],
     "teamSize": "Individual or up to 3 members",
@@ -216,7 +228,7 @@
       "reportingTime": "09:30 AM IST",
       "date": "2027-01-28"
     },
-    "printedDomain": "Marketing | M²UN",
+    "printedDomain": "Marketing",
     "poc": "Khatheeja · 88709 38858, Malar · 70100 74546"
   },
   {
