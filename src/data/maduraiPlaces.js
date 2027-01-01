@@ -39,7 +39,7 @@ export const MADURAI_PLACES = [
     "drive_time_min": 10,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=P.%20Power%20Hotel%20and%20Mutton%20Stall%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJI0qCUizPADsRA47R5m3zZlI",
-    "image": ""
+    "image": "/madurai/rep-parotta.webp"
   },
   {
     "id": 3,
@@ -525,7 +525,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Manjanakara%20Street%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A flower market in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Flower_market_Salem.jpg", "author": "Abinayasekar357", "license": "CC0"},
+    "image": "/madurai/rep-market.webp"
   },
   {
     "id": 27,
@@ -851,7 +854,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 10,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Yoga%20Narasinga%20Perumal%20Temple%2C%20Narasingam%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A temple gopuram in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Ranganathaswamy_temple_tiruchirappalli.jpg", "author": "RUPESH MAURYA", "license": "CC BY-SA 4.0"},
+    "image": "/madurai/rep-gopuram.webp"
   },
   {
     "id": 43,
@@ -881,7 +887,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Thiruvapudaiyar%20Temple%2C%20Sellur%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A temple gopuram in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Ranganathaswamy_temple_tiruchirappalli.jpg", "author": "RUPESH MAURYA", "license": "CC BY-SA 4.0"},
+    "image": "/madurai/rep-gopuram.webp"
   },
   {
     "id": 45,
@@ -895,7 +904,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 30,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Edaganathar%20Temple%2C%20Thiruvedagam%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A temple gopuram in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Ranganathaswamy_temple_tiruchirappalli.jpg", "author": "RUPESH MAURYA", "license": "CC BY-SA 4.0"},
+    "image": "/madurai/rep-gopuram.webp"
   },
   {
     "id": 46,
@@ -909,7 +921,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 17,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=St.%20Joseph%E2%80%99s%20Church%2C%20Gnanaolivupuram%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A church in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Bethlehem_Church_Tharangambadi.jpg", "author": "Unknown", "license": "Public domain"},
+    "image": "/madurai/rep-church.webp"
   },
   {
     "id": 47,
@@ -939,7 +954,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 16,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Goripalayam%20Dargah%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A dargah in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Dargha_Syed_Moosa_Sha_Khaderi_in_Anna_Salai,_Chennai.jpg", "author": "Bhagya sri113", "license": "CC BY-SA 4.0"},
+    "image": "/madurai/rep-dargah.webp"
   },
   {
     "id": 49,
@@ -953,7 +971,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 4,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Thiruparankundram%20rock-cut%20caves%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A rock-cut cave temple in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Rock_Cut_Cave_Temple,_Sittanavasal,_Madiyanallur,_Tamil_Nadu_-_vrtmrtn2k26_(41).jpg", "author": "Vinayaraj", "license": "CC BY-SA 4.0"},
+    "image": "/madurai/rep-cave.webp"
   },
   {
     "id": 50,
@@ -967,7 +988,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Pothys%2C%20West%20Masi%20Street%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A flower market in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Flower_market_Salem.jpg", "author": "Abinayasekar357", "license": "CC0"},
+    "image": "/madurai/rep-market.webp"
   },
   {
     "id": 51,
@@ -981,7 +1005,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 22,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Dindigul%20Thalappakatti%2C%20KK%20Nagar%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "Parotta with salna, the plate these kitchens are known for",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Parotta.jpg", "author": "Charles Haynes", "license": "CC BY-SA 2.0"},
+    "image": "/madurai/rep-parotta.webp"
   },
   {
     "id": 52,
@@ -995,7 +1022,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 22,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Anjappar%20Chettinad%20Restaurant%2C%20KK%20Nagar%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "Parotta with salna, the plate these kitchens are known for",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Parotta.jpg", "author": "Charles Haynes", "license": "CC BY-SA 2.0"},
+    "image": "/madurai/rep-parotta.webp"
   },
   {
     "id": 53,
@@ -1009,7 +1039,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 14,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Amsavalli%20Bhavan%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "Parotta with salna, the plate these kitchens are known for",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Parotta.jpg", "author": "Charles Haynes", "license": "CC BY-SA 2.0"},
+    "image": "/madurai/rep-parotta.webp"
   },
   {
     "id": 54,
@@ -1023,7 +1056,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Kothu%20parotta%20carts%2C%20Vilakku%20Thoon%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "Parotta with salna, the plate these kitchens are known for",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Parotta.jpg", "author": "Charles Haynes", "license": "CC BY-SA 2.0"},
+    "image": "/madurai/rep-parotta.webp"
   },
   {
     "id": 55,
@@ -1037,7 +1073,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Kari%20dosa%20stalls%2C%20West%20Tower%20Street%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "Parotta with salna, the plate these kitchens are known for",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Parotta.jpg", "author": "Charles Haynes", "license": "CC BY-SA 2.0"},
+    "image": "/madurai/rep-parotta.webp"
   },
   {
     "id": 56,
@@ -1111,7 +1150,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Sree%20Kumaran%20Thangamaligai%2C%20107%20West%20Masi%20Street%2C%20Madurai",
     "place_id": null,
-    "image": ""
+    "image_alt": "A flower market in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Flower_market_Salem.jpg", "author": "Abinayasekar357", "license": "CC0"},
+    "image": "/madurai/rep-market.webp"
   },
   {
     "id": 61,
@@ -1139,7 +1181,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 4,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Kasi%20Viswanathar%20Temple%2C%20Thiruparankundram%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A temple gopuram in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Ranganathaswamy_temple_tiruchirappalli.jpg", "author": "RUPESH MAURYA", "license": "CC BY-SA 4.0"},
+    "image": "/madurai/rep-gopuram.webp"
   },
   {
     "id": 63,
@@ -1153,7 +1198,9 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Vaigai%20riverfront%20and%20Albert%20Victor%20Bridge%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "The illuminated Albert Victor bridge over the Vaigai at Madurai",
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Vaigai_River_and_illuminated_AV_Bridge,_Madurai_-_pano.jpg", "author": "எஸ்ஸார்", "license": "CC0"},
+    "image": "/madurai/vaigai-av-bridge.webp"
   },
   {
     "id": 64,
@@ -1181,7 +1228,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Vasans%20Book%20Stall%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A flower market in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Flower_market_Salem.jpg", "author": "Abinayasekar357", "license": "CC0"},
+    "image": "/madurai/rep-market.webp"
   },
   {
     "id": 66,
@@ -1195,7 +1245,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 22,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Sundaram%20Park%2C%20KK%20Nagar%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A corporation park in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Government_park_2.jpg", "author": "Devux", "license": "CC BY-SA 3.0"},
+    "image": "/madurai/rep-park.webp"
   },
   {
     "id": 67,
@@ -1209,7 +1262,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Modern%20Restaurant%2C%20Netaji%20Road%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "Idli with sambar, the breakfast these kitchens serve",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Idli_Sambar.JPG", "author": "Soumya dey", "license": "CC BY-SA 3.0"},
+    "image": "/madurai/rep-idli.webp"
   },
   {
     "id": 68,
@@ -1223,7 +1279,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Sree%20Mohan%20Bhojanalaya%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "Idli with sambar, the breakfast these kitchens serve",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Idli_Sambar.JPG", "author": "Soumya dey", "license": "CC BY-SA 3.0"},
+    "image": "/madurai/rep-idli.webp"
   },
   {
     "id": 69,
@@ -1237,7 +1296,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 105,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Kumbakkarai%20Falls%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A waterfall in the Tamil Nadu hills",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:A_waterfall_spot_at_Tamilnadu.jpg", "author": "Ranjima np", "license": "CC0"},
+    "image": "/madurai/rep-falls.webp"
   },
   {
     "id": 70,
@@ -1251,7 +1313,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Ambur%20Star%20Briyani%2C%20Arrapalayam%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "Parotta with salna, the plate these kitchens are known for",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Parotta.jpg", "author": "Charles Haynes", "license": "CC BY-SA 2.0"},
+    "image": "/madurai/rep-parotta.webp"
   },
   {
     "id": 71,
@@ -1265,7 +1330,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 15,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Hajeemoosa%2C%20East%20Chitrai%20Street%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A flower market in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Flower_market_Salem.jpg", "author": "Abinayasekar357", "license": "CC0"},
+    "image": "/madurai/rep-market.webp"
   },
   {
     "id": 72,
@@ -1279,7 +1347,10 @@ export const MADURAI_PLACES = [
     "drive_time_min": 20,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=Bharathiyar%20Park%2C%20Tallakulam%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": null,
-    "image": ""
+    "image_alt": "A corporation park in Tamil Nadu",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Government_park_2.jpg", "author": "Devux", "license": "CC BY-SA 3.0"},
+    "image": "/madurai/rep-park.webp"
   }
 ]
 
