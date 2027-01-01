@@ -61,10 +61,14 @@ const CAN_REPORTS = FINANCE_ROLES
 const CAN_AUDIT = ['super_admin', 'president', 'vice_president', ...FINANCE_ROLES]
 const CAN_CHECK_IN = ['super_admin', 'president', 'vice_president', 'events', 'operations']
 // Voiding a docket and taking a copy of the data out are the two actions the
-// committee kept to itself: the super admin and the treasurer. The database
-// enforces the same two roles in void_docket and log_console_export.
-const CAN_VOID = ['super_admin', 'treasurer']
+// committee kept to itself. Voiding follows the finance split set on 14 December
+// (treasurer, joint treasurer, super admin); the export stays with the super
+// admin and the treasurer, which is what log_console_export enforces.
+const CAN_VOID = ['super_admin', 'treasurer', 'joint_treasurer']
 const CAN_EXPORT = ['super_admin', 'treasurer']
+// The three reasons the committee actually gives for taking a docket off the
+// list. Anything else is typed into the same box; the reason is never optional.
+const VOID_REASON_PRESETS = ['Duplicate entry', 'Test entry', 'Registered by mistake']
 // Filling in a docket's own details later: the committee, never money or status.
 // console_update_docket enforces the same list and audits every change.
 const CAN_EDIT_DOCKET = ['super_admin', 'president', 'vice_president', 'events', 'operations']
@@ -340,6 +344,12 @@ export default function AdminConsolePage() {
   // What the one Send button will mail: the receipt, the pass, or both.
   const [mailTicks, setMailTicks] = useState({ receipt: false, pass: false })
   const [voidConfirm, setVoidConfirm] = useState(false)
+  // The list's own delete: the row the panel is about, its reason, and whether
+  // the second press has happened yet.
+  const [voidRow, setVoidRow] = useState(null)
+  const [rowVoidReason, setRowVoidReason] = useState('')
+  const [rowVoidConfirm, setRowVoidConfirm] = useState(false)
+  const [rowVoidError, setRowVoidError] = useState('')
   const [exportBusy, setExportBusy] = useState('')
   const [finance, setFinance] = useState(null)
   const [auditFrom, setAuditFrom] = useState(() => {
@@ -1023,6 +1033,61 @@ export default function AdminConsolePage() {
     }
   }
 
+  /* ── delete from the row: the same void, asked for on the list ── */
+
+  const openVoidForRow = (row) => {
+    setError('')
+    setNotice('')
+    setVoidRow(row)
+    setRowVoidReason('')
+    setRowVoidConfirm(false)
+    setRowVoidError('')
+  }
+
+  const closeVoidForRow = () => {
+    if (actionBusy === 'void') return
+    setVoidRow(null)
+    setRowVoidReason('')
+    setRowVoidConfirm(false)
+    setRowVoidError('')
+  }
+
+  // The same database function the docket panel calls. The row goes out of the
+  // list the moment the void lands, without a reload, and the money cards and
+  // the audit line follow behind it.
+  const voidFromList = async () => {
+    const row = voidRow
+    if (!row) return
+    const reason = String(rowVoidReason).trim()
+    if (!reason) {
+      setRowVoidError('Say why this docket is being deleted. That line goes on the record.')
+      return
+    }
+    setRowVoidError('')
+    setActionBusy('void')
+    try {
+      const fresh = (await ensureFreshSession(session)) || session
+      const result = await voidDocket(row.reg_id, reason, actorName, fresh.access_token)
+      setRegistrations((prev) => prev.filter((r) => r.reg_id !== row.reg_id))
+      setNotice(`${result.code || row.reg_id} deleted: it is out of the lists and its pass no longer opens the gate. The row stays, with your name and that reason on it, and the money line stays in the finance CSV, marked Voided.`)
+      setVoidRow(null)
+      setRowVoidReason('')
+      setRowVoidConfirm(false)
+      // The money summary is a separate read, and a void moves money out of
+      // collected, so it is fetched again or the cards keep the old total.
+      try {
+        setFinance(await financeSummary(fresh.access_token))
+      } catch {
+        /* the cards keep the last summary */
+      }
+      await reloadConsoleLog(fresh.access_token)
+    } catch (err) {
+      setRowVoidError(err.message || 'The docket was not deleted.')
+    } finally {
+      setActionBusy('')
+    }
+  }
+
   const runExport = async (kind) => {
     setError('')
     setNotice('')
@@ -1193,9 +1258,20 @@ export default function AdminConsolePage() {
       key: 'open',
       label: '',
       render: (row) => (
-        <button type="button" style={{ ...ghostButton, padding: '6px 12px', fontSize: '0.78rem' }} onClick={() => openRow(row)}>
-          Open
-        </button>
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          <button type="button" style={{ ...ghostButton, padding: '6px 12px', fontSize: '0.78rem' }} onClick={() => openRow(row)}>
+            Open
+          </button>
+          {rolesWith(CAN_VOID) && !isVoided(row) && (
+            <button
+              type="button"
+              style={{ ...ghostButton, padding: '6px 10px', fontSize: '0.78rem', borderColor: 'rgba(224,139,123,0.6)', color: '#ffb4a2' }}
+              onClick={() => openVoidForRow(row)}
+            >
+              Delete
+            </button>
+          )}
+        </div>
       ),
     },
   ]
@@ -2559,6 +2635,164 @@ export default function AdminConsolePage() {
     document.body,
   )
 
+  const voidRowItems = voidRow ? (itemsByDocket[voidRow.reg_id] || []) : []
+
+  // The list's delete panel. Rendered through the same portal as the drawer, for
+  // the same reason: the page wrapper's stacking context would otherwise let the
+  // site footer paint over the buttons.
+  const voidSheet = voidRow && createPortal(
+    (
+      <div
+        role="dialog"
+        aria-label="Delete docket"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(6,3,14,0.78)',
+          zIndex: 160,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '16px',
+        }}
+        onClick={(e) => { if (e.target === e.currentTarget) closeVoidForRow() }}
+      >
+        <div
+          style={{
+            width: 'min(440px, 100%)',
+            maxHeight: '88vh',
+            overflowY: 'auto',
+            background: '#120a1e',
+            border: '1px solid rgba(197,155,60,0.4)',
+            borderRadius: '18px',
+            padding: '20px 18px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px' }}>
+            <div>
+              <div style={{ fontSize: '0.66rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#ffb4a2' }}>Delete docket</div>
+              <div style={{ fontSize: '1.02rem', fontWeight: 700, marginTop: '2px' }}>{voidRow.reg_id}</div>
+              <div style={{ color: '#cbb9a0', fontSize: '0.82rem' }}>{voidRow.lead_name}</div>
+            </div>
+            <button
+              type="button"
+              style={{ ...ghostButton, padding: '6px 12px', fontSize: '0.78rem' }}
+              onClick={closeVoidForRow}
+              disabled={actionBusy === 'void'}
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div
+            style={{
+              marginTop: '12px',
+              padding: '12px 14px',
+              borderRadius: '12px',
+              border: '1px solid rgba(197,155,60,0.28)',
+              background: 'rgba(255,255,255,0.03)',
+              fontSize: '0.84rem',
+              color: '#cbb9a0',
+              display: 'grid',
+              gap: '4px',
+            }}
+          >
+            <div>{voidRowItems.length ? voidRowItems.map((item) => item.event_title).join(', ') : (voidRow.event_title || 'No arena recorded')}</div>
+            <div>
+              {showMoneyColumns ? <><strong style={{ color: '#f4eefc' }}>{money(voidRow.payable_amount)}</strong>{' \u00b7 '}</> : null}
+              {voidRow.status || 'Status not set'}
+            </div>
+            <div style={{ color: '#8d81a0', fontSize: '0.78rem' }}>Received {when(voidRow.created_at)}</div>
+          </div>
+
+          <p style={{ color: '#b9aecb', fontSize: '0.8rem', lineHeight: 1.6, margin: '12px 0 10px' }}>
+            It leaves every list and its pass stops opening the gate. Nothing is erased: the row stays with
+            your name and this reason on it, and the money line stays in the finance CSV, marked Voided.
+          </p>
+
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
+            {VOID_REASON_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                style={{
+                  ...ghostButton,
+                  padding: '7px 12px',
+                  fontSize: '0.78rem',
+                  ...(rowVoidReason === preset ? { background: 'rgba(197,155,60,0.18)' } : {}),
+                }}
+                onClick={() => { setRowVoidReason(preset); setRowVoidConfirm(false); setRowVoidError('') }}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+
+          <input
+            style={{ ...fieldStyle, width: '100%' }}
+            placeholder="Why is this docket being deleted?"
+            value={rowVoidReason}
+            onChange={(e) => { setRowVoidReason(e.target.value); setRowVoidConfirm(false); setRowVoidError('') }}
+          />
+
+          {rowVoidError && <div style={{ color: '#ffb4a2', fontSize: '0.8rem', marginTop: '8px' }}>{rowVoidError}</div>}
+
+          {!rowVoidConfirm ? (
+            <button
+              type="button"
+              style={{
+                ...button,
+                width: '100%',
+                marginTop: '12px',
+                background: 'linear-gradient(180deg,#e08b7b,#b5543f)',
+                borderColor: '#e08b7b',
+                color: '#1F0E2C',
+              }}
+              disabled={actionBusy === 'void'}
+              onClick={() => {
+                if (!String(rowVoidReason).trim()) {
+                  setRowVoidError('Say why first. That line goes on the record.')
+                  return
+                }
+                setRowVoidError('')
+                setRowVoidConfirm(true)
+              }}
+            >
+              Delete this docket
+            </button>
+          ) : (
+            <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                style={{
+                  ...button,
+                  flex: 1,
+                  minWidth: '140px',
+                  background: 'linear-gradient(180deg,#e08b7b,#b5543f)',
+                  borderColor: '#e08b7b',
+                  color: '#1F0E2C',
+                }}
+                disabled={actionBusy === 'void'}
+                onClick={voidFromList}
+              >
+                {actionBusy === 'void' ? 'Deleting\u2026' : 'Yes, delete it'}
+              </button>
+              <button
+                type="button"
+                style={{ ...ghostButton, flex: 1, minWidth: '120px' }}
+                onClick={() => setRowVoidConfirm(false)}
+                disabled={actionBusy === 'void'}
+              >
+                Keep it
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    ),
+    document.body,
+  )
+
   return pageShell(
     <>
       <header style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: '22px' }}>
@@ -2649,6 +2883,7 @@ export default function AdminConsolePage() {
       {activeTab === 'videos' && <ConsoleVideoUploads session={session} />}
 
       {drawer}
+      {voidSheet}
 
       <p style={{ color: '#6f6480', fontSize: '0.72rem', marginTop: '26px', textAlign: 'center' }}>
         Private committee page. Not indexed, not linked.
