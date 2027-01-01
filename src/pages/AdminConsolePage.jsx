@@ -2118,9 +2118,13 @@ export default function AdminConsolePage() {
   // the live slot marked, so the committee can see at a glance where the money
   // sits and which handle a new docket is paying into today.
   const accountChart = (() => {
-    const slots = (handles?.slots || []).filter((slot) => Number(slot.collected_amount) > 0 || slot.is_current)
+    // The slots in the rotation, in their order: Kishore, Manikandan, then his
+    // own. A handle that is switched off (the dead merchant QR, the YUKTI slot)
+    // is not drawn, and a slot with nothing on it yet still gets its name on the
+    // axis, so the three accounts read as three accounts.
+    const slots = (handles?.slots || []).filter((slot) => slot.is_active)
     if (!slots.length) {
-      return <div style={{ color: '#8d81a0', fontSize: '0.82rem' }}>No money has landed on a handle yet.</div>
+      return <div style={{ color: '#8d81a0', fontSize: '0.82rem' }}>No handle is switched on, so no account can take money.</div>
     }
     const max = Math.max(1, ...slots.map((slot) => Number(slot.collected_amount) || 0))
     return (
