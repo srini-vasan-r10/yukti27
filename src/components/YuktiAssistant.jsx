@@ -108,8 +108,6 @@ function HologramFace() {
 }
 
 export default function YuktiAssistant() {
-  // Hidden until the ai-chat function answers again: no dead widget on a live site.
-  return null
   const [open, setOpen] = useState(false)
   // Step one of the dock: the mascot is out of the wall, the chat is not open.
   const [summoned, setSummoned] = useState(false)
