@@ -210,7 +210,7 @@ export default function ExploreMaduraiPage() {
           </p>
         </header>
 
-        <div className="madurai-plan">
+        <div className="madurai-plan" style={{ display: 'none' }}>
           <div className="mono gold" style={{ fontSize: '0.7rem', letterSpacing: '0.18em' }}>PLAN IT FOR ME</div>
           <h2>Build an itinerary.</h2>
           <p className="madurai-lead" style={{ fontSize: '0.92rem' }}>
