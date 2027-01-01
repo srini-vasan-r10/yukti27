@@ -19,16 +19,16 @@ import useQrScanner from '../hooks/useQrScanner'
 
 const GOLD = '#F5D77F'
 const LINE = 'rgba(197,155,60,0.35)'
-const CARD = { background: 'linear-gradient(160deg, #1F0E2C 0%, #150A21 100%)', border: `1px solid ${LINE}`, borderRadius: '16px' }
+const CARD = { background: 'linear-gradient(160deg, #1F0E2C 0%, #150A21 100%)', border: `1px solid ${LINE}`, borderRadius: '14px', clipPath: 'polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))' }
 const GREEN = '#9be3a8'
 const RED = '#ffb4a2'
 
 const label = {
-  fontFamily: "'Space Grotesk', 'Helvetica Neue', Arial, sans-serif",
+  fontFamily: "'JetBrains Mono', 'JetBrains Mono Fallback', monospace",
   fontSize: '0.68rem',
-  letterSpacing: '0.14em',
+  letterSpacing: '0.12em',
   textTransform: 'uppercase',
-  color: '#C59B3C',
+  color: '#F5D77F',
 }
 
 const inputStyle = {
