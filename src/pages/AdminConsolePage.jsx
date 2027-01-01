@@ -22,7 +22,7 @@ import { collectionHandles, collectionReport, saveHandle, setCurrentHandle } fro
 import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminService'
 import { auditSummary, financeSummary, accountActivity } from '../utils/reportsService'
 import ConsoleVolunteerLogins from '../components/ConsoleVolunteerLogins'
-import { entriesCsv, financeCsv, collectionCsv, downloadCsv, isVoided } from '../utils/consoleExport'
+import { entriesCsv, financeCsv, collectionCsv, handlesCsv, downloadCsv, isVoided } from '../utils/consoleExport'
 import { voidDocket, logExport, fetchConsoleAudit, updateDocketDetails } from '../utils/consoleAuditService'
 import { LEVELS, streamsFor, coursesFor, levelLabel, streamLabel } from '../config/profileOptions'
 import { EVENTS } from '../utils/eventsStore'
@@ -1134,12 +1134,14 @@ export default function AdminConsolePage() {
       const fresh = (await ensureFreshSession(session)) || session
       const built = kind === 'entries'
         ? entriesCsv(liveRows, itemsByDocket)
-        : financeCsv(registrations, itemsByDocket)
+        : kind === 'handles'
+          ? handlesCsv(report || (await collectionReport(fresh.access_token)), itemsByDocket)
+          : financeCsv(registrations, itemsByDocket)
       // The audit line is written before the file is handed over: an export
       // that could not be recorded does not happen.
       await logExport(kind, built.rows, built.detail, actorName, fresh.access_token)
       downloadCsv(built.filename, built.csv)
-      setNotice(`${built.filename} saved to this device: ${built.rows} ${kind === 'entries' ? 'dockets' : 'money rows'}. The download is written into the audit.`)
+      setNotice(`${built.filename} saved to this device: ${built.rows} ${kind === 'entries' ? 'dockets' : kind === 'handles' ? 'dockets across ' + (built.detail.accounts || 0) + ' accounts' : 'money rows'}. The download is written into the audit.`)
       await reloadConsoleLog(fresh.access_token)
     } catch (err) {
       setError(err.message || 'The export did not run.')
@@ -2112,6 +2114,46 @@ export default function AdminConsolePage() {
     </div>
   )
 
+  // One bar per account: the name along the bottom, the money on the bar, and
+  // the live slot marked, so the committee can see at a glance where the money
+  // sits and which handle a new docket is paying into today.
+  const accountChart = (() => {
+    const slots = (handles?.slots || []).filter((slot) => Number(slot.collected_amount) > 0 || slot.is_current)
+    if (!slots.length) {
+      return <div style={{ color: '#8d81a0', fontSize: '0.82rem' }}>No money has landed on a handle yet.</div>
+    }
+    const max = Math.max(1, ...slots.map((slot) => Number(slot.collected_amount) || 0))
+    return (
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: '10px', overflowX: 'auto', paddingBottom: '2px' }}>
+        {slots.map((slot) => {
+          const value = Number(slot.collected_amount) || 0
+          const height = Math.max(value > 0 ? 10 : 3, Math.round((value / max) * 120))
+          return (
+            <div key={slot.id} style={{ flex: '1 1 0', minWidth: '84px', textAlign: 'center' }}>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#F5D77F', marginBottom: '6px' }}>{money(value)}</div>
+              <div style={{ height: '120px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+                <div
+                  style={{
+                    width: '100%',
+                    height: `${height}px`,
+                    borderRadius: '8px 8px 0 0',
+                    background: slot.is_current
+                      ? 'linear-gradient(180deg, #F5D77F, #C59B3C)'
+                      : 'linear-gradient(180deg, rgba(197,155,60,0.55), rgba(197,155,60,0.28))',
+                  }}
+                />
+              </div>
+              <div style={{ fontSize: '0.8rem', color: '#EDE6F5', marginTop: '6px', lineHeight: 1.3 }}>{slot.holder || slot.handle || 'Empty slot'}</div>
+              <div style={{ fontSize: '0.68rem', color: slot.is_current ? '#9be3a8' : '#8d81a0', marginTop: '2px' }}>
+                {slot.is_current ? 'live now' : `${Number(slot.collected_count) || 0} paid`}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    )
+  })()
+
   const financeView = (
     <div>
       {rolesWith(CAN_EXPORT) && (
@@ -2147,8 +2189,21 @@ export default function AdminConsolePage() {
       </div>
 
       <div style={{ ...card, marginBottom: '14px' }}>
-        <h2 style={{ fontSize: '1rem', marginBottom: '10px' }}>By handle</h2>
-        {bars(finance?.by_handle || [], 'handle', 'collected')}
+        <h2 style={{ fontSize: '1rem', marginBottom: '4px' }}>Money in whose account</h2>
+        <div style={{ color: '#8d81a0', fontSize: '0.78rem', marginBottom: '12px' }}>
+          What has been collected into each handle, by the name on the account. The live slot is the one a new docket pays into today.
+        </div>
+        {accountChart}
+        {rolesWith(CAN_EXPORT) && (
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', marginTop: '14px' }}>
+            <button type="button" style={{ ...ghostButton, padding: '8px 14px', fontSize: '0.82rem' }} disabled={exportBusy !== ''} onClick={() => runExport('handles')}>
+              {exportBusy === 'handles' ? 'Building the file\u2026' : 'Download accounts CSV'}
+            </button>
+            <span style={{ color: '#8d81a0', fontSize: '0.76rem' }}>
+              Holder, UPI ID, payments, collected and pending per account, then every docket under it, so the file adds up.
+            </span>
+          </div>
+        )}
       </div>
 
       <div style={card}>
