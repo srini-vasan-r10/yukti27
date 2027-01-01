@@ -274,8 +274,17 @@ export default function App() {
   }
 
   useEffect(() => {
-    const handlePopState = () => {
+    const handlePopState = (event) => {
       const path = window.location.pathname.toLowerCase()
+      // The console and the gate desk push their own history entries as screens
+      // open (a docket, a tab). Going back inside one of them must land on the
+      // screen that entry describes, not on the 404 this path would otherwise
+      // read as: the path is not a site route at all.
+      const state = event && event.state
+      if (state && state.console === true) {
+        setCurrentPage('console')
+        return
+      }
       if (path.replace(/\/+$/, '') === AI_CHAT_PATH) setCurrentPage('aichat')
       else if (path === '/' || path === '') setCurrentPage('home')
       else if (path.replace(/\/+$/, '') === '/about') setCurrentPage('about')
@@ -303,6 +312,10 @@ export default function App() {
         setCurrentPage(arenaEv && arenaEv.type === 'cul' ? 'cultural' : 'management')
       }
       else if (path.replace(/\/+$/, '') === '/explore-madurai' || path.replace(/\/+$/, '') === '/madurai') setCurrentPage('madurai')
+      // A reload of a desk URL carries no history state, so the paths the
+      // browser already knows stand in for it.
+      else if (path.replace(/\/+$/, '') === String(cachedAdminConsolePath() || '').toLowerCase()) setCurrentPage('console')
+      else if (path.replace(/\/+$/, '') === String(cachedVolunteerPath() || '').toLowerCase()) setCurrentPage('volunteerverify')
       else setCurrentPage('404')
     }
 
