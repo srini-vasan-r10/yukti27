@@ -39,6 +39,9 @@ export const MADURAI_PLACES = [
     "drive_time_min": 10,
     "maps_url": "https://www.google.com/maps/search/?api=1&query=P.%20Power%20Hotel%20and%20Mutton%20Stall%2C%20Madurai%2C%20Tamil%20Nadu",
     "place_id": "ChIJI0qCUizPADsRA47R5m3zZlI",
+    "image_alt": "Parotta with salna, the plate these kitchens are known for",
+    "image_generic": true,
+    "image_credit": {"source": "Wikimedia Commons", "page": "https://commons.wikimedia.org/wiki/File:Parotta.jpg", "author": "Charles Haynes", "license": "CC BY-SA 2.0"},
     "image": "/madurai/rep-parotta.webp"
   },
   {
