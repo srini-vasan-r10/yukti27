@@ -223,7 +223,11 @@ export function handlesCsv(report, itemsByDocket) {
     return index === -1 ? 99 : index
   }
 
+  // A voided or cancelled docket is not money in an account any more, and the
+  // finance file already carries it: leaving it here would make the docket rows
+  // add up to more than the summary above them.
   const rows = dockets
+    .filter((row) => moneyStatusOf(row) !== 'Voided' && moneyStatusOf(row) !== 'Cancelled')
     .map((row) => ({ ...row, holder: (slotOf(row.handle) || {}).holder || '' }))
     .sort((a, b) => {
       const bySlot = orderOf(a.handle) - orderOf(b.handle)
