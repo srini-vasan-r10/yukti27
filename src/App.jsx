@@ -1352,7 +1352,12 @@ export default function App() {
 
             {modalData.rounds && modalData.rounds.length > 0 && !modalData.rounds.every((r) => /^session$/i.test((r.name || '').trim())) && (
               <div style={{ marginTop: '14px' }}>
-                <span className="mono" style={{ fontSize: '0.72rem' }}>Competition Rounds:</span>
+                {/* An arena whose rounds the brochure prints as sessions says
+                    "Sessions:" over them, the way the brochure does; every
+                    other arena keeps "Competition Rounds:". */}
+                <span className="mono" style={{ fontSize: '0.72rem' }}>
+                  {modalData.rounds.every((r) => /^session\b/i.test((r.name || '').trim())) ? 'Sessions:' : 'Competition Rounds:'}
+                </span>
                 <ul style={{ paddingLeft: '18px', marginTop: '6px', fontSize: '0.84rem', color: '#b6a8cb' }}>
                   {modalData.rounds.map((r, i) => (
                     <li key={i} style={{ marginBottom: '4px' }}>
