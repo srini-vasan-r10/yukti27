@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { MADURAI_PLACES, MADURAI_CATEGORIES } from '../data/maduraiPlaces'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
 
 /**
  * YUKTI '27 — Explore Madurai.
@@ -62,6 +63,56 @@ export default function ExploreMaduraiPage() {
     }
   })
 
+  // The itinerary builder: how long, how much, what for.
+  const [days, setDays] = useState(2)
+  const [budget, setBudget] = useState(2000)
+  const [picked, setPicked] = useState([])
+  const [plan, setPlan] = useState('')
+  const [planBusy, setPlanBusy] = useState(false)
+  const [planError, setPlanError] = useState('')
+
+  // The plan is built by the site's own assistant, on the same edge function the
+  // chat uses, with the places on this page as the only thing it may pick from.
+  const buildPlan = async () => {
+    if (planBusy) return
+    setPlanBusy(true)
+    setPlanError('')
+    setPlan('')
+    try {
+      const pool = picked.length ? MADURAI_PLACES.filter((p) => picked.includes(p.category)) : MADURAI_PLACES
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/ai-chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({
+          mode: 'itinerary',
+          days: Number(days) || 1,
+          budget: Number(budget) || 0,
+          interests: picked.map((id) => label(id)),
+          places: pool.slice(0, 60).map((p) => ({
+            name: p.name,
+            category: p.category,
+            area: p.area,
+            timings: p.timings,
+            fee: p.fee,
+            distance_km: p.distance_km,
+            drive_time_min: p.drive_time_min,
+          })),
+        }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (res.ok && body.reply) setPlan(String(body.reply))
+      else setPlanError(body.error || 'The planner did not answer. Try again in a minute.')
+    } catch {
+      setPlanError('Could not reach the planner. Check your connection and try again.')
+    } finally {
+      setPlanBusy(false)
+    }
+  }
+
   const counts = useMemo(() => {
     const map = { all: MADURAI_PLACES.length }
     MADURAI_PLACES.forEach((p) => { map[p.category] = (map[p.category] || 0) + 1 })
@@ -93,8 +144,15 @@ export default function ExploreMaduraiPage() {
           background: rgba(23,10,34,0.66); display: flex; flex-direction: column; }
         .madurai-media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
         .madurai-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .madurai-tile { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-          font-size: 2rem; color: #F5D77F; border-bottom: 1px solid rgba(197,155,60,0.22); }
+        .madurai-tile { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;
+          justify-content: center; gap: 10px; padding: 20px 22px; box-sizing: border-box; text-align: center;
+          border-bottom: 1px solid rgba(197,155,60,0.22); }
+        .madurai-tile-mark { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 0.3em;
+          color: rgba(245,215,127,0.5); }
+        .madurai-tile-name { font-family: Georgia, serif; font-size: 1.14rem; line-height: 1.28; color: #F5EDE0;
+          max-width: 94%; }
+        .madurai-tile-cat { font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase;
+          color: rgba(245,215,127,0.78); }
         .madurai-cat { position: absolute; top: 10px; left: 10px; background: rgba(12,5,20,0.78); border: 1px solid rgba(245,215,127,0.4);
           color: #F5D77F; border-radius: 999px; padding: 4px 10px; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; }
         .madurai-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
@@ -108,7 +166,26 @@ export default function ExploreMaduraiPage() {
         .madurai-credit a { color: #9aa8bd; text-decoration: none; }
         .madurai-credit a:hover { text-decoration: underline; color: #F5D77F; }
         .madurai-media img { background: #1a0d22; }
+        .madurai-plan { border: 1px solid rgba(197,155,60,0.3); border-radius: 16px; padding: 20px;
+          margin: 26px 0 6px; background: linear-gradient(180deg, rgba(31,14,44,0.86), rgba(23,10,34,0.7)); }
+        .madurai-plan h2 { font-size: clamp(1.3rem, 3vw, 1.8rem); margin: 6px 0 8px; }
+        .madurai-plan-fields { display: grid; grid-template-columns: 120px 1fr; gap: 12px; margin: 16px 0 8px; }
+        .madurai-field { display: flex; flex-direction: column; gap: 6px; font-size: 0.72rem; color: #94a3b8; letter-spacing: 0.06em; text-transform: uppercase; }
+        .madurai-field select, .madurai-field input { background: rgba(255,255,255,0.04); border: 1px solid rgba(197,155,60,0.35);
+          border-radius: 10px; color: #f4eefc; padding: 9px 11px; font-size: 0.9rem; width: 100%; box-sizing: border-box; }
+        .madurai-plan-label { display: block; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: #C59B3C; margin-top: 6px; }
+        .madurai-plan-go { margin-top: 16px; width: 100%; border: 1px solid #F5D77F; background: #F5D77F; color: #1a0d22;
+          font-weight: 700; border-radius: 12px; padding: 12px 18px; font-size: 0.92rem; cursor: pointer; }
+        .madurai-plan-go:disabled { opacity: 0.55; cursor: default; }
+        .madurai-plan-error { color: #ffb4a2; font-size: 0.84rem; margin: 10px 0 0; }
+        .madurai-plan-out { margin-top: 16px; border-top: 1px solid rgba(197,155,60,0.25); padding-top: 14px; }
+        .madurai-plan-out-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem;
+          letter-spacing: 0.1em; text-transform: uppercase; color: #C59B3C; margin-bottom: 10px; }
+        .madurai-plan-out-head button { background: none; border: 0; color: #94a3b8; font-size: 0.72rem; cursor: pointer; text-decoration: underline; }
+        .madurai-plan-out pre { white-space: pre-wrap; font-family: inherit; font-size: 0.9rem; line-height: 1.65; color: #e8e2f2; margin: 0; }
         @media (max-width: 640px) {
+          .madurai-plan { padding: 16px; }
+          .madurai-plan-fields { grid-template-columns: 1fr; }
           .madurai-page { padding-top: 96px; }
           .madurai-grid { grid-template-columns: 1fr; }
         }
@@ -132,6 +209,61 @@ export default function ExploreMaduraiPage() {
             and open the map link for the way there.
           </p>
         </header>
+
+        <div className="madurai-plan">
+          <div className="mono gold" style={{ fontSize: '0.7rem', letterSpacing: '0.18em' }}>PLAN IT FOR ME</div>
+          <h2>Build an itinerary.</h2>
+          <p className="madurai-lead" style={{ fontSize: '0.92rem' }}>
+            Say how many days you have and what you are into. It picks from the places on this page and puts them in an
+            order that fits their timings and the drive from TSM.
+          </p>
+          <div className="madurai-plan-fields">
+            <label className="madurai-field">
+              Days
+              <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+                {[1, 2, 3, 4].map((n) => (
+                  <option key={n} value={n}>{n} {n === 1 ? 'day' : 'days'}</option>
+                ))}
+              </select>
+            </label>
+            <label className="madurai-field">
+              Budget for the whole stay
+              <input
+                type="number"
+                min="0"
+                step="100"
+                value={budget}
+                onChange={(e) => setBudget(e.target.value)}
+              />
+            </label>
+          </div>
+          <span className="madurai-plan-label">What you are into</span>
+          <div className="madurai-filters" style={{ margin: '10px 0 0' }}>
+            {MADURAI_CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`madurai-chip${picked.includes(c.id) ? ' is-on' : ''}`}
+                onClick={() => setPicked((prev) => (prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]))}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="madurai-plan-go" onClick={buildPlan} disabled={planBusy}>
+            {planBusy ? 'Building your plan\u2026' : 'Build my plan'}
+          </button>
+          {planError && <p className="madurai-plan-error">{planError}</p>}
+          {plan && (
+            <div className="madurai-plan-out">
+              <div className="madurai-plan-out-head">
+                <span>{days} {days === 1 ? 'day' : 'days'} in Madurai</span>
+                <button type="button" onClick={() => setPlan('')}>Clear</button>
+              </div>
+              <pre>{plan}</pre>
+            </div>
+          )}
+        </div>
 
         <div className="madurai-filters">
           <button type="button" className={`madurai-chip${filter === 'all' ? ' is-on' : ''}`} onClick={() => setFilter('all')}>
@@ -170,17 +302,12 @@ export default function ExploreMaduraiPage() {
                 ) : (
                   <div
                     className="madurai-tile"
-                    style={{ background: `linear-gradient(135deg, ${CATEGORY_TINT[place.category] || 'rgba(245,215,127,0.15)'}, rgba(23,10,34,0.9))` }}
+                    style={{ background: `linear-gradient(135deg, ${CATEGORY_TINT[place.category] || 'rgba(245,215,127,0.15)'}, rgba(23,10,34,0.92))` }}
                     aria-hidden="true"
                   >
-                    <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ fontFamily: 'Georgia,serif', fontSize: '2.6rem', lineHeight: 1, color: 'rgba(245,215,127,0.55)' }}>
-                        {(place.name || '?').trim().charAt(0)}
-                      </span>
-                      <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.7rem', letterSpacing: '0.24em', opacity: 0.75 }}>
-                        {CATEGORY_MARK[place.category] || '\u25C6'}
-                      </span>
-                    </span>
+                    <span className="madurai-tile-mark">{CATEGORY_MARK[place.category] || '\u25C6'}</span>
+                    <span className="madurai-tile-name">{place.name}</span>
+                    <span className="madurai-tile-cat">{label(place.category)}</span>
                   </div>
                 )}
                 <span className="madurai-cat">{label(place.category)}</span>
