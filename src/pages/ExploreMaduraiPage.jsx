@@ -210,7 +210,7 @@ export default function ExploreMaduraiPage() {
           </p>
         </header>
 
-        <div className="madurai-plan" style={{ display: 'none' }}>
+        <div className="madurai-plan">
           <div className="mono gold" style={{ fontSize: '0.7rem', letterSpacing: '0.18em' }}>PLAN IT FOR ME</div>
           <h2>Build an itinerary.</h2>
           <p className="madurai-lead" style={{ fontSize: '0.92rem' }}>
@@ -345,6 +345,7 @@ export default function ExploreMaduraiPage() {
                     {place.image_credit.author && place.image_credit.author.toLowerCase() !== place.image_credit.source.toLowerCase()
                       ? ` \u00b7 ${place.image_credit.source}`
                       : ''}
+                    {place.image_generic ? ' \u00b7 representative photo' : ''}
                   </div>
                 )}
               </div>
