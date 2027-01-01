@@ -597,6 +597,8 @@ Keep the whole plan inside the budget asked for, counting food, tickets and trav
 Put places that sit near each other in the same half-day, and keep the drive times given.
 Respect the timings given: never send anyone somewhere that is shut at that hour.
 Prefer the interests asked for.
+Never use the same place twice in the whole plan: each day must stand on its own places.
+Give each day three to five stops. Do not pad a day with "Free time" while places are still unused.
 Write plain text. No markdown, no tables, no emoji, no preamble.
 Each line is one stop: "9:30 am - Name, area - one short reason".
 Finish with one line: "Estimated spend: Rs X".`
