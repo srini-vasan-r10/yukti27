@@ -199,6 +199,108 @@ export function collectionCsv(dockets, holderOf) {
   }
 }
 
+/* ── per account: the summary, then the dockets behind it ───── */
+
+/**
+ * Money in each account, for the committee and for whoever reconciles it
+ * against a bank statement. Two sections in one file: a summary row per handle
+ * (holder, UPI ID, payments, collected, pending, whether it is the live slot),
+ * then every docket with its handle, so the summary can be added up from the
+ * rows underneath it and nothing has to be taken on trust.
+ *
+ * The counts come from the same docket rows that are printed, not from a
+ * separate total, so the file always reconciles with itself.
+ */
+export function handlesCsv(report, itemsByDocket) {
+  const slots = Array.isArray(report?.slots) ? report.slots : []
+  const dockets = Array.isArray(report?.dockets) ? report.dockets : []
+  const items = itemsByDocket || {}
+
+  const slotOf = (handle) =>
+    slots.find((s) => String(s.handle || '').toLowerCase() === String(handle || '').toLowerCase()) || null
+  const orderOf = (handle) => {
+    const index = slots.findIndex((s) => String(s.handle || '').toLowerCase() === String(handle || '').toLowerCase())
+    return index === -1 ? 99 : index
+  }
+
+  const rows = dockets
+    .map((row) => ({ ...row, holder: (slotOf(row.handle) || {}).holder || '' }))
+    .sort((a, b) => {
+      const bySlot = orderOf(a.handle) - orderOf(b.handle)
+      if (bySlot !== 0) return bySlot
+      return String(a.created_at || '').localeCompare(String(b.created_at || ''))
+    })
+
+  const tally = new Map()
+  rows.forEach((row) => {
+    const key = String(row.handle || '').toLowerCase()
+    const entry = tally.get(key) || { payments: 0, collected: 0, pending: 0 }
+    const status = moneyStatusOf(row)
+    if (status === 'Collected') {
+      entry.payments += 1
+      entry.collected += Number(row.amount) || 0
+    } else if (status === 'Pending') {
+      entry.pending += Number(row.amount) || 0
+    }
+    tally.set(key, entry)
+  })
+
+  const summaryHeader = ['Account', 'UPI ID', 'Payments', 'Collected (INR)', 'Still pending (INR)', 'Live now', 'In the rotation']
+  const summary = slots.map((slot) => {
+    const entry = tally.get(String(slot.handle || '').toLowerCase()) || { payments: 0, collected: 0, pending: 0 }
+    return [
+      slot.holder || '',
+      slot.handle || 'not set',
+      entry.payments,
+      amount(entry.collected),
+      amount(entry.pending),
+      slot.is_current ? 'Yes' : '',
+      !slot.is_active ? 'No' : slot.is_verified ? 'Yes' : 'Not verified yet',
+    ]
+  })
+  const totals = summary.reduce(
+    (acc, line) => [acc[0] + Number(line[2] || 0), acc[1] + Number(line[3] || 0), acc[2] + Number(line[4] || 0)],
+    [0, 0, 0],
+  )
+
+  const docketHeader = ['Account', 'UPI ID', 'Docket', 'Delegate', 'Team', 'Arenas', 'Amount (INR)', 'Money status', 'Collected at', 'Received']
+  const docketRows = rows.map((row) => [
+    row.holder,
+    row.handle,
+    row.reg_id,
+    row.lead_name,
+    row.team_name,
+    arenasOf(row, items),
+    amount(row.amount),
+    moneyStatusOf(row),
+    whenCell(row.verified_at),
+    whenCell(row.created_at),
+  ])
+
+  const lines = [
+    'Money in each account',
+    summaryHeader.map(cell).join(','),
+    ...summary.map((line) => line.map(cell).join(',')),
+    ['TOTAL', '', totals[0], amount(totals[1]), amount(totals[2]), '', ''].map(cell).join(','),
+    '',
+    'The dockets behind those numbers',
+    docketHeader.map(cell).join(','),
+    ...docketRows.map((line) => line.map(cell).join(',')),
+  ]
+
+  return {
+    filename: `yukti27-accounts-${stamp()}.csv`,
+    csv: BOM + lines.join(CRLF) + CRLF,
+    rows: docketRows.length,
+    detail: {
+      accounts: slots.length,
+      dockets: docketRows.length,
+      collected: totals[1],
+      pending: totals[2],
+    },
+  }
+}
+
 /** Hands the file to the phone. Nothing leaves the device. */
 export function downloadCsv(filename, csv) {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
