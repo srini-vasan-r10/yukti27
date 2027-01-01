@@ -1,18 +1,22 @@
 /**
- * YUKTI '27 — the one pending-docket reminder.
+ * YUKTI '27 — the pending-docket reminder.
  *
- * POST {}                       sends every docket that is due now
- * POST { dry_run: true }        returns who would be mailed, sends nothing
- * POST { reg_id, kind, dry_run } mails one docket (used by the local harness)
+ * POST {}                       sends every docket that is due now   (cron key)
+ * POST { dry_run: true }        returns who would be mailed, sends nothing (cron key)
+ * POST { reg_id, kind, dry_run } mails one docket (used by the local harness) (cron key)
+ * POST { reg_id }               mails one docket now, from the console  (committee session)
  *
- * Called by pg_cron once an hour with the service-role key. It is not a
- * delegate-facing endpoint: without that key it answers 401 and does
- * nothing, so it cannot be used to spray mail.
+ * Called by pg_cron once an hour with the service-role key. The committee path
+ * is the console's own "Send email reminder" button: a signed-in committee
+ * account, one docket that is still unpaid, the same mail and the same sender.
+ * It is throttled in the database (public.claim_manual_reminder, ten minutes),
+ * so a double press cannot mail a delegate twice, and it never touches the
+ * automatic 24-hour claim.
  *
- * ONE mail per docket, ever: at 24 hours. There is no second reminder - the
- * 48-hour mark belongs to the pending sweep, which closes an unpaid docket
- * (public.sweep_stale_pending_dockets()). public.claim_reminder() wins the
- * claim before the mail goes out and re-checks that the docket is still
+ * The automatic pass: ONE mail per docket, ever, at 24 hours. There is no
+ * second reminder - the 48-hour mark belongs to the pending sweep, which closes
+ * an unpaid docket (public.sweep_stale_pending_dockets()). public.claim_reminder()
+ * wins the claim before the mail goes out and re-checks that the docket is still
  * unpaid, so a delegate who pays between two runs is never mailed; if Resend
  * refuses, public.release_reminder() hands the claim back and the next run
  * tries again.
@@ -36,6 +40,7 @@ const env = (key: string) =>
 
 const SUPABASE_URL = env('SUPABASE_URL')
 const SERVICE_KEY = env('SUPABASE_SERVICE_ROLE_KEY')
+const ANON_KEY = env('SUPABASE_ANON_KEY')
 const RESEND_API_KEY = env('RESEND_API_KEY')
 
 const CORS = {
@@ -59,7 +64,7 @@ type Due = {
   lead_name: string
   code: string
   balance: number
-  kind: '24h' | '48h'
+  kind: '24h' | '48h' | 'manual'
   arenas: string
   team_name?: string
   participants?: string
@@ -152,15 +157,81 @@ async function sendMail(d: Due) {
   return { ok: res.ok, id: (body as Record<string, unknown>).id || null, status: res.status }
 }
 
+/** The committee account behind a console session token, or null. */
+async function committeeEmail(token: string) {
+  if (!token) return null
+  const meRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: ANON_KEY || SERVICE_KEY, Authorization: `Bearer ${token}` },
+  })
+  if (!meRes.ok) return null
+  const me = await meRes.json().catch(() => null)
+  const email = String((me as Record<string, unknown> | null)?.email || '').trim().toLowerCase()
+  if (!email) return null
+  const roleRes = await fetch(
+    `${SUPABASE_URL}/rest/v1/roles?select=role&is_active=eq.true&email=eq.${encodeURIComponent(email)}&limit=1`,
+    { headers: serviceHeaders },
+  )
+  const roles = await roleRes.json().catch(() => [])
+  return Array.isArray(roles) && roles.length > 0 ? email : null
+}
+
+/** One docket, mailed now, because a committee member pressed the button. */
+async function sendOneManual(body: Record<string, unknown>, by: string) {
+  const regId = String(body.reg_id || '').trim()
+  if (!regId) return json({ error: 'no_docket' }, 400)
+
+  const rowRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/reminder_mail_row`, {
+    method: 'POST',
+    headers: serviceHeaders,
+    body: JSON.stringify({ p_reg_id: regId }),
+  })
+  const rows = (await rowRes.json().catch(() => [])) as Due[]
+  const hit = Array.isArray(rows) ? rows[0] : null
+  if (!hit || !hit.email) {
+    return json({ error: 'not_pending', detail: 'this docket is paid, voided or has nothing left to pay' }, 409)
+  }
+
+  if (body.dry_run === true) return json({ ok: true, dry_run: true, mail: mailBody(hit) })
+
+  const claimed = await fetch(`${SUPABASE_URL}/rest/v1/rpc/claim_manual_reminder`, {
+    method: 'POST',
+    headers: serviceHeaders,
+    body: JSON.stringify({ p_reg_id: regId }),
+  })
+  if (!(await claimed.json().catch(() => false))) {
+    return json({ error: 'too_soon', detail: 'a reminder for this docket went out in the last ten minutes' }, 429)
+  }
+
+  const sent = await sendMail(hit)
+  if (!sent.ok) {
+    await fetch(`${SUPABASE_URL}/rest/v1/rpc/release_manual_reminder`, {
+      method: 'POST',
+      headers: serviceHeaders,
+      body: JSON.stringify({ p_reg_id: regId }),
+    })
+    return json({ error: 'resend_failed', status: sent.status }, 502)
+  }
+
+  return json({ ok: true, sent: 1, reg_id: regId, to: hit.email, kind: 'manual', id: sent.id, by })
+}
+
 export default async function handler(req: Request) {
   if (req.method === 'OPTIONS') return json({ ok: true })
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
 
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim()
-  if (!SERVICE_KEY || token !== SERVICE_KEY) return json({ error: 'cron_only' }, 401)
+  if (!token) return json({ error: 'signed_out' }, 401)
 
   let body: Record<string, unknown> = {}
   try { body = await req.json() } catch { body = {} }
+
+  // Not the cron key: the console. One docket, the committee's own press.
+  if (!SERVICE_KEY || token !== SERVICE_KEY) {
+    const by = await committeeEmail(token)
+    if (!by) return json({ error: 'committee_only' }, 403)
+    return sendOneManual(body, by)
+  }
+
   const dryRun = body.dry_run === true
   const limit = Math.min(Math.max(Number(body.limit) || 50, 1), 200)
 
