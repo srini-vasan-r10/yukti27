@@ -111,7 +111,7 @@ function HomeHackStrip({ onEnter, onBrief }) {
           <span className="home-hack-kicker">YUKTI ’27 · Hackathon</span>
           <strong className="home-hack-title">HACKATHON</strong>
           <span className="home-hack-sub">
-            AI for Business Reinvention · teams of 2&ndash;3 · open to engineering students
+            AI for Business Reinvention · teams of 3&ndash;4 · open to engineering students
           </span>
           <span className="home-hack-status">
             {REGISTRATION_OPEN ? 'Registration open' : 'Registration closed'} &middot; 12 hours &middot; 29 January 2027

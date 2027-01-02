@@ -1209,7 +1209,7 @@
     "duration": "12 hours",
     "shortDesc": "Beyond limits, reinvent possibilities.",
     "rounds": [],
-    "teamSize": "Team of 2 to 3",
+    "teamSize": "Team of 3 to 4",
     "prizes": "₹50,000",
     "fee": "₹500 (per participant)",
     "participationType": "team",
@@ -1223,8 +1223,8 @@
       "isRefundable": false
     },
     "teamConstraints": {
-      "minMembers": 2,
-      "maxMembers": 3,
+      "minMembers": 3,
+      "maxMembers": 4,
       "allowInterCollegeTeams": true,
       "allowCrossDepartment": true
     },

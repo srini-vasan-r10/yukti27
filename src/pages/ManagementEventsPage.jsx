@@ -154,7 +154,7 @@ export default function ManagementEventsPage({ onSelectEvent, onBackToHome, onOp
                   </div>
                   <div className="hk-row">
                     <dt className="hk-mono">Team</dt>
-                    <dd>{HACKATHON_EVENT.teamSize || 'Team of 2 to 3'}</dd>
+                    <dd>{HACKATHON_EVENT.teamSize || 'Team of 3 to 4'}</dd>
                   </div>
                   <div className="hk-row">
                     <dt className="hk-mono">Open to</dt>
