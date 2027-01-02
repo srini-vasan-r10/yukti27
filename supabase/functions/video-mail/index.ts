@@ -15,7 +15,9 @@
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
 const FROM = "YUKTI '27 <noreply@yuktitsm.com>"
 const MAX_PDF_CHARS = 9 * 1024 * 1024
-import { sendMail as sendLoggedMail } from '../_shared/mail.ts'
+// This function is deployed as one file, so the shared sender comes from the
+// repo by URL (the same way the handlers are loaded).
+import { sendMail as sendLoggedMail } from 'https://raw.githubusercontent.com/srini-vasan-r10/yukti27/main/supabase/functions/_shared/mail.ts?v=1'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''

@@ -21,7 +21,9 @@
  * pass-mail.
  */
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
-import { sendMail as sendLoggedMail } from '../_shared/mail.ts'
+// This function is deployed as one file, so the shared sender comes from the
+// repo by URL (the same way the handlers are loaded).
+import { sendMail as sendLoggedMail } from 'https://raw.githubusercontent.com/srini-vasan-r10/yukti27/main/supabase/functions/_shared/mail.ts?v=1'
 const FROM = "YUKTI '27 <noreply@yuktitsm.com>"
 const SITE = 'https://www.yuktitsm.com'
 

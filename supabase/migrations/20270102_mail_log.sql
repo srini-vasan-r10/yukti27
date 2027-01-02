@@ -8,8 +8,8 @@
 -- as it was sent.
 --
 -- Two rules from the owner (2 Jan 2027):
---   * a sign-in code is a row too, visible to the super admin only, and the
---     row (body and all) is deleted fifteen minutes after it was written;
+--   * a sign-in code is a row too, visible to the super admin only; fifteen
+--     minutes after it was written the code is cleared and the row stays;
 --   * every other mail stays.
 --
 -- The table itself is closed: no anon or authenticated policy. The console
@@ -88,24 +88,46 @@ $function$;
 revoke all on function public.mail_log_caller() from public, anon;
 grant execute on function public.mail_log_caller() to authenticated, service_role;
 
--- 3. The purge the owner asked for -----------------------------------
--- A sign-in code is deleted fifteen minutes after it was written, body and
--- all. Everything else stays.
-create or replace function public.purge_mail_log_otp()
+-- 3. The scrub the owner asked for ----------------------------------
+-- A sign-in code stops being a code fifteen minutes after it was written: the
+-- row stays, so the sent box always shows that a code went to that address at
+-- that minute, and the code itself is cleared. Nothing else is touched.
+-- (Changed 2 Jan 2027 from "delete the row", at his word: the sent box has to
+-- include OTPs, so the trace stays and only the code goes.)
+create or replace function public.scrub_mail_log_otp()
 returns integer
 language plpgsql
 security definer
 set search_path = public
 as $function$
 declare
-  removed integer := 0;
+  scrubbed integer := 0;
 begin
-  delete from public.mail_log
+  update public.mail_log
+     set body_html = null,
+         body_text = null,
+         body_available = false,
+         error = coalesce(error, 'code cleared after 15 minutes')
    where category = 'otp'
-     and created_at < now() - interval '15 minutes';
-  get diagnostics removed = row_count;
-  return removed;
+     and created_at < now() - interval '15 minutes'
+     and (body_html is not null or body_text is not null or body_available);
+  get diagnostics scrubbed = row_count;
+  return scrubbed;
 end;
+$function$;
+
+revoke all on function public.scrub_mail_log_otp() from public, anon, authenticated;
+grant execute on function public.scrub_mail_log_otp() to service_role;
+
+-- The first name for it, kept so an older caller (or a cron row that has not
+-- been replaced yet) still does the right thing.
+create or replace function public.purge_mail_log_otp()
+returns integer
+language sql
+security definer
+set search_path = public
+as $function$
+  select public.scrub_mail_log_otp();
 $function$;
 
 revoke all on function public.purge_mail_log_otp() from public, anon, authenticated;
@@ -141,7 +163,7 @@ begin
     raise exception 'committee_only' using errcode = '42501';
   end if;
 
-  perform public.purge_mail_log_otp();
+  perform public.scrub_mail_log_otp();
 
   with filtered as (
     select m.*
@@ -330,9 +352,9 @@ begin
     if exists (select 1 from cron.job where jobname = 'yukti-mail-log-otp-purge') then
       perform cron.unschedule('yukti-mail-log-otp-purge');
     end if;
-    perform cron.schedule('yukti-mail-log-otp-purge', '*/5 * * * *', $cron$select public.purge_mail_log_otp()$cron$);
+    perform cron.schedule('yukti-mail-log-otp-scrub', '*/5 * * * *', $cron$select public.scrub_mail_log_otp()$cron$);
   else
-    raise notice 'pg_cron missing: the sign-in code purge runs only when the console reads the sent box';
+    raise notice 'pg_cron missing: the sign-in code scrub runs only when the console reads the sent box';
   end if;
 exception when others then
   raise notice 'cron schedule skipped: %', sqlerrm;

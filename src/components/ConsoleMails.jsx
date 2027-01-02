@@ -271,7 +271,7 @@ export default function ConsoleMails({ session }) {
               <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.subject || '(no subject)'}</span>
               <span style={{ display: 'block', color: DIM, fontSize: '0.76rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {row.to_email}{row.reg_id ? ` · ${row.reg_id}` : ''}{row.backfilled ? ' · from provider log' : ''}
-                {row.code_hidden ? ' · code hidden' : ''}
+                {row.code_hidden ? ' · code hidden' : row.category === 'otp' && !row.body_available ? ' · code cleared' : ''}
               </span>
             </span>
             <span style={{ color: GOLD, fontSize: '0.78rem' }}>{LABELS[row.template] || row.template}</span>
@@ -322,8 +322,13 @@ export default function ConsoleMails({ session }) {
               <>
                 {detail.code_hidden ? (
                   <div style={{ ...CARD, color: DIM, fontSize: '0.85rem' }}>
-                    This is a sign-in code. Only the super admin can read the code, and the row is deleted
-                    fifteen minutes after it was sent.
+                    This is a sign-in code. Only the super admin can read it, and the code itself is cleared
+                    fifteen minutes after it was sent. The row stays, so the sent box shows the code went out.
+                  </div>
+                ) : detail.category === 'otp' && !detail.body_html && !detail.body_text ? (
+                  <div style={{ ...CARD, color: DIM, fontSize: '0.85rem' }}>
+                    The code in this mail was cleared fifteen minutes after it was sent, as agreed. The row stays
+                    so the sent box always shows that a sign-in code went to this address at this minute.
                   </div>
                 ) : detail.body_available === false ? (
                   <div style={{ ...CARD, color: DIM, fontSize: '0.85rem' }}>
