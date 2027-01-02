@@ -86,6 +86,10 @@ export default function YuktiSelect({
       bottom: flip ? window.innerHeight - r.top + MARGIN : undefined,
       flip,
       maxHeight: Math.min(MENU_MAX, (flip ? above : below) - MARGIN * 2),
+      // The corner of the panel that sits on the field, so the grow-in starts
+      // there: bottom when it flipped up, right when it had to be pushed off
+      // the right edge and now hangs from its right side instead of its left.
+      originX: left < r.left - 0.5 ? 'right' : 'left',
     })
   }, [selectable.length])
 
@@ -245,8 +249,16 @@ export default function YuktiSelect({
             top: placement.top,
             bottom: placement.bottom,
             maxHeight: placement.maxHeight,
+            transformOrigin: `${placement.originX} ${placement.flip ? 'bottom' : 'top'}`,
           }}
           onPointerDown={(e) => e.stopPropagation()}
+          onAnimationEnd={(event) => {
+            // The grow-in carries no fill mode, so the panel is already back to
+            // no transform when it ends; clear it anyway, because a panel left
+            // holding a transform would change what fixed positioning means
+            // inside it for anything that ever sits in the panel.
+            event.currentTarget.style.transform = ''
+          }}
         >
           {flat.map((option, i) => {
             const showGroup = option.group && (i === 0 || flat[i - 1].group !== option.group)
