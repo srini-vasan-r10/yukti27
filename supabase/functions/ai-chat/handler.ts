@@ -107,6 +107,7 @@ async function getEdition(): Promise<any> {
       method: 'POST',
       headers: { apikey: PUBLIC_KEY, Authorization: `Bearer ${PUBLIC_KEY}`, 'Content-Type': 'application/json' },
       body: '{}',
+      signal: AbortSignal.timeout(4000),
     })
     if (!res.ok) return null
     const row = await res.json()
@@ -168,6 +169,16 @@ const MAX_TOKENS = 1024
 
 type Msg = { role: 'user' | 'assistant' | 'system'; content: string }
 
+// No provider call is allowed to hang. A stalled model used to leave the whole
+// request open until the platform killed the worker, and a platform-level kill
+// comes back without CORS headers - which the browser reports as "could not
+// reach the server", not as an error. Every call now has its own ceiling, and
+// each path has a total budget under it.
+const MODEL_TIMEOUT_MS = 12_000
+const CONSOLE_TIMEOUT_MS = 10_000
+const CHAT_BUDGET_MS = 22_000
+const ITINERARY_BUDGET_MS = 26_000
+
 type Answer = { reply: string; model: string; provider: string }
 
 function json(body: unknown, status: number, origin: string | null) {
@@ -222,6 +233,7 @@ async function askCloudflare(
   token: string,
   messages: Msg[],
   system: string,
+  timeoutMs = MODEL_TIMEOUT_MS,
 ): Promise<{ answer?: Answer; errors: string[] }> {
   const errors: string[] = []
   for (const model of CF_MODELS) {
@@ -238,6 +250,7 @@ async function askCloudflare(
             messages: [{ role: 'system', content: system }, ...messages],
             max_tokens: MAX_TOKENS,
           }),
+          signal: AbortSignal.timeout(timeoutMs),
         },
       )
       const text = await res.text()
@@ -273,6 +286,7 @@ async function askOpenRouter(
   key: string,
   messages: Msg[],
   system: string,
+  timeoutMs = MODEL_TIMEOUT_MS,
 ): Promise<{ answer?: Answer; error?: string; detail?: string; hint?: string }> {
   let upstream: Response
   try {
@@ -291,6 +305,7 @@ async function askOpenRouter(
         max_tokens: MAX_TOKENS,
         temperature: 0.6,
       }),
+      signal: AbortSignal.timeout(timeoutMs),
     })
   } catch (err) {
     return { error: 'Could not reach OpenRouter.', detail: String(err) }
@@ -460,7 +475,87 @@ function looksLikeQuestion(command: string): boolean {
   return false
 }
 
+/**
+ * The plan the page gets when no model answers in time. Built only from the
+ * places the page sent, in the order a visitor would actually go (what they
+ * asked for first, then the shortest drive), three stops a day. It cannot read
+ * opening hours, so it says so rather than pretending.
+ */
+function fallbackPlan(
+  days: number,
+  interests: string[],
+  places: Array<{ name: string; category: string; area: string; fee: string; mins: number }>,
+) {
+  const wants = interests.map((w) => w.toLowerCase())
+  const score = (p: { category: string; mins: number }) => {
+    const cat = (p.category || '').toLowerCase()
+    const hit = wants.some((w) => w && (cat.includes(w) || w.includes(cat)))
+    return (hit ? 0 : 1) * 1000 + (p.mins || 0)
+  }
+  const pool = [...places].sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name))
+  const slots = ['9:30 am', '1:30 pm', '5:30 pm']
+  const lines: string[] = []
+  let cursor = 0
+  let fees = 0
+  for (let d = 0; d < days && cursor < pool.length; d += 1) {
+    if (d > 0) lines.push('')
+    lines.push(`Day ${d + 1}`)
+    for (const slot of slots) {
+      const place = pool[cursor]
+      if (!place) break
+      cursor += 1
+      const money = /(\d+)/.exec(place.fee || '')
+      if (money) fees += Number(money[1])
+      const where = place.area ? `, ${place.area}` : ''
+      const why = [place.category, place.fee].filter(Boolean).join(' \u00b7 ')
+      lines.push(`${slot} - ${place.name}${where} - ${why}`)
+    }
+  }
+  lines.push('')
+  lines.push(`Estimated spend: Rs ${fees} in entry fees, with food and travel on top.`)
+  lines.push('')
+  lines.push('Put together from the committee\u2019s own list while the planner was busy. Check the timings on each card before you set out.')
+  return lines.join('\n')
+}
+
+/**
+ * The models sometimes send the same place twice inside one plan ("temple in
+ * the morning, temple again at six"). Keep the first mention and drop the
+ * later ones, leaving every other line exactly as written.
+ */
+function dedupePlan(reply: string) {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const line of reply.split('\n')) {
+    const m = /^\s*\d{1,2}([:.]\d{2})?\s*(am|pm)?\s*[-\u2013]\s*([^,]+)/i.exec(line)
+    if (!m) {
+      out.push(line)
+      continue
+    }
+    const name = m[3].trim().toLowerCase()
+    if (seen.has(name)) continue
+    seen.add(name)
+    out.push(line)
+  }
+  return out.join('\n')
+}
+
 export default async function handler(req: Request) {
+  try {
+    return await route(req)
+  } catch (err) {
+    // Anything that escapes still has to answer as JSON carrying the site's
+    // origin. Without that the browser calls it a network failure and the page
+    // says "could not reach the server", which tells nobody anything.
+    return json(
+      { error: 'Something went wrong on our side. Try that again in a minute.' },
+      500,
+      req.headers.get('origin'),
+    )
+  }
+}
+
+async function route(req: Request) {
   const origin = req.headers.get('origin')
 
   if (req.method === 'OPTIONS') {
@@ -514,6 +609,7 @@ export default async function handler(req: Request) {
                 ],
                 max_tokens: 80,
               }),
+              signal: AbortSignal.timeout(CONSOLE_TIMEOUT_MS),
             },
           )
           if (!res.ok) continue
@@ -547,6 +643,7 @@ export default async function handler(req: Request) {
             ],
             max_tokens: 80,
           }),
+          signal: AbortSignal.timeout(CONSOLE_TIMEOUT_MS),
         })
         if (res.ok) {
           const data = await res.json()
@@ -611,15 +708,21 @@ Finish with one line: "Estimated spend: Rs X".`
     if (!cfToken && !orKey) return json({ error: 'No AI key is set on the server yet.' }, 500, origin)
 
     const convo: Msg[] = [{ role: 'user', content: prompt }]
+    const deadline = Date.now() + ITINERARY_BUDGET_MS
     if (cfToken && cfAccount) {
-      const attempt = await askCloudflare(cfAccount, cfToken, convo, system)
-      if (attempt.answer) return json({ reply: attempt.answer.reply }, 200, origin)
+      const budget = Math.max(3000, Math.min(MODEL_TIMEOUT_MS, deadline - Date.now()))
+      const attempt = await askCloudflare(cfAccount, cfToken, convo, system, budget)
+      if (attempt.answer) return json({ reply: dedupePlan(attempt.answer.reply) }, 200, origin)
     }
-    if (orKey) {
-      const attempt = await askOpenRouter(orKey, convo, system)
-      if (attempt.answer) return json({ reply: attempt.answer.reply }, 200, origin)
+    if (orKey && Date.now() < deadline) {
+      const budget = Math.max(3000, Math.min(MODEL_TIMEOUT_MS, deadline - Date.now()))
+      const attempt = await askOpenRouter(orKey, convo, system, budget)
+      if (attempt.answer) return json({ reply: dedupePlan(attempt.answer.reply) }, 200, origin)
     }
-    return json({ error: 'The planner is busy right now. Please try again in a minute.' }, 502, origin)
+    // Nothing answered in time. A delegate asking for a plan gets a plan built
+    // from the page's own list rather than an error: it says so, and it sends
+    // them to the card for the timings it cannot check.
+    return json({ reply: fallbackPlan(days, interests, places), fallback: true }, 200, origin)
   }
 
   const messages = cleanMessages(payload?.messages)
@@ -670,16 +773,19 @@ Finish with one line: "Estimated spend: Rs X".`
   }
 
   // 1. Cloudflare Workers AI.
+  const deadline = Date.now() + CHAT_BUDGET_MS
   let cloudflareErrors: string[] = []
   if (cfToken && cfAccount) {
-    const attempt = await askCloudflare(cfAccount, cfToken, messages, system)
+    const budget = Math.max(3000, Math.min(MODEL_TIMEOUT_MS, deadline - Date.now()))
+    const attempt = await askCloudflare(cfAccount, cfToken, messages, system, budget)
     if (attempt.answer) return json({ reply: finalReply(groundedReply(lastTurn, attempt.answer.reply)) }, 200, origin)
     cloudflareErrors = attempt.errors
   }
 
   // 2. OpenRouter's free models.
   if (orKey) {
-    const attempt = await askOpenRouter(orKey, messages, system)
+    const budget = Math.max(3000, Math.min(MODEL_TIMEOUT_MS, deadline - Date.now()))
+    const attempt = await askOpenRouter(orKey, messages, system, budget)
     if (attempt.answer) return json({ reply: finalReply(groundedReply(lastTurn, attempt.answer.reply)) }, 200, origin)
     // Both providers failed. A delegate gets one plain line; the detail goes in
     // "debug", which the page does not show, so nothing technical reaches them.
