@@ -15,6 +15,7 @@ const RESEND_ENDPOINT = 'https://api.resend.com/emails'
 const FROM = "YUKTI '27 <noreply@yuktitsm.com>"
 const GAP_SECONDS = 60
 const MAX_PDF_CHARS = 9 * 1024 * 1024
+import { sendMail as sendLoggedMail } from '../_shared/mail.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
@@ -164,23 +165,22 @@ export default async function handler(req: Request) {
     return json({ error: 'wait', retry_after: GAP_SECONDS }, 429)
   }
 
-  const sent = await fetch(RESEND_ENDPOINT, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: FROM,
-      to: [to],
-      subject: wantsReceipt && !wantsPass
-        ? `YUKTI '27 - your payment receipt (${regId})`
-        : wantsReceipt && wantsPass
-          ? `YUKTI '27 - your pass and receipt (${regId})`
-          : `YUKTI '27 - your delegate pass (${pass.code || regId})`,
-      html: wantsReceipt && !wantsPass ? receiptBody(pass, regId) : wantsReceipt ? bothBody(pass, regId) : mailBody(pass),
-      attachments: files.map((f) => ({ filename: f.filename, content: f.base64 })),
-    }),
+  const subject = wantsReceipt && !wantsPass
+    ? `YUKTI '27 - your payment receipt (${regId})`
+    : wantsReceipt && wantsPass
+      ? `YUKTI '27 - your pass and receipt (${regId})`
+      : `YUKTI '27 - your delegate pass (${pass.code || regId})`
+  const bodyHtml = wantsReceipt && !wantsPass ? receiptBody(pass, regId) : wantsReceipt ? bothBody(pass, regId) : mailBody(pass)
+  const sent = await sendLoggedMail({
+    to,
+    subject,
+    html: bodyHtml,
+    template: wantsReceipt && !wantsPass ? 'receipt' : 'pass',
+    regId,
+    attachments: files.map((f) => ({ filename: f.filename, content: f.base64 })),
+    createdBy: email,
   })
-  if (!sent.ok) return json({ error: 'mail provider refused', detail: await sent.text() }, 502)
-  const answer = await sent.json().catch(() => null)
+  if (!sent.ok) return json({ error: 'mail provider refused', detail: sent.error || 'provider refused' }, 502)
 
   await fetch(`${SUPABASE_URL}/rest/v1/pass_mail_sends`, {
     method: 'POST',
@@ -188,5 +188,5 @@ export default async function handler(req: Request) {
     body: JSON.stringify([{ email: to, reg_id: regId }]),
   }).catch(() => null)
 
-  return json({ sent: true, to, id: (answer && answer.id) || '' })
+  return json({ sent: true, to, id: sent.id || '' })
 }

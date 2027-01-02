@@ -20,6 +20,7 @@ const FROM = "YUKTI '27 <noreply@yuktitsm.com>"
 const COMMITTEE_INBOX = 'yukti@tsm.ac.in'
 const QUOTATION_LIMIT = 2000
 const GAP_SECONDS = 600
+import { sendMail as sendLoggedMail } from '../_shared/mail.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
@@ -204,20 +205,16 @@ export default async function handler(req: Request) {
   const plain = quotationText(docket, lines, total, regId)
   const subject = `YUKTI '27 - quotation request - ${regId} - ${rupees(total)}`
 
-  const sent = await fetch(RESEND_ENDPOINT, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: FROM,
-      to: [COMMITTEE_INBOX],
-      reply_to: clean(docket.email) || undefined,
-      subject,
-      html,
-      text: plain,
-    }),
+  const sent = await sendLoggedMail({
+    to: COMMITTEE_INBOX,
+    subject,
+    html,
+    text: plain,
+    template: 'quotation',
+    regId,
+    createdBy: email,
   })
-  if (!sent.ok) return json({ error: 'mail provider refused', detail: await sent.text() }, 502)
-  const answer = await sent.json().catch(() => null)
+  if (!sent.ok) return json({ error: 'mail provider refused', detail: sent.error || 'provider refused' }, 502)
 
   await fetch(`${SUPABASE_URL}/rest/v1/quote_mail_sends`, {
     method: 'POST',

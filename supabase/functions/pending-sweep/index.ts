@@ -21,6 +21,7 @@
  * pass-mail.
  */
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
+import { sendMail as sendLoggedMail } from '../_shared/mail.ts'
 const FROM = "YUKTI '27 <noreply@yuktitsm.com>"
 const SITE = 'https://www.yuktitsm.com'
 
@@ -135,10 +136,14 @@ export default async function handler(req: Request) {
       const subject = `YUKTI '27 - your docket ${regId} was closed (no payment in ${hours} hours)`
       const html = removedHtml(docket)
       const plain = removedText(docket)
-      const sent = await fetch(RESEND_ENDPOINT, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: FROM, to: [to], subject, html, text: plain }),
+      const sent = await sendLoggedMail({
+        to,
+        subject,
+        html,
+        text: plain,
+        template: 'docket-closed',
+        regId,
+        createdBy: 'pending-sweep',
       })
       if (sent.ok) mailed += 1
       else failed += 1

@@ -11,6 +11,7 @@
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
 const FROM = "YUKTI '27 <noreply@yuktitsm.com>"
 const SITE = 'https://www.yuktitsm.com'
+import { sendMail as sendLoggedMail } from '../_shared/mail.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
@@ -137,10 +138,17 @@ export default async function handler(req: Request) {
       continue
     }
     const { subject, html, text } = announcementMail(notice, person.name)
-    const sent = await fetch(RESEND_ENDPOINT, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: FROM, to: [person.email], subject, html, text }),
+    // One way to send: the row is written before the mail leaves, so the
+    // console's sent box shows every announcement, per address.
+    const sent = await sendLoggedMail({
+      to: person.email,
+      toName: person.name,
+      subject,
+      html,
+      text,
+      template: 'announcement',
+      regId: null,
+      createdBy: email,
     })
     if (!sent.ok) {
       await fetch(`${SUPABASE_URL}/rest/v1/rpc/release_announcement`, {

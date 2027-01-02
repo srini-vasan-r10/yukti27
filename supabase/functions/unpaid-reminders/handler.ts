@@ -33,6 +33,7 @@ const FROM = "YUKTI '27 - TSM Madurai <noreply@yuktitsm.com>"
 const SITE = 'https://www.yuktitsm.com'
 const PORTAL = `${SITE}/register`
 const PRIZE_POOL = "Rs 3,50,000"
+import { sendMail as sendLoggedMail } from '../_shared/mail.ts'
 
 // Deno in production, process.env when the local harness imports this file.
 const env = (key: string) =>
@@ -146,15 +147,20 @@ ${details}
   return { subject, html, text }
 }
 
-async function sendMail(d: Due) {
+async function sendMail(d: Due, by?: string) {
   const { subject, html, text } = mailBody(d)
-  const res = await fetch(RESEND_ENDPOINT, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM, to: [d.email], subject, html, text }),
+  // Every reminder lands in the console's sent box, with the exact words.
+  const res = await sendLoggedMail({
+    to: d.email,
+    toName: d.lead_name,
+    subject,
+    html,
+    text,
+    template: 'reminder',
+    regId: d.reg_id,
+    createdBy: by || 'unpaid-reminders',
   })
-  const body = await res.json().catch(() => ({}))
-  return { ok: res.ok, id: (body as Record<string, unknown>).id || null, status: res.status }
+  return { ok: res.ok, id: res.id || null, status: res.status }
 }
 
 /** The committee account behind a console session token, or null. */
@@ -202,7 +208,7 @@ async function sendOneManual(body: Record<string, unknown>, by: string) {
     return json({ error: 'too_soon', detail: 'a reminder for this docket went out in the last ten minutes' }, 429)
   }
 
-  const sent = await sendMail(hit)
+  const sent = await sendMail(hit, by)
   if (!sent.ok) {
     await fetch(`${SUPABASE_URL}/rest/v1/rpc/release_manual_reminder`, {
       method: 'POST',

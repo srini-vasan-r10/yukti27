@@ -3,6 +3,7 @@ import ConsoleEventList from '../components/ConsoleEventList'
 import ConsoleBell from '../components/ConsoleBell'
 import ConsoleSponsors from '../components/ConsoleSponsors'
 import ConsoleVideoUploads from '../components/ConsoleVideoUploads'
+import ConsoleMails from '../components/ConsoleMails'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -94,6 +95,7 @@ const TAB_TITLES = {
   bell: 'Bell',
   sponsors: 'Sponsors',
   videos: 'Video uploads',
+  mails: 'Sent mails',
 }
 
 // How the committee thinks about the console: one dropdown, grouped, instead of
@@ -103,7 +105,7 @@ const TAB_GROUPS = [
   { label: 'Registrations', tabs: ['registrations', 'accounts'] },
   { label: 'Money', tabs: ['money', 'finance', 'collections', 'handles'] },
   { label: 'Events', tabs: ['events', 'eventlist'] },
-  { label: 'Communication', tabs: ['bell', 'sponsors', 'videos'] },
+  { label: 'Communication', tabs: ['bell', 'mails', 'sponsors', 'videos'] },
   { label: 'Team', tabs: ['volunteers'] },
   { label: 'Admin', tabs: ['audit', 'settings'] },
 ]
@@ -1207,6 +1209,9 @@ export default function AdminConsolePage() {
     { id: 'bell', show: rolesWith(CAN_EVENTS) },
     { id: 'sponsors', show: rolesWith(CAN_EVENTS) },
     { id: 'videos', show: rolesWith(CAN_EVENTS) },
+    // The sent box is for every committee account: what the site has sent is
+    // committee-wide reading. A sign-in code inside it stays with the super admin.
+    { id: 'mails', show: Boolean(role && role.role) },
   ].filter((t) => t.show)
 
   // Only the groups this role can see, and never a tab left out of a group.
@@ -2946,6 +2951,7 @@ export default function AdminConsolePage() {
       {activeTab === 'bell' && <ConsoleBell session={session} />}
       {activeTab === 'sponsors' && <ConsoleSponsors session={session} />}
       {activeTab === 'videos' && <ConsoleVideoUploads session={session} />}
+      {activeTab === 'mails' && <ConsoleMails session={session} />}
 
       {drawer}
       {voidSheet}

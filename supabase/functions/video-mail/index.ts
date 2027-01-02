@@ -15,6 +15,7 @@
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
 const FROM = "YUKTI '27 <noreply@yuktitsm.com>"
 const MAX_PDF_CHARS = 9 * 1024 * 1024
+import { sendMail as sendLoggedMail } from '../_shared/mail.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
@@ -93,16 +94,18 @@ export default async function handler(req: Request) {
 
   /* ── send ──────────────────────────────────────────────────────── */
   if (!RESEND_API_KEY) return json({ error: 'no_mail_key' }, 500)
-  const payload: Record<string, unknown> = { from: FROM, to: [to], subject, html, text }
-  if (pdf) payload.attachments = [{ filename, content: pdf }]
-  const sent = await fetch(RESEND_ENDPOINT, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+  const sent = await sendLoggedMail({
+    to,
+    subject,
+    html,
+    text,
+    template: 'video',
+    regId,
+    attachments: pdf ? [{ filename, content: pdf }] : [],
+    createdBy: caller,
   })
-  if (!sent.ok) return json({ error: 'mail provider refused', detail: await sent.text() }, 502)
-  const answer = await sent.json().catch(() => null)
-  return json({ sent: true, to, id: (answer && answer.id) || '' })
+  if (!sent.ok) return json({ error: 'mail provider refused', detail: sent.error || 'provider refused' }, 502)
+  return json({ sent: true, to, id: sent.id || '' })
 }
 
 
