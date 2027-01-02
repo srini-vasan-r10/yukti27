@@ -4,6 +4,7 @@ import ConsoleBell from '../components/ConsoleBell'
 import ConsoleSponsors from '../components/ConsoleSponsors'
 import ConsoleVideoUploads from '../components/ConsoleVideoUploads'
 import ConsoleMails from '../components/ConsoleMails'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -248,6 +249,9 @@ export default function AdminConsolePage() {
   const [notice, setNotice] = useState('')
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('registrations')
+  // The sent box is for seven named people (public.mail_log_access). The
+  // database refuses everyone else; this only keeps the tab off their screen.
+  const [mailAccess, setMailAccess] = useState(false)
 
   // The test delegate has no business here: a session for it is dropped on
   // sight, whatever path it arrived by.
@@ -259,6 +263,21 @@ export default function AdminConsolePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
   const [detail, setDetail] = useState(null)
+
+  useEffect(() => {
+    const token = session?.access_token
+    if (!token) { setMailAccess(false); return }
+    let live = true
+    fetch(`${SUPABASE_URL}/rest/v1/rpc/mail_log_can_read`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    })
+      .then((res) => (res.ok ? res.json() : false))
+      .then((value) => { if (live) setMailAccess(value === true) })
+      .catch(() => { if (live) setMailAccess(false) })
+    return () => { live = false }
+  }, [session?.access_token])
 
   // Back, on a phone or in the browser, walks one console screen at a time
   // instead of leaving the console. Each screen the volunteer opens is a history
@@ -1209,9 +1228,9 @@ export default function AdminConsolePage() {
     { id: 'bell', show: rolesWith(CAN_EVENTS) },
     { id: 'sponsors', show: rolesWith(CAN_EVENTS) },
     { id: 'videos', show: rolesWith(CAN_EVENTS) },
-    // The sent box is for every committee account: what the site has sent is
-    // committee-wide reading. A sign-in code inside it stays with the super admin.
-    { id: 'mails', show: Boolean(role && role.role) },
+    // Seven people, by name, in public.mail_log_access. The database refuses
+    // anyone else; this keeps the tab off their screen too.
+    { id: 'mails', show: mailAccess },
   ].filter((t) => t.show)
 
   // Only the groups this role can see, and never a tab left out of a group.
