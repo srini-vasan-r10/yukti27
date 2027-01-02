@@ -30,6 +30,7 @@ import { isTestAccount } from '../utils/testAccount'
 import { sendVideoUploadMail } from '../utils/videoMailService'
 import { sendDocketReminder } from '../utils/reminderService'
 import { videoEventsOn } from '../utils/videoUploadService'
+import YuktiSelect from '../components/YuktiSelect'
 
 /**
  * YUKTI '27 — hidden committee console.
@@ -106,20 +107,6 @@ const TAB_GROUPS = [
   { label: 'Team', tabs: ['volunteers'] },
   { label: 'Admin', tabs: ['audit', 'settings'] },
 ]
-
-const sectionSelectStyle = {
-  width: '100%',
-  padding: '12px 40px 12px 14px',
-  borderRadius: '10px',
-  border: '1px solid rgba(197,155,60,0.45)',
-  background:
-    '#1b1226 url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'8\'%3E%3Cpath d=\'M1 1l5 5 5-5\' fill=\'none\' stroke=\'%23C59B3C\' stroke-width=\'2\'/%3E%3C/svg%3E") no-repeat right 14px center',
-  color: '#f3ecff',
-  fontSize: '1rem',
-  appearance: 'none',
-  WebkitAppearance: 'none',
-  cursor: 'pointer',
-}
 
 
 /** True below the phone breakpoint, where a wide table cannot be read. */
@@ -2635,45 +2622,36 @@ export default function AdminConsolePage() {
                   ))}
                   <label style={{ display: 'block', marginBottom: '8px' }}>
                     <span style={{ display: 'block', fontSize: '0.68rem', color: '#8d81a0', marginBottom: '3px' }}>Level</span>
-                    <select
-                      style={fieldStyle}
+                    <YuktiSelect
+                      ariaLabel="Level"
+                      placeholder="Not set"
                       value={editForm?.level || ''}
-                      onChange={(e) => setEditForm((prev) => ({ ...prev, level: e.target.value, stream: '', course: '' }))}
-                    >
-                      <option value="">Not set</option>
-                      {LEVELS.map((l) => (
-                        <option key={l.id} value={l.id}>{l.label}</option>
-                      ))}
-                    </select>
+                      onChange={(level) => setEditForm((prev) => ({ ...prev, level, stream: '', course: '' }))}
+                      options={LEVELS.map((l) => ({ value: l.id, label: l.label }))}
+                    />
                   </label>
                   {editForm?.level ? (
                     <label style={{ display: 'block', marginBottom: '8px' }}>
                       <span style={{ display: 'block', fontSize: '0.68rem', color: '#8d81a0', marginBottom: '3px' }}>Stream</span>
-                      <select
-                        style={fieldStyle}
+                      <YuktiSelect
+                        ariaLabel="Stream"
+                        placeholder="Not set"
                         value={editForm?.stream || ''}
-                        onChange={(e) => setEditForm((prev) => ({ ...prev, stream: e.target.value, course: '' }))}
-                      >
-                        <option value="">Not set</option>
-                        {streamsFor(editForm.level).map((st) => (
-                          <option key={st.id} value={st.id}>{st.label}</option>
-                        ))}
-                      </select>
+                        onChange={(stream) => setEditForm((prev) => ({ ...prev, stream, course: '' }))}
+                        options={streamsFor(editForm.level).map((st) => ({ value: st.id, label: st.label }))}
+                      />
                     </label>
                   ) : null}
                   {editForm?.stream ? (
                     <label style={{ display: 'block', marginBottom: '8px' }}>
                       <span style={{ display: 'block', fontSize: '0.68rem', color: '#8d81a0', marginBottom: '3px' }}>Course</span>
-                      <select
-                        style={fieldStyle}
+                      <YuktiSelect
+                        ariaLabel="Course"
+                        placeholder="Not set"
                         value={editForm?.course || ''}
-                        onChange={(e) => setEditForm((prev) => ({ ...prev, course: e.target.value }))}
-                      >
-                        <option value="">Not set</option>
-                        {coursesFor(editForm.stream).map((c) => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
+                        onChange={(course) => setEditForm((prev) => ({ ...prev, course }))}
+                        options={coursesFor(editForm.stream).map((c) => ({ value: c, label: c }))}
+                      />
                     </label>
                   ) : null}
                   {editError && <div style={{ color: '#ffb4a2', fontSize: '0.8rem', marginTop: '6px' }}>{editError}</div>}
@@ -2954,27 +2932,17 @@ export default function AdminConsolePage() {
         >
           Section
         </label>
-        <select
+        <YuktiSelect
           id="console-section"
+          ariaLabel="Section"
           value={activeTab}
-          onChange={(e) => {
-            const next = e.target.value
+          onChange={(next) => {
             setTab(next)
             pushConsoleState({ tab: next, detailRegId: null })
             if (next === 'collections' && !report) loadReport()
           }}
-          style={sectionSelectStyle}
-        >
-          {groupedTabs.map((g) => (
-            <optgroup key={g.label} label={g.label}>
-              {g.items.map((t) => (
-                <option key={t.id} value={t.id} style={{ background: '#1b1226', color: '#f3ecff' }}>
-                  {TAB_TITLES[t.id]}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+          options={groupedTabs.flatMap((g) => g.items.map((t) => ({ group: g.label, value: t.id, label: TAB_TITLES[t.id] })))}
+        />
       </div>
 
       {error && <p style={{ color: '#ff9b9b', fontSize: '0.88rem', marginBottom: '12px' }}>{error}</p>}

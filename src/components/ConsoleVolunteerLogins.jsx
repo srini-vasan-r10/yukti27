@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { listVolunteerLogins, createVolunteerLogin, setVolunteerRole, VOLUNTEER_ROLES, roleLabel } from '../utils/volunteerAccountsService'
+import YuktiSelect from './YuktiSelect'
 
 /**
  * Volunteer logins, in the console.
@@ -85,11 +86,12 @@ export default function ConsoleVolunteerLogins({ token, canEdit, onNotice }) {
             </label>
             <label style={{ flex: '1 1 160px', fontSize: '0.72rem', color: '#b9aecb' }}>
               Role
-              <select style={input} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-                {VOLUNTEER_ROLES.map((role) => (
-                  <option key={role.id} value={role.id}>{role.label}</option>
-                ))}
-              </select>
+              <YuktiSelect
+                ariaLabel="Role"
+                value={form.role}
+                onChange={(role) => setForm({ ...form, role })}
+                options={VOLUNTEER_ROLES.map((role) => ({ value: role.id, label: role.label }))}
+              />
             </label>
           </div>
           <p style={{ color: '#8d81a0', fontSize: '0.76rem', margin: '10px 0 0' }}>
@@ -124,15 +126,14 @@ export default function ConsoleVolunteerLogins({ token, canEdit, onNotice }) {
                   <td style={cell}>{row.username}</td>
                   <td style={cell}>
                     {state.canEdit ? (
-                      <select
+                      <YuktiSelect
+                        size="sm"
+                        ariaLabel={`Role for ${row.username}`}
                         value={row.role}
-                        onChange={(e) => changeRole(row.username, e.target.value)}
-                        style={{ ...input, padding: '6px 8px', fontSize: '0.84rem' }}
-                      >
-                        {VOLUNTEER_ROLES.map((role) => (
-                          <option key={role.id} value={role.id}>{role.label}</option>
-                        ))}
-                      </select>
+                        onChange={(role) => changeRole(row.username, role)}
+                        style={{ minWidth: '150px' }}
+                        options={VOLUNTEER_ROLES.map((role) => ({ value: role.id, label: role.label }))}
+                      />
                     ) : (
                       roleLabel(row.role)
                     )}

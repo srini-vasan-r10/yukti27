@@ -1,0 +1,177 @@
+/* ── The site's own dropdown (YuktiSelect) ─────────────────────────────────
+   One component for every pick-a-value field on the site, so the panel that
+   opens belongs to YUKTI and not to Windows or Android. Dark purple surface,
+   gold accent, the site's own spacing and type. */
+
+.yk-select {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-family: inherit;
+}
+
+.yk-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(197, 155, 60, 0.32);
+  background: rgba(15, 7, 32, 0.85);
+  color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.yk-select-trigger:hover:not(:disabled) {
+  border-color: rgba(197, 155, 60, 0.6);
+  background: rgba(23, 11, 40, 0.92);
+}
+
+.yk-select-trigger:focus-visible,
+.yk-select.is-open .yk-select-trigger {
+  outline: none;
+  border-color: #c59b3c;
+  box-shadow: 0 0 0 2px rgba(197, 155, 60, 0.28);
+}
+
+.yk-select-trigger:disabled,
+.yk-select.is-disabled .yk-select-trigger {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.yk-select-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yk-select-value.is-placeholder {
+  color: #9a90ad;
+}
+
+.yk-select-chevron {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  color: #c59b3c;
+  transition: transform 0.18s ease;
+}
+
+.yk-select.is-open .yk-select-chevron {
+  transform: rotate(180deg);
+}
+
+/* the panel itself: solid, so it reads the same over any section */
+.yk-select-menu {
+  position: fixed;
+  z-index: 6000;
+  box-sizing: border-box;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(197, 155, 60, 0.45);
+  background: #1b1226;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', system-ui, -apple-system, sans-serif;
+  font-size: 0.9rem;
+  color: #ece6f6;
+  animation: ykSelectIn 0.13s ease-out;
+}
+
+@keyframes ykSelectIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.yk-select-group {
+  padding: 9px 12px 5px;
+  font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8d81a0;
+}
+
+.yk-select-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #ece6f6;
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+}
+
+.yk-select-option-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.yk-select-option.is-active {
+  background: rgba(245, 215, 127, 0.13);
+  color: #f5d77f;
+}
+
+.yk-select-option.is-selected {
+  color: #f5d77f;
+}
+
+.yk-select-option.is-selected.is-active {
+  background: rgba(245, 215, 127, 0.18);
+}
+
+.yk-select-option.is-disabled {
+  color: #6d6480;
+  cursor: not-allowed;
+}
+
+.yk-select-tick {
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  color: #f5d77f;
+}
+
+/* compact variant, for the console tables and inline controls */
+.yk-select-sm .yk-select-trigger {
+  padding: 7px 10px;
+  font-size: 0.84rem;
+  border-radius: 8px;
+}
+
+.yk-select-sm .yk-select-menu {
+  font-size: 0.85rem;
+}
+
+@media (max-width: 520px) {
+  .yk-select-option {
+    min-height: 44px;
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yk-select-trigger,
+  .yk-select-chevron,
+  .yk-select-menu {
+    transition: none;
+    animation: none;
+  }
+}

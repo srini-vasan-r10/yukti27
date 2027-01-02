@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { MADURAI_PLACES, MADURAI_CATEGORIES } from '../data/maduraiPlaces'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
+import YuktiSelect from '../components/YuktiSelect'
 
 /**
  * YUKTI '27 — Explore Madurai.
@@ -40,6 +41,8 @@ const CATEGORY_TINT = {
 
 const label = (id) => (MADURAI_CATEGORIES.find((c) => c.id === id) || {}).label || id
 
+const BUDGET_PRESETS = [1000, 2000, 3000, 5000, 8000, 12000, 20000]
+
 const CATEGORY_NOTE = {
   'non-veg': 'Madurai\u2019s own cooking, best at lunch.',
   'veg and drinks': 'Vegetarian kitchens and the sweet, cold things.',
@@ -66,6 +69,9 @@ export default function ExploreMaduraiPage() {
   // The itinerary builder: how long, how much, what for.
   const [days, setDays] = useState(2)
   const [budget, setBudget] = useState(2000)
+  // The budget is picked from the amounts people actually spend, with an
+  // "other amount" that opens a plain number field for anything else.
+  const isCustomBudget = !BUDGET_PRESETS.includes(Number(budget))
   const [picked, setPicked] = useState([])
   const [plan, setPlan] = useState('')
   const [planBusy, setPlanBusy] = useState(false)
@@ -80,32 +86,54 @@ export default function ExploreMaduraiPage() {
     setPlan('')
     try {
       const pool = picked.length ? MADURAI_PLACES.filter((p) => picked.includes(p.category)) : MADURAI_PLACES
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/ai-chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({
-          mode: 'itinerary',
-          days: Number(days) || 1,
-          budget: Number(budget) || 0,
-          interests: picked.map((id) => label(id)),
-          places: pool.slice(0, 60).map((p) => ({
-            name: p.name,
-            category: p.category,
-            area: p.area,
-            timings: p.timings,
-            fee: p.fee,
-            distance_km: p.distance_km,
-            drive_time_min: p.drive_time_min,
-          })),
-        }),
+      const payload = JSON.stringify({
+        mode: 'itinerary',
+        days: Number(days) || 1,
+        budget: Number(budget) || 0,
+        interests: picked.map((id) => label(id)),
+        places: pool.slice(0, 60).map((p) => ({
+          name: p.name,
+          category: p.category,
+          area: p.area,
+          timings: p.timings,
+          fee: p.fee,
+          distance_km: p.distance_km,
+          drive_time_min: p.drive_time_min,
+        })),
       })
-      const body = await res.json().catch(() => ({}))
-      if (res.ok && body.reply) setPlan(String(body.reply))
-      else setPlanError(body.error || 'The planner did not answer. Try again in a minute.')
+      // A request that never answers used to sit there until the browser gave
+      // up, and the visitor saw "could not reach the server". It now gives up
+      // on its own and asks once more before saying anything.
+      const ask = async () => {
+        const controller = new AbortController()
+        const timer = window.setTimeout(() => controller.abort(), 32000)
+        try {
+          const res = await fetch(`${SUPABASE_URL}/functions/v1/ai-chat`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            },
+            body: payload,
+            signal: controller.signal,
+          })
+          return { res, body: await res.json().catch(() => ({})) }
+        } finally {
+          window.clearTimeout(timer)
+        }
+      }
+      let answer = null
+      for (let attempt = 0; attempt < 2 && !answer; attempt += 1) {
+        try {
+          answer = await ask()
+        } catch {
+          answer = null
+        }
+      }
+      if (!answer) throw new Error('no answer')
+      if (answer.res.ok && answer.body.reply) setPlan(String(answer.body.reply))
+      else setPlanError(answer.body.error || 'The planner did not answer. Try again in a minute.')
     } catch {
       setPlanError('Could not reach the planner. Check your connection and try again.')
     } finally {
@@ -177,6 +205,8 @@ export default function ExploreMaduraiPage() {
         .madurai-plan-go { margin-top: 16px; width: 100%; border: 1px solid #F5D77F; background: #F5D77F; color: #1a0d22;
           font-weight: 700; border-radius: 12px; padding: 12px 18px; font-size: 0.92rem; cursor: pointer; }
         .madurai-plan-go:disabled { opacity: 0.55; cursor: default; }
+        .madurai-amount { appearance: textfield; -moz-appearance: textfield; }
+        .madurai-amount::-webkit-outer-spin-button, .madurai-amount::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         .madurai-plan-error { color: #ffb4a2; font-size: 0.84rem; margin: 10px 0 0; }
         .madurai-plan-out { margin-top: 16px; border-top: 1px solid rgba(197,155,60,0.25); padding-top: 14px; }
         .madurai-plan-out-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem;
@@ -218,24 +248,46 @@ export default function ExploreMaduraiPage() {
             order that fits their timings and the drive from TSM.
           </p>
           <div className="madurai-plan-fields">
-            <label className="madurai-field">
-              Days
-              <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
-                {[1, 2, 3, 4].map((n) => (
-                  <option key={n} value={n}>{n} {n === 1 ? 'day' : 'days'}</option>
-                ))}
-              </select>
-            </label>
-            <label className="madurai-field">
-              Budget for the whole stay
-              <input
-                type="number"
-                min="0"
-                step="100"
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
+            <div className="madurai-field">
+              <span>Days</span>
+              <YuktiSelect
+                ariaLabel="Days"
+                value={String(days)}
+                onChange={(next) => setDays(Number(next))}
+                options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: `${n} ${n === 1 ? 'day' : 'days'}` }))}
               />
-            </label>
+            </div>
+            <div className="madurai-field">
+              <span>Budget for the whole stay</span>
+              <YuktiSelect
+                ariaLabel="Budget for the whole stay"
+                value={isCustomBudget ? 'other' : String(budget)}
+                onChange={(next) => {
+                  if (next === 'other') {
+                    setBudget('')
+                    return
+                  }
+                  setBudget(Number(next))
+                }}
+                options={[
+                  ...BUDGET_PRESETS.map((n) => ({ value: String(n), label: `Rs ${n.toLocaleString('en-IN')}` })),
+                  { value: 'other', label: 'Other amount\u2026' },
+                ]}
+              />
+              {isCustomBudget && (
+                <input
+                  className="madurai-amount"
+                  type="number"
+                  min="0"
+                  step="100"
+                  inputMode="numeric"
+                  placeholder="Amount in rupees"
+                  aria-label="Budget in rupees"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                />
+              )}
+            </div>
           </div>
           <span className="madurai-plan-label">What you are into</span>
           <div className="madurai-filters" style={{ margin: '10px 0 0' }}>

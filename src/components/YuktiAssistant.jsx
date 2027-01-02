@@ -158,16 +158,37 @@ export default function YuktiAssistant() {
     setSending(true)
 
     try {
-      const res = await fetch(ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({ messages: next }),
-      })
-      const data = await res.json().catch(() => ({}))
+      // The same ceiling as the itinerary: a stalled answer is asked for once
+      // more, then reported, rather than leaving the box spinning.
+      const ask = async () => {
+        const controller = new AbortController()
+        const timer = window.setTimeout(() => controller.abort(), 26000)
+        try {
+          const res = await fetch(ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            },
+            body: JSON.stringify({ messages: next }),
+            signal: controller.signal,
+          })
+          return { res, data: await res.json().catch(() => ({})) }
+        } finally {
+          window.clearTimeout(timer)
+        }
+      }
+      let answer = null
+      for (let attempt = 0; attempt < 2 && !answer; attempt += 1) {
+        try {
+          answer = await ask()
+        } catch {
+          answer = null
+        }
+      }
+      if (!answer) throw new Error('no answer')
+      const { res, data } = answer
       if (!res.ok || !data.reply) {
         // Only the plain sentence the function wrote for a visitor. Hints and
         // details can name a provider or a model, so they never reach the page.

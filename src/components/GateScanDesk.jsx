@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ensureFreshSession } from '../utils/supabaseAuth'
 import { DENY_REASONS, dayLabel, deskLookup, markMember, normalizePassCode, reasonLabel, recordEntry } from '../utils/gateService'
 import useQrScanner from '../hooks/useQrScanner'
+import YuktiSelect from './YuktiSelect'
 
 /**
  * YUKTI '27 — the gate desk.
@@ -274,16 +275,14 @@ export default function GateScanDesk({ session, who, duty = '' }) {
             {arena ? arena.title : 'Pick the arena you are at'}
           </div>
         </div>
-        <select
+        <YuktiSelect
+          ariaLabel="Arena"
+          placeholder="Pick an arena\u2026"
           value={arena?.event_id || ''}
-          onChange={(e) => pickArena(arenaOptions.find((a) => a.event_id === e.target.value) || null)}
-          style={{ ...inputStyle, width: 'auto', minWidth: '220px' }}
-        >
-          <option value="">Pick an arena&hellip;</option>
-          {arenaOptions.map((a) => (
-            <option key={a.event_id} value={a.event_id}>{a.title}</option>
-          ))}
-        </select>
+          onChange={(next) => pickArena(arenaOptions.find((a) => a.event_id === next) || null)}
+          style={{ width: 'auto', minWidth: '220px' }}
+          options={arenaOptions.map((a) => ({ value: a.event_id, label: a.title }))}
+        />
       </div>
       <div style={{ color: '#8f83a6', fontSize: '0.76rem', marginTop: '8px' }}>
         Every scan is recorded against this arena, and it stays for this login until you change it.

@@ -731,34 +731,34 @@
   justify-content:space-between;
   align-items:flex-start;
   max-width:420px;
-  margin:30px auto 38px;
+  margin:30px auto 46px;
   padding:0 4px;
 }
-.reg-stepper-track{
-  position:absolute;
-  left:22px;
-  right:22px;
-  top:17px;
+/* One connector between two circles. It is a flex item, so its ends sit
+   exactly on the right edge of one circle and the left edge of the next: no
+   percentage maths, nothing clipped, at any width or step state. */
+.reg-link{
+  flex:1 1 auto;
+  align-self:flex-start;
   height:2px;
+  min-width:16px;
+  margin-top:17px;
   border-radius:2px;
   background:rgba(212,175,55,0.18);
+  transition:background .45s ease,box-shadow .45s ease;
 }
-.reg-stepper-track span{
-  display:block;
-  height:100%;
-  border-radius:2px;
+.reg-link.is-lit{
   background:linear-gradient(90deg,#b98b2e,#f5d77f);
   box-shadow:0 0 10px rgba(245,215,127,0.45);
-  transition:width .45s ease;
 }
 .reg-step{
   position:relative;
   z-index:1;
+  flex:0 0 auto;
+  width:36px;
   display:flex;
   flex-direction:column;
   align-items:center;
-  gap:8px;
-  min-width:44px;
 }
 .reg-step-dot{
   width:36px;
@@ -772,6 +772,11 @@
   color:#8f84a3;
 }
 .reg-step-label{
+  position:absolute;
+  top:44px;
+  left:50%;
+  transform:translateX(-50%);
+  white-space:nowrap;
   font-size:0.6rem;
   letter-spacing:0.14em;
   text-transform:uppercase;
@@ -792,13 +797,14 @@
 }
 @media (prefers-reduced-motion: reduce){
   .reg-step.is-current .reg-step-dot{animation:none;box-shadow:0 0 0 5px rgba(245,215,127,0.28)}
-  .reg-stepper-track span{transition:none}
+  .reg-link{transition:none}
 }
 @media (max-width:520px){
-  .reg-stepper{max-width:none;margin:24px auto 30px}
+  .reg-stepper{max-width:none;margin:24px auto 42px}
   .reg-step-dot{width:32px;height:32px;font-size:0.82rem}
-  .reg-stepper-track{top:15px;left:18px;right:18px}
-  .reg-step-label{font-size:0.55rem;letter-spacing:0.1em}
+  .reg-step{width:32px}
+  .reg-link{margin-top:15px;min-width:10px}
+  .reg-step-label{top:40px;font-size:0.55rem;letter-spacing:0.1em}
 }
 /* The hackathon's card: listed, explained, closed. */
 .reg-event.is-closed {

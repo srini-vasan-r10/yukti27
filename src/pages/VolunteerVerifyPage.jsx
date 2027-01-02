@@ -13,6 +13,7 @@ import {
   usernameToEmail,
   whoText,
 } from '../utils/volunteerService'
+import YuktiSelect from '../components/YuktiSelect'
 
 /**
  * YUKTI '27 — the volunteer payment desk.
@@ -486,15 +487,13 @@ export default function VolunteerVerifyPage() {
           ) : (
             <>
               <div style={{ ...label, marginTop: '4px', marginBottom: '6px' }}>Which counter are you on?</div>
-              <select
+              <YuktiSelect
+                ariaLabel="Which counter are you on?"
                 value={dutyPick}
-                onChange={(e) => setDutyPick(e.target.value)}
-                style={{ ...inputStyle, marginBottom: '12px' }}
-              >
-                {dutiesFor(isFullAccess(usernameToEmail(username))).map((d) => (
-                  <option key={d.id} value={d.id}>{d.text}</option>
-                ))}
-              </select>
+                onChange={(next) => setDutyPick(next)}
+                style={{ marginBottom: '12px' }}
+                options={dutiesFor(isFullAccess(usernameToEmail(username))).map((d) => ({ value: d.id, label: d.text }))}
+              />
             </>
           )}
           <input

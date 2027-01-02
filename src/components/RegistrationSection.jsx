@@ -37,6 +37,7 @@ import {
 } from '../utils/registrationEvents'
 import '../styles/registration-section.css'
 import '../styles/screen-slide.css'
+import YuktiSelect from './YuktiSelect'
 
 /**
  * YUKTI '27 — registration, inside the homepage.
@@ -1076,54 +1077,52 @@ export default function RegistrationSection({
               <div className="fields-row-2">
                 <div className="field-group">
                   <label className="mono">Level</label>
-                  <select className="portal-input reg-select" name="level" value={form.level} onChange={(event) => chooseLevel(event.target.value)}>
-                    <option value="">Choose your level</option>
-                    {LEVELS.map((level) => (
-                      <option key={level.id} value={level.id}>{level.label}</option>
-                    ))}
-                  </select>
+                  <YuktiSelect
+                    name="level"
+                    ariaLabel="Level"
+                    placeholder="Choose your level"
+                    value={form.level}
+                    onChange={(level) => chooseLevel(level)}
+                    options={LEVELS.map((level) => ({ value: level.id, label: level.label }))}
+                  />
                 </div>
                 <div className="field-group">
                   <label className="mono">Stream</label>
-                  <select
-                    className="portal-input reg-select"
+                  <YuktiSelect
                     name="stream"
+                    ariaLabel="Stream"
+                    placeholder={form.level ? 'Choose your stream' : 'Pick a level first'}
                     value={form.stream}
                     disabled={!form.level}
-                    onChange={(event) => chooseStream(event.target.value)}
-                  >
-                    <option value="">{form.level ? 'Choose your stream' : 'Pick a level first'}</option>
-                    {streamsFor(form.level).map((stream) => (
-                      <option key={stream.id} value={stream.id}>{stream.label}</option>
-                    ))}
-                  </select>
+                    onChange={(stream) => chooseStream(stream)}
+                    options={streamsFor(form.level).map((stream) => ({ value: stream.id, label: stream.label }))}
+                  />
                 </div>
               </div>
 
               <div className="fields-row-2">
                 <div className="field-group">
                   <label className="mono">Course</label>
-                  <select
-                    className="portal-input reg-select"
+                  <YuktiSelect
                     name="course"
+                    ariaLabel="Course"
+                    placeholder={form.stream ? 'Choose your course' : 'Pick a stream first'}
                     value={form.course}
                     disabled={!form.stream}
-                    onChange={(event) => chooseCourse(event.target.value)}
-                  >
-                    <option value="">{form.stream ? 'Choose your course' : 'Pick a stream first'}</option>
-                    {coursesFor(form.stream).map((course) => (
-                      <option key={course} value={course}>{course}</option>
-                    ))}
-                  </select>
+                    onChange={(course) => chooseCourse(course)}
+                    options={coursesFor(form.stream).map((course) => ({ value: course, label: course }))}
+                  />
                 </div>
                 <div className="field-group">
                   <label className="mono">Year</label>
-                  <select className="portal-input reg-select" name="year" value={form.year} onChange={(event) => chooseYear(event.target.value)}>
-                    <option value="">Choose your year</option>
-                    {YEARS.map((year) => (
-                      <option key={year} value={year}>{year}</option>
-                    ))}
-                  </select>
+                  <YuktiSelect
+                    name="year"
+                    ariaLabel="Year"
+                    placeholder="Choose your year"
+                    value={form.year}
+                    onChange={(year) => chooseYear(year)}
+                    options={YEARS.map((year) => ({ value: year, label: year }))}
+                  />
                 </div>
               </div>
 
@@ -1322,20 +1321,22 @@ export default function RegistrationSection({
  */
 function RegStepper({ step }) {
   const steps = ['Arenas', 'Details', 'Payment']
-  const filled = ((Math.min(step, 3) - 1) / 2) * 100
+  // Each connector is its own element sitting between two circles, so it runs
+  // from the edge of one circle to the edge of the next at every step, at any
+  // width, instead of being a percentage of a single track drawn behind them.
   return (
     <div className="reg-stepper" aria-label={`Step ${step} of 3`}>
-      <div className="reg-stepper-track" aria-hidden="true">
-        <span style={{ width: `${filled}%` }} />
-      </div>
       {steps.map((label, i) => {
         const n = i + 1
         const cls = n < step ? 'is-done' : n === step ? 'is-current' : 'is-ahead'
         return (
-          <div key={label} className={`reg-step ${cls}`}>
-            <span className="reg-step-dot mono">{n}</span>
-            <span className="reg-step-label mono">{label}</span>
-          </div>
+          <React.Fragment key={label}>
+            {i > 0 && <span className={`reg-link${n <= step ? ' is-lit' : ''}`} aria-hidden="true" />}
+            <div className={`reg-step ${cls}`}>
+              <span className="reg-step-dot mono">{n}</span>
+              <span className="reg-step-label mono">{label}</span>
+            </div>
+          </React.Fragment>
         )
       })}
     </div>

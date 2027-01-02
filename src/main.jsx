@@ -9,6 +9,7 @@ import './styles/winners-deck.css'
 import './styles/results-cards.css'
 import './styles/results-entry.css'
 import './styles/entry-editor.css'
+import './styles/yukti-select.css'
 
 const root = createRoot(document.getElementById('root'))
 

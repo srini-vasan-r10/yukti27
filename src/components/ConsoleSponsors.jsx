@@ -3,6 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../utils/supabaseConfig'
 import { uploadAsset } from '../utils/sponsorsStore'
 import { shrinkImageForWeb } from '../utils/imageResize'
 import { SPONSOR_TIERS, DEFAULT_SPONSOR_TIER, CURRENT_SPONSOR_EDITION } from '../config/sponsorTiers'
+import YuktiSelect from './YuktiSelect'
 
 /**
  * YUKTI — the partners, in two sets.
@@ -270,13 +271,12 @@ export default function ConsoleSponsors({ session }) {
               </label>
               <label style={label}>
                 Tier
-                <select style={field} value={form.tier || DEFAULT_SPONSOR_TIER} onChange={set('tier')}>
-                  {SPONSOR_TIERS.map((t) => (
-                    <option key={t} value={t} style={{ background: '#1b1226', color: '#f4eefb' }}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
+                <YuktiSelect
+                  ariaLabel="Tier"
+                  value={form.tier || DEFAULT_SPONSOR_TIER}
+                  onChange={(tier) => setForm((prev) => ({ ...prev, tier }))}
+                  options={SPONSOR_TIERS.map((t) => ({ value: t, label: t }))}
+                />
               </label>
               <label style={label}>
                 Order

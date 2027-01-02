@@ -36,6 +36,7 @@ import { loadBellNotifications, isAnnouncementNotification } from './utils/notif
 import { loadSponsors } from './utils/sponsorsStore'
 import TeamJoinPage from './pages/TeamJoinPage'
 import AboutPage from './pages/AboutPage'
+import YuktiSelect from './components/YuktiSelect'
 
 /**
  * The page a deep link asks for, worked out before the first render.
@@ -1128,19 +1129,17 @@ export default function App() {
                   Select any Management, Cultural, or Hackathon arena below to join and add it to your Digital Pass.
                 </p>
                 <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-                  <select
-                    className="portal-input"
-                    style={{ flex: 1, minWidth: '240px', background: '#14091d', color: '#fff' }}
+                  <YuktiSelect
+                    ariaLabel="Select an event to join"
+                    style={{ flex: 1, minWidth: '240px' }}
+                    placeholder="-- Select an Event to Join --"
                     value={quickJoinEvent}
-                    onChange={(e) => setQuickJoinEvent(e.target.value)}
-                  >
-                    <option value="">-- Select an Event to Join --</option>
-                    {[...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS].map((ev) => (
-                      <option key={ev.id} value={ev.id}>
-                        {ev.title} ({ev.domain || ev.category}) · {ev.teamSize}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(next) => setQuickJoinEvent(next)}
+                    options={[...MANAGEMENT_EVENTS, ...CULTURAL_EVENTS].map((ev) => ({
+                      value: ev.id,
+                      label: `${ev.title} (${ev.domain || ev.category}) · ${ev.teamSize}`,
+                    }))}
+                  />
                   <button
                     className="btn"
                     onClick={() => {
