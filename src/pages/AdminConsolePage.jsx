@@ -22,7 +22,7 @@ import { collectionHandles, collectionReport, saveHandle, setCurrentHandle } fro
 import { saveEvent, eventChanges, refreshEvents } from '../utils/eventAdminService'
 import { auditSummary, financeSummary, accountActivity } from '../utils/reportsService'
 import ConsoleVolunteerLogins from '../components/ConsoleVolunteerLogins'
-import { entriesCsv, financeCsv, collectionCsv, handlesCsv, downloadCsv, isVoided } from '../utils/consoleExport'
+import { entriesCsv, financeCsv, collectionCsv, downloadCsv, isVoided } from '../utils/consoleExport'
 import { voidDocket, logExport, fetchConsoleAudit, updateDocketDetails } from '../utils/consoleAuditService'
 import { LEVELS, streamsFor, coursesFor, levelLabel, streamLabel } from '../config/profileOptions'
 import { EVENTS } from '../utils/eventsStore'
@@ -191,6 +191,9 @@ const button = {
   color: '#1F0E2C',
   fontWeight: 700,
   cursor: 'pointer',
+  // One design language (src/styles/merge.css): the same chamfer the site's
+  // buttons take, and the focus ring drawn inside it so clipping keeps it.
+  clipPath: 'polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)',
 }
 
 const ghostButton = { ...button, background: 'transparent', color: '#FFF2A6' }
@@ -220,8 +223,10 @@ const chipStyle = {
 const card = {
   background: 'rgba(31,14,44,0.92)',
   border: '1px solid rgba(197,155,60,0.35)',
-  borderRadius: '18px',
+  borderRadius: '14px',
   padding: '22px',
+  // Same chamfer as the site's cards (src/styles/merge.css).
+  clipPath: 'polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))',
 }
 
 export default function AdminConsolePage() {
@@ -1121,14 +1126,12 @@ export default function AdminConsolePage() {
       const fresh = (await ensureFreshSession(session)) || session
       const built = kind === 'entries'
         ? entriesCsv(liveRows, itemsByDocket)
-        : kind === 'handles'
-          ? handlesCsv(report || (await collectionReport(fresh.access_token)), itemsByDocket)
-          : financeCsv(registrations, itemsByDocket)
+        : financeCsv(registrations, itemsByDocket)
       // The audit line is written before the file is handed over: an export
       // that could not be recorded does not happen.
       await logExport(kind, built.rows, built.detail, actorName, fresh.access_token)
       downloadCsv(built.filename, built.csv)
-      setNotice(`${built.filename} saved to this device: ${built.rows} ${kind === 'entries' ? 'dockets' : kind === 'handles' ? 'dockets across ' + (built.detail.accounts || 0) + ' accounts' : 'money rows'}. The download is written into the audit.`)
+      setNotice(`${built.filename} saved to this device: ${built.rows} ${kind === 'entries' ? 'dockets' : 'money rows'}. The download is written into the audit.`)
       await reloadConsoleLog(fresh.access_token)
     } catch (err) {
       setError(err.message || 'The export did not run.')
@@ -1217,6 +1220,14 @@ export default function AdminConsolePage() {
     const rest = tabs.filter((t) => !seen.has(t.id))
     if (rest.length) groups.push({ label: 'More', items: rest })
     return groups
+  })()
+
+  // One design language (src/styles/merge.css): the section this page is
+  // showing, numbered in the same mono treatment the site's headers use.
+  const tabNumber = (() => {
+    const order = groupedTabs.flatMap((g) => g.items.map((t) => t.id))
+    const at = order.indexOf(tab)
+    return at < 0 ? '' : String(at + 1).padStart(2, '0')
   })()
 
   // A tab this role cannot see must never stay open: signing out of one account
@@ -2101,50 +2112,6 @@ export default function AdminConsolePage() {
     </div>
   )
 
-  // One bar per account: the name along the bottom, the money on the bar, and
-  // the live slot marked, so the committee can see at a glance where the money
-  // sits and which handle a new docket is paying into today.
-  const accountChart = (() => {
-    // The slots in the rotation, in their order: Kishore, Manikandan, then his
-    // own. A handle that is switched off (the dead merchant QR, the YUKTI slot)
-    // is not drawn, and a slot with nothing on it yet still gets its name on the
-    // axis, so the three accounts read as three accounts.
-    const slots = (handles?.slots || []).filter((slot) => slot.is_active)
-    if (!slots.length) {
-      return <div style={{ color: '#8d81a0', fontSize: '0.82rem' }}>No handle is switched on, so no account can take money.</div>
-    }
-    const max = Math.max(1, ...slots.map((slot) => Number(slot.collected_amount) || 0))
-    return (
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: '10px', overflowX: 'auto', paddingBottom: '2px' }}>
-        {slots.map((slot) => {
-          const value = Number(slot.collected_amount) || 0
-          const height = Math.max(value > 0 ? 10 : 3, Math.round((value / max) * 120))
-          return (
-            <div key={slot.id} style={{ flex: '1 1 0', minWidth: '84px', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#F5D77F', marginBottom: '6px' }}>{money(value)}</div>
-              <div style={{ height: '120px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-                <div
-                  style={{
-                    width: '100%',
-                    height: `${height}px`,
-                    borderRadius: '8px 8px 0 0',
-                    background: slot.is_current
-                      ? 'linear-gradient(180deg, #F5D77F, #C59B3C)'
-                      : 'linear-gradient(180deg, rgba(197,155,60,0.55), rgba(197,155,60,0.28))',
-                  }}
-                />
-              </div>
-              <div style={{ fontSize: '0.8rem', color: '#EDE6F5', marginTop: '6px', lineHeight: 1.3 }}>{slot.holder || slot.handle || 'Empty slot'}</div>
-              <div style={{ fontSize: '0.68rem', color: slot.is_current ? '#9be3a8' : '#8d81a0', marginTop: '2px' }}>
-                {slot.is_current ? 'live now' : `${Number(slot.collected_count) || 0} paid`}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    )
-  })()
-
   const financeView = (
     <div>
       {rolesWith(CAN_EXPORT) && (
@@ -2180,21 +2147,8 @@ export default function AdminConsolePage() {
       </div>
 
       <div style={{ ...card, marginBottom: '14px' }}>
-        <h2 style={{ fontSize: '1rem', marginBottom: '4px' }}>Money in whose account</h2>
-        <div style={{ color: '#8d81a0', fontSize: '0.78rem', marginBottom: '12px' }}>
-          What has been collected into each handle, by the name on the account. The live slot is the one a new docket pays into today.
-        </div>
-        {accountChart}
-        {rolesWith(CAN_EXPORT) && (
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', marginTop: '14px' }}>
-            <button type="button" style={{ ...ghostButton, padding: '8px 14px', fontSize: '0.82rem' }} disabled={exportBusy !== ''} onClick={() => runExport('handles')}>
-              {exportBusy === 'handles' ? 'Building the file\u2026' : 'Download accounts CSV'}
-            </button>
-            <span style={{ color: '#8d81a0', fontSize: '0.76rem' }}>
-              Holder, UPI ID, payments, collected and pending per account, then every docket under it, so the file adds up.
-            </span>
-          </div>
-        )}
+        <h2 style={{ fontSize: '1rem', marginBottom: '10px' }}>By handle</h2>
+        {bars(finance?.by_handle || [], 'handle', 'collected')}
       </div>
 
       <div style={card}>
@@ -2914,7 +2868,12 @@ export default function AdminConsolePage() {
       <header style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: '22px' }}>
         <div>
           <div style={{ fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#C59B3C' }}>{"YUKTI '27 \u00b7 Committee console"}</div>
-          <h1 style={{ fontSize: '1.6rem', margin: '4px 0 2px' }}>{TAB_TITLES[tab]}</h1>
+          <h1 style={{ fontSize: '1.6rem', margin: '4px 0 2px' }}>
+            <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', letterSpacing: '0.1em', color: '#F5D77F', marginRight: '10px', paddingRight: '10px', borderRight: '1px solid rgba(197,155,60,0.35)', verticalAlign: 'middle' }}>
+              {tabNumber}
+            </span>
+            {TAB_TITLES[tab]}
+          </h1>
           <div style={{ color: '#b9aecb', fontSize: '0.85rem' }}>
             {role.display_name || session.email}{' \u00b7 '}{ROLE_LABELS[role.role] || role.role}
           </div>

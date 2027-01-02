@@ -5,6 +5,7 @@ import { cachedAdminConsolePath, loadAdminConsolePath } from './utils/siteConfig
 import './styles/global.css'
 import './styles/hero-fit.css'
 import './styles/polish.css'
+import './styles/merge.css'
 import './styles/winners-deck.css'
 import './styles/results-cards.css'
 import './styles/results-entry.css'
