@@ -241,7 +241,7 @@ export default function ConsoleMails({ session }) {
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '10px', color: DIM, fontSize: '0.78rem' }}>
           <span>{total} mail{total === 1 ? '' : 's'}{rows.length < total ? ` · showing ${rows.length}` : ''}</span>
           <span>From noreply@yuktitsm.com · newest first</span>
-          <span>{isSuperAdmin ? 'Sign-in codes visible to you as super admin, deleted 15 minutes after sending' : 'Sign-in codes are hidden from this role'}</span>
+          <span>{isSuperAdmin ? 'Sign-in codes are visible to you as super admin; the code is cleared fifteen minutes after sending, the row stays' : 'Sign-in codes are hidden from this role'}</span>
         </div>
         {notice && <div style={{ marginTop: '8px', color: GOLD, fontSize: '0.8rem' }}>{notice}</div>}
         {error && <div style={{ marginTop: '8px', color: '#ff9c9c', fontSize: '0.82rem' }}>{error}</div>}
