@@ -35,6 +35,21 @@ const GHOST = {
   background: 'transparent', color: GOLD, cursor: 'pointer', fontSize: '0.78rem',
 }
 
+/** True on a phone: the list becomes cards, the filters stack. */
+function useNarrow(breakpoint = 720) {
+  const [narrow, setNarrow] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(`(max-width: ${breakpoint}px)`).matches : false)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined
+    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`)
+    const onChange = (e) => setNarrow(e.matches)
+    mq.addEventListener('change', onChange)
+    setNarrow(mq.matches)
+    return () => mq.removeEventListener('change', onChange)
+  }, [breakpoint])
+  return narrow
+}
+
 const TEMPLATES = [
   ['', 'All mail'],
   ['signin-code', 'Sign-in code'],
@@ -104,6 +119,7 @@ async function callRpc(name, body, token) {
 
 export default function ConsoleMails({ session }) {
   const token = session?.access_token
+  const narrow = useNarrow()
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [search, setSearch] = useState('')
@@ -204,8 +220,11 @@ export default function ConsoleMails({ session }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <div style={CARD}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'flex-end' }}>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 240px' }}>
+        <div style={{
+          display: 'flex', flexDirection: narrow ? 'column' : 'row', flexWrap: narrow ? 'nowrap' : 'wrap',
+          gap: '10px', alignItems: narrow ? 'stretch' : 'flex-end',
+        }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: narrow ? '0 0 auto' : '1 1 240px' }}>
             <span style={{ fontSize: '0.68rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: DIM }}>Search</span>
             <input
               ref={searchRef}
@@ -222,21 +241,29 @@ export default function ConsoleMails({ session }) {
               {TEMPLATES.map(([value, label]) => <option key={value || 'all'} value={value}>{label}</option>)}
             </select>
           </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <span style={{ fontSize: '0.68rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: DIM }}>From</span>
-            <input type="date" style={FIELD} value={from} onChange={(e) => setFrom(e.target.value)} />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <span style={{ fontSize: '0.68rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: DIM }}>To</span>
-            <input type="date" style={FIELD} value={to} onChange={(e) => setTo(e.target.value)} />
-          </label>
-          <button style={BUTTON} onClick={() => load(0)} disabled={busy === 'load'}>
-            {busy === 'load' ? 'Reading…' : 'Apply'}
-          </button>
-          <button style={GHOST} onClick={() => { setSearch(''); setTemplate(''); setFrom(''); setTo('') }}>Clear</button>
-          <button style={GHOST} onClick={exportCsv} disabled={busy === 'export'}>
-            {busy === 'export' ? 'Exporting…' : 'Export CSV'}
-          </button>
+          <div style={{ display: narrow ? 'grid' : 'contents', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <span style={{ fontSize: '0.68rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: DIM }}>From</span>
+              <input type="date" style={{ ...FIELD, width: '100%', minWidth: 0 }} value={from} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <span style={{ fontSize: '0.68rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: DIM }}>To</span>
+              <input type="date" style={{ ...FIELD, width: '100%', minWidth: 0 }} value={to} onChange={(e) => setTo(e.target.value)} />
+            </label>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button style={{ ...BUTTON, flex: narrow ? '1 1 0' : undefined }} onClick={() => load(0)} disabled={busy === 'load'}>
+              {busy === 'load' ? 'Reading…' : 'Apply'}
+            </button>
+            <button style={{ ...GHOST, flex: narrow ? '1 1 0' : undefined }} onClick={() => { setSearch(''); setTemplate(''); setFrom(''); setTo('') }}>Clear</button>
+            <button
+              style={{ ...GHOST, flex: narrow ? '1 1 100%' : undefined, padding: narrow ? '10px 14px' : GHOST.padding }}
+              onClick={exportCsv}
+              disabled={busy === 'export'}
+            >
+              {busy === 'export' ? 'Exporting…' : 'Export CSV'}
+            </button>
+          </div>
         </div>
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '10px', color: DIM, fontSize: '0.78rem' }}>
           <span>{total} mail{total === 1 ? '' : 's'}{rows.length < total ? ` · showing ${rows.length}` : ''}</span>
@@ -248,14 +275,56 @@ export default function ConsoleMails({ session }) {
       </div>
 
       <div style={{ ...CARD, padding: 0, overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr 130px 90px 92px', gap: '8px', padding: '10px 14px', borderBottom: '1px solid rgba(197,155,60,0.18)', color: DIM, fontSize: '0.68rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-          <span>Sent</span>
-          <span>To / subject</span>
-          <span>Kind</span>
-          <span>Provider</span>
-          <span>Status</span>
-        </div>
-        {rows.map((row) => (
+        {!narrow && (
+          <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr 130px 90px 92px', gap: '8px', padding: '10px 14px', borderBottom: '1px solid rgba(197,155,60,0.18)', color: DIM, fontSize: '0.68rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            <span>Sent</span>
+            <span>To / subject</span>
+            <span>Kind</span>
+            <span>Provider</span>
+            <span>Status</span>
+          </div>
+        )}
+        {narrow && rows.map((row) => {
+          const failed = row.status && row.status !== 'sent' && row.status !== 'sending'
+          const note = row.code_hidden ? 'code hidden' : row.category === 'otp' && !row.body_available ? 'code cleared' : ''
+          return (
+            <button
+              key={row.id}
+              onClick={() => openRow(row)}
+              style={{
+                display: 'block', width: '100%', maxWidth: '100%', boxSizing: 'border-box', textAlign: 'left', padding: '12px 14px 12px 12px',
+                background: 'transparent', border: 'none',
+                borderBottom: '1px solid rgba(255,255,255,0.06)',
+                borderLeft: `3px solid ${failed ? '#ff8f8f' : 'rgba(197,155,60,0.45)'}`,
+                color: '#f4eefb', cursor: 'pointer', fontFamily: 'inherit',
+              }}
+            >
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                <span style={{ color: DIM, fontSize: '0.74rem' }}>{when(row.created_at)}</span>
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem',
+                  color: failed ? '#ff8f8f' : '#7ee2a8', fontWeight: 600,
+                }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: failed ? '#ff8f8f' : '#7ee2a8' }} />
+                  {row.status || 'sent'}
+                </span>
+              </span>
+              <span style={{ display: 'block', marginTop: '6px', fontSize: '0.92rem', lineHeight: 1.35, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                {row.subject || '(no subject)'}
+              </span>
+              <span style={{ display: 'block', marginTop: '4px', color: DIM, fontSize: '0.78rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {row.to_email}{row.reg_id ? ` · ${row.reg_id}` : ''}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
+                <span style={{ color: GOLD, fontSize: '0.74rem', letterSpacing: '0.04em' }}>{LABELS[row.template] || row.template}</span>
+                <span style={{ color: 'rgba(185,174,203,0.7)', fontSize: '0.72rem' }}>{row.provider}</span>
+                {row.backfilled && <span style={{ color: 'rgba(185,174,203,0.7)', fontSize: '0.72rem' }}>· from provider log</span>}
+                {note && <span style={{ color: 'rgba(185,174,203,0.7)', fontSize: '0.72rem' }}>· {note}</span>}
+              </span>
+            </button>
+          )
+        })}
+        {!narrow && rows.map((row) => (
           <button
             key={row.id}
             onClick={() => openRow(row)}
